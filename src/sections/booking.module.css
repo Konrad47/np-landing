@@ -1,0 +1,4 @@
+.booking { position: relative; --fill: #ecdad6; background: #ecdad6; padding-bottom: clamp(115px, 12vw, 190px) }
+.card { display: grid; gap: 18px; justify-items: start }
+.icon { width: 34px; height: 34px; color: var(--rose) }
+.sentence { font: 400 clamp(24px, 2.25vw, 34px)/1.25 var(--display); letter-spacing: -.025em; color: var(--wine); text-wrap: balance }

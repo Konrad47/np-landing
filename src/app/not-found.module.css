@@ -1,0 +1,13 @@
+/* From the mockup strona-404 (build.mjs, lines 76-81 and the styles after them). */
+.page { padding-bottom: clamp(48px, 6vw, 96px) }
+.label { justify-content: center; color: inherit }
+.links { display: flex; justify-content: center; align-items: center; gap: 28px; margin-top: 36px }
+.contact { font-size: 15px }
+
+/* The old ".primary" button: paper on the dark band. */
+.primary { background: var(--paper); color: #553b3b; padding-inline: 32px; min-height: 58px; font-weight: 600 }
+.primary:hover { background: #f0dfd6 }
+.primary:focus-visible { outline-color: white }
+@media (max-width: 620px) {
+  .primary { min-height: 53px; padding-inline: 28px }
+}

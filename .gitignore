@@ -28,3 +28,9 @@ cloudflare-env.d.ts
 .DS_Store
 *.log
 .state-patch.json
+
+# generated or local-only (never committed)
+/.maister/
+/public/img/foto/
+/public/udostepnianie.jpg
+/src/lib/photos.generated.json

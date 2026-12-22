@@ -1,0 +1,52 @@
+{
+  "name": "w-drodze-do-siebie",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=24 <25"
+  },
+  "scripts": {
+    "images": "node scripts/images.mjs",
+    "predev": "node scripts/images.mjs",
+    "dev": "next dev",
+    "prebuild": "node scripts/images.mjs",
+    "build": "next build",
+    "build:worker": "opennextjs-cloudflare build",
+    "preview": "opennextjs-cloudflare preview -- --port 8788",
+    "lint": "eslint . --max-warnings 0",
+    "pretypecheck": "node scripts/images.mjs",
+    "typecheck": "next typegen && tsc --noEmit",
+    "pretest": "node scripts/images.mjs",
+    "test": "vitest run",
+    "test:e2e": "playwright test",
+    "test:e2e:form": "playwright test --config tests/e2e-form/playwright.config.ts",
+    "verify": "node scripts/verify-live.mjs"
+  },
+  "dependencies": {
+    "@marsidev/react-turnstile": "^1.7.0",
+    "@number-flow/react": "^0.6.2",
+    "embla-carousel-fade": "^8.6.0",
+    "embla-carousel-react": "^8.6.0",
+    "motion": "^15.0.3",
+    "next": "^16.5.3",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@axe-core/playwright": "^4.14.1",
+    "@opennextjs/cloudflare": "^1.21.2",
+    "@playwright/test": "^1.66.1",
+    "@types/node": "^24.19.5",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "eslint": "^9.39.5",
+    "eslint-config-next": "^16.5.3",
+    "schema-dts": "^2.1.0",
+    "sharp": "^0.35.6",
+    "typescript": "~6.0.3",
+    "vitest": "^5.1.2",
+    "wrangler": "^4.176.0"
+  }
+}

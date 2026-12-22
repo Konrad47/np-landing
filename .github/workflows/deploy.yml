@@ -1,0 +1,136 @@
+name: Deploy
+
+# Started by hand: Actions, Deploy, Run workflow.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# One deployment at a time. A second one waits instead of stopping the first halfway.
+concurrency:
+  group: deploy
+  cancel-in-progress: false
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  guard:
+    name: Branch and Cloudflare secrets
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+    steps:
+      - name: Stop unless this is main and both secrets are set
+        run: |
+          stop=0
+          if [ "$GITHUB_REF" != "refs/heads/main" ]; then
+            echo "::error::Only the main branch can be deployed, not $GITHUB_REF_NAME."
+            stop=1
+          fi
+          for name in CLOUDFLARE_API_TOKEN CLOUDFLARE_ACCOUNT_ID; do
+            if [ -z "${!name}" ]; then
+              echo "::error::The GitHub secret $name is missing. Add it under Settings, Secrets and variables, Actions."
+              stop=1
+            fi
+          done
+          exit "$stop"
+
+  # The same checks as on every push. They get no settings and no secrets from here.
+  checks:
+    needs: guard
+    uses: ./.github/workflows/ci.yml
+
+  deploy:
+    name: Build, deploy and check the live site
+    needs: checks
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      SITE_URL: ${{ vars.SITE_URL }}
+      CONTACT_FORM: ${{ vars.CONTACT_FORM }}
+      TURNSTILE_SITE_KEY: ${{ vars.TURNSTILE_SITE_KEY }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+
+      # The build only checks that the secret key exists; it does not write it anywhere.
+      - name: Build
+        env:
+          TURNSTILE_SECRET_KEY: ${{ secrets.TURNSTILE_SECRET_KEY }}
+        run: npm run build:worker
+
+      # grep answers 1 only when it read everything and found nothing.
+      - name: Stop if the test version's email sender is in the build
+        env:
+          # The same text as failingName in tests/fakes/email-sender.ts.
+          MARKER: stand-in-sender-must-fail
+        run: |
+          test -f .open-next/worker.js
+          answer=0
+          grep -rqF -- "$MARKER" .open-next || answer=$?
+          if [ "$answer" -ne 1 ]; then
+            echo "::error::The build contains the stand-in email sender, or could not be searched. Nothing was deployed."
+            exit 1
+          fi
+
+      # The secret goes through a JSON file outside the project, because Wrangler expands "$" in the .env format.
+      - name: Deploy
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          TURNSTILE_SECRET_KEY: ${{ secrets.TURNSTILE_SECRET_KEY }}
+          WRANGLER_OUTPUT_FILE_PATH: ${{ runner.temp }}/wrangler-output.jsonl
+        run: |
+          options=()
+          if [ "$CONTACT_FORM" = "on" ]; then
+            secrets="$RUNNER_TEMP/worker-secrets.json"
+            trap 'rm -f "$secrets"' EXIT
+            node -e '
+              const { TURNSTILE_SECRET_KEY } = process.env;
+              require("node:fs").writeFileSync(process.argv[1], JSON.stringify({ TURNSTILE_SECRET_KEY }));
+            ' "$secrets"
+            options=(-- --secrets-file "$secrets")
+          fi
+          ./node_modules/.bin/opennextjs-cloudflare deploy "${options[@]}"
+
+      - name: Write the address to the summary
+        id: site
+        run: |
+          address="$SITE_URL"
+          if [ -z "$address" ]; then
+            # One JSON object per line; the one of type "deploy" lists the addresses.
+            host=$(node -e '
+              const lines = require("node:fs").readFileSync(process.argv[1], "utf8").trim().split("\n");
+              const targets = lines.map((line) => JSON.parse(line)).flatMap((entry) => (entry.type === "deploy" && entry.targets) || []);
+              console.log(targets.find((target) => target.endsWith(".workers.dev")) ?? "");
+            ' "$RUNNER_TEMP/wrangler-output.jsonl")
+            if [ -z "$host" ]; then
+              echo "::error::The site was deployed, but Wrangler named no workers.dev address, and SITE_URL is empty."
+              exit 1
+            fi
+            address="https://${host#https://}"
+          fi
+          echo "address=$address" >> "$GITHUB_OUTPUT"
+          echo "Address of the site: $address" >> "$GITHUB_STEP_SUMMARY"
+
+      # A new address needs a moment before it answers, so the whole check may start three times.
+      - name: Check the live site
+        env:
+          ADDRESS: ${{ steps.site.outputs.address }}
+        run: |
+          for pause in 20 40 0; do
+            if npm run verify -- "$ADDRESS"; then exit 0; fi
+            sleep "$pause"
+          done
+          exit 1

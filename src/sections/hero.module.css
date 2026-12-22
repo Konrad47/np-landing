@@ -1,0 +1,47 @@
+.hero { position: relative; isolation: isolate; overflow: hidden; background: #6f5053; color: var(--paper); min-height: clamp(640px, 80svh, min(915px, 53vw)); display: grid; align-items: center; text-align: center }
+.picture { position: absolute; inset: 0; z-index: -2; container-type: size }
+.landscape, .hero::after { position: absolute; inset: 0; width: 100%; height: 100%; z-index: -2 }
+.landscape { object-fit: cover; object-position: 65% center; filter: saturate(.62) }
+.hero::after {
+  content: ''; z-index: -1;
+  background: linear-gradient(180deg, #33202488, #5b37382b 33%, #47272838 53%, #2c182244 90%),
+              radial-gradient(ellipse at 50% 49%, #361e2b4d, transparent 56%);
+}
+.copy { padding: 140px 0 120px; animation: appear .95s ease-out both }
+.eyebrow { justify-content: center; color: inherit; letter-spacing: .26em; font-size: 13px; font-weight: 500; gap: 22px }
+.eyebrow::before, .eyebrow::after { content: ''; width: 54px; height: 1px; background: currentColor; opacity: .7 }
+.subtitle { font-weight: 400; font-size: clamp(19px, 1.58vw, 27px); letter-spacing: .005em; text-wrap: balance }
+.primary { margin-top: 37px; background: var(--paper); color: #553b3b; padding-inline: 32px; min-height: 58px; font-weight: 600 }
+.primary:hover { background: #f0dfd6 }
+.primary:focus-visible { outline-color: white }
+.scroll { position: absolute; bottom: clamp(56px, 5.2vw, 90px); left: calc(50% - 22px); display: grid; place-items: center; width: 44px; height: 44px; border: 1px solid #fff9; border-radius: 50%; transition: transform .3s, background .3s }
+.scroll:hover { transform: translateY(5px); background: #fff2 }
+
+/* Turbopack does not accept :global() in animation names, so the module has its own copy of the keyframes of globals.css. */
+@keyframes appear {
+  from { opacity: 0; transform: translateY(12px) }
+  to { opacity: 1; transform: none }
+}
+
+/* The wide photo is drawn from 114% of the window width down to the window width, by the hero's height. */
+@media (min-width: 901px) {
+  .landscape { object-fit: fill; width: clamp(100%, 238cqh, 114%); left: 65%; transform: translateX(-65%) }
+}
+@media (min-aspect-ratio: 9/5) and (min-width: 1200px), (min-width: 1900px) {
+  .landscape { object-fit: cover; width: 100%; left: 0; transform: none }
+}
+@media (max-width: 900px) {
+  .hero { min-height: clamp(675px, 85svh, 850px) }
+  .copy { padding: 240px 0 120px }
+  .landscape { object-position: 76% 21% }
+  .hero::after { background: linear-gradient(#2c192475, #351e2214 25%, #24132261 53%, #2c182244) }
+}
+@media (max-width: 620px) {
+  .hero { min-height: clamp(665px, 88svh, 835px) }
+  .copy { padding: 225px 0 116px }
+  .eyebrow { font-size: 10px; gap: 14px; letter-spacing: .22em }
+  .eyebrow::before, .eyebrow::after { width: 28px }
+  .subtitle { font-size: 18px; max-width: 285px; line-height: 1.4; margin-inline: auto }
+  .primary { min-height: 53px; margin-top: 28px; padding-inline: 28px }
+  .scroll { bottom: 40px; width: 40px; height: 40px; left: calc(50% - 20px) }
+}

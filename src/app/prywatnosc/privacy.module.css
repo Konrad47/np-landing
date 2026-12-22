@@ -1,0 +1,21 @@
+/* The old 750 px column. Only above 960 px: at 960 px and below the shared width of 660 px applies,
+   and a module rule would otherwise win over it, whatever the load order. */
+@media (width > 960px) {
+  .privacy {
+    max-width: 750px;
+  }
+}
+
+.privacy h1 {
+  font-size: clamp(42px, 6vw, 72px);
+  margin-block: 60px 32px;
+}
+
+.privacy h2 {
+  font-size: 32px;
+  margin: 36px 0 16px;
+}
+
+.privacy a {
+  overflow-wrap: anywhere;
+}

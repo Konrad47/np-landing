@@ -1,0 +1,14 @@
+{
+  "name": "w-drodze-do-siebie",
+  "main": ".open-next/worker.js",
+  "compatibility_date": "2026-12-01",
+  "compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
+  // Preview addresses of single versions stay off, so the site exists at one address.
+  "preview_urls": false,
+  // workers.dev stays on until the domain exists: it is the only address until then.
+  // docs/hand-over.md step 5.4 then adds "workers_dev": false and the domain's route here.
+  // Only fixed outcome codes are logged, never a record of each request.
+  "observability": { "logs": { "enabled": true, "invocation_logs": false } },
+  "assets": { "directory": ".open-next/assets", "binding": "ASSETS" },
+  "services": [{ "binding": "WORKER_SELF_REFERENCE", "service": "w-drodze-do-siebie" }]
+}

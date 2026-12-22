@@ -1,0 +1,35 @@
+/* Values come from the old style.css, lines 126-129, 198, 209-215, 347-348 and 448-455. */
+.footer { background: var(--wine); color: var(--paper); padding-block: 44px; font-size: 15px }
+.footer a { text-decoration: none }
+.footer a:hover:not(.brand) { text-decoration: underline }
+.wrap { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 24px }
+.brand { display: inline-flex; align-items: center; gap: 12px; font: 400 29px/1 var(--display); letter-spacing: -.035em; white-space: nowrap }
+.brand img { width: 44px; height: auto; margin-top: -6px }
+.brand span { color: #FBDCD4; padding-block: .12em }
+@supports ((background-clip: text) or (-webkit-background-clip: text)) {
+  @media screen and (forced-colors: none) {
+    .brand span { background-image: linear-gradient(135deg, #F6C8C5 0%, #FFEAE3 27%, #FFFBF5 42%, #FBDCD4 66%, #F5C3C2 100%); -webkit-background-clip: text; background-clip: text; color: transparent }
+  }
+}
+.instagram { display: inline-flex; gap: 8px; align-items: center }
+.instagram svg { transition: transform .24s }
+.instagram:hover svg { transform: scale(1.1) }
+.back { display: inline-flex; gap: 12px; align-items: center; justify-content: center; font-weight: 500 }
+.back svg { transform: rotate(180deg) }
+
+@media (max-width: 1220px) {
+  .brand { font-size: 25px; gap: 8px }
+  .brand img { width: 38px }
+}
+@media (max-width: 620px) {
+  .wrap { font-size: 14px }
+  .brand { width: 100%; font-size: 23px; gap: 7px }
+  .brand img { width: 32px; margin-top: -5px }
+}
+@media (max-width: 360px) {
+  .brand { font-size: 21px }
+}
+
+@media (forced-colors: active) {
+  .brand span { color: CanvasText }
+}

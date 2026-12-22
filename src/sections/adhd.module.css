@@ -1,0 +1,10 @@
+.adhd { position: relative; --fill: #ecdad6; background: #ecdad6 }
+.heading { max-width: 470px }
+.price { border-top: 1px solid #875b5c55; margin-top: 36px; padding-top: 24px; color: var(--wine); width: fit-content }
+.price strong { display: block; font: 400 42px/1.1 var(--display); margin-top: 10px }
+
+@media (max-width: 960px) {
+  .heading { margin-bottom: 0; max-width: none }
+  .price { width: 100%; display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 12px; margin-top: 24px }
+  .price strong { font-size: 34px; margin: 0 }
+}

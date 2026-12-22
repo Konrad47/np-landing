@@ -1,0 +1,107 @@
+{
+  "changes": {
+    "W1": {
+      "old": "Żeby zapisać się na sesję online, zobacz dostępne terminy i wybierz godzinę.",
+      "new": "Żeby umówić się na sesję online, zobacz, jak zapytać o wolny termin.",
+      "link": "zobacz, jak zapytać o wolny termin"
+    },
+    "W2": {
+      "old": "Zapisy online",
+      "new": "Terminy"
+    },
+    "W3": {
+      "old": "Zobacz dostępne terminy",
+      "new": "Umów spotkanie"
+    },
+    "W4": {
+      "old": "Możesz zapisać się tutaj na 50-minutową sesję online. Wybierz dzień i godzinę, a następnie podaj imię i adres e-mail. Odpiszę z potwierdzeniem i informacją, jak się połączyć.",
+      "new": "Sesja online trwa 50 minut. Zadzwoń lub napisz do mnie, a wspólnie wybierzemy dogodny termin. Potwierdzę go osobiście i podam, jak się połączyć."
+    },
+    "W5": {
+      "old": "Jeśli żadna godzina Ci nie odpowiada lub wolisz spotkać się w Lublinie, napisz do mnie.",
+      "new": "Jeśli wolisz spotkać się w Lublinie, powiedz mi o tym od razu."
+    },
+    "W6": {
+      "old": "O dostępne terminy możesz zapytać przez formularz kontaktowy.",
+      "new": "O najbliższe wolne terminy zapytaj telefonicznie lub e-mailem.",
+      "link": "telefonicznie lub e-mailem"
+    },
+    "W7": {
+      "old": "Możesz zadać pytanie, umówić wizytę w gabinecie lub wybrać termin online. Wystarczy kilka słów.",
+      "new": "Możesz zadać pytanie albo umówić wizytę online lub w gabinecie. Wystarczy kilka słów."
+    },
+    "W8": {
+      "old": "Zobacz dostępne terminy",
+      "new": "Umów wizytę"
+    }
+  },
+  "card": [
+    "Zadzwoń lub napisz",
+    "Telefon",
+    "+48 731 003 886",
+    "E-mail",
+    "natalia.pisarek.psycholog@gmail.com",
+    "Dla swojej prywatności pomiń informacje o zdrowiu i przebiegu leczenia. Jak przetwarzam dane?"
+  ],
+  "notFound": [
+    "Błąd 404",
+    "Nie ma takiej strony",
+    "Adres mógł się zmienić albo wkradła się do niego literówka.",
+    "Strona główna",
+    "Kontakt"
+  ],
+  "notFoundTitle": "Nie ma takiej strony | Natalia Pisarek",
+  "sharingImageAlt": "Dwie osoby pomagają sobie na skalistym zboczu, w tle góry o zachodzie słońca",
+  "privacyWithoutForm": [
+    "← Wróć do kontaktu",
+    "Polityka prywatności",
+    "Kto odpowiada za dane?",
+    "Administratorem danych, które podajesz mi w rozmowie telefonicznej lub e-mailu, jest Natalia Pisarek, ul. Fryderyka Chopina 12/3, Lublin. W sprawach związanych z prywatnością napisz na natalia.pisarek.psycholog@gmail.com.",
+    "Kontakt telefoniczny i e-mailowy",
+    "Na tej stronie nie ma formularza kontaktowego. Gdy do mnie dzwonisz lub piszesz, otrzymuję Twój numer telefonu albo adres e-mail oraz to, co zechcesz mi przekazać. Te dane służą do odpowiedzi na pytanie lub ustalenia wizyty. Podanie danych jest dobrowolne. Proszę, pomiń informacje o zdrowiu, diagnozach i leczeniu.",
+    "W przypadku umawiania wizyty podstawą przetwarzania jest podjęcie działań na Twoje żądanie przed zawarciem umowy (art. 6 ust. 1 lit. b RODO). W przypadku pozostałej korespondencji i ochrony strony przed nadużyciami podstawą jest prawnie uzasadniony interes administratora (art. 6 ust. 1 lit. f RODO).",
+    "Gdzie trafiają dane?",
+    "E-mail od Ciebie dociera do mojej skrzynki w usłudze Gmail, którą prowadzi Google. Stronę udostępnia firma Cloudflare. Przetwarza ona dane techniczne, w tym adres IP, aby dostarczyć stronę i chronić ją przed nadużyciami. W przypadku transferu poza Europejski Obszar Gospodarczy wymagane są odpowiednie zabezpieczenia, np. decyzja o odpowiednim poziomie ochrony lub standardowe klauzule umowne.",
+    "Korespondencję przechowuję przez czas potrzebny do obsługi zgłoszenia i ustalenia wizyty, a jeśli jest potrzebna do dochodzenia lub obrony roszczeń, do upływu terminu ich przedawnienia. Dokumentacja związana z udzielaniem świadczeń podlega odrębnym zasadom.",
+    "Twoje prawa",
+    "Możesz poprosić o dostęp do danych, ich poprawienie, usunięcie, ograniczenie przetwarzania i, gdy ma to zastosowanie, przeniesienie danych. Możesz wnieść sprzeciw wobec przetwarzania na podstawie prawnie uzasadnionego interesu oraz skargę do Prezesa Urzędu Ochrony Danych Osobowych.",
+    "Przeglądanie strony",
+    "Strona nie korzysta z reklamowych ani analitycznych plików cookie. Nie stosuję profilowania ani zautomatyzowanego podejmowania decyzji. Strona gabinetu nie zapisuje odpowiedzi na pytania z kwestionariuszy. Po przejściu do serwisu zewnętrznego, w tym do formularzy źródłowych, ZnanyLekarz, Instagrama lub Map Google, obowiązują zasady prywatności danego serwisu."
+  ],
+  "privacyWithForm": [
+    "← Wróć do kontaktu",
+    "Polityka prywatności",
+    "Kto odpowiada za dane?",
+    "Administratorem danych podanych w formularzu, e-mailu lub rozmowie telefonicznej jest Natalia Pisarek, ul. Fryderyka Chopina 12/3, Lublin. W sprawach związanych z prywatnością napisz na natalia.pisarek.psycholog@gmail.com.",
+    "Formularz i kontakt bezpośredni",
+    "Imię, adres e-mail oraz opcjonalna wiadomość służą do odpowiedzi na pytanie lub ustalenia wizyty. Podanie danych jest dobrowolne. Imię i adres e-mail są potrzebne, aby skorzystać z formularza. Możesz również zadzwonić lub napisać bezpośrednio na mój adres e-mail. Proszę, pomiń informacje o zdrowiu, diagnozach i leczeniu.",
+    "W przypadku umawiania wizyty podstawą przetwarzania jest podjęcie działań na Twoje żądanie przed zawarciem umowy (art. 6 ust. 1 lit. b RODO). W przypadku pozostałej korespondencji i ochrony strony przed nadużyciami podstawą jest prawnie uzasadniony interes administratora (art. 6 ust. 1 lit. f RODO).",
+    "Gdzie trafiają dane?",
+    "Wiadomość z formularza wysyła do mnie usługa {nazwa usługi pocztowej}. Dociera ona do mojej skrzynki w usłudze Gmail, którą prowadzi Google. Strona nie zapisuje treści wiadomości. Stronę udostępnia firma Cloudflare. Przetwarza ona dane techniczne, w tym adres IP, aby dostarczyć stronę i chronić ją przed nadużyciami. Formularz zabezpiecza jej usługa Turnstile, która na podstawie danych technicznych przeglądarki sprawdza, czy wiadomości nie wysyła robot. W przypadku transferu poza Europejski Obszar Gospodarczy wymagane są odpowiednie zabezpieczenia, np. decyzja o odpowiednim poziomie ochrony lub standardowe klauzule umowne.",
+    "Korespondencję przechowuję przez czas potrzebny do obsługi zgłoszenia i ustalenia wizyty, a jeśli jest potrzebna do dochodzenia lub obrony roszczeń, do upływu terminu ich przedawnienia. Dokumentacja związana z udzielaniem świadczeń podlega odrębnym zasadom.",
+    "Twoje prawa",
+    "Możesz poprosić o dostęp do danych, ich poprawienie, usunięcie, ograniczenie przetwarzania i, gdy ma to zastosowanie, przeniesienie danych. Możesz wnieść sprzeciw wobec przetwarzania na podstawie prawnie uzasadnionego interesu oraz skargę do Prezesa Urzędu Ochrony Danych Osobowych.",
+    "Przeglądanie strony",
+    "Strona nie korzysta z reklamowych ani analitycznych plików cookie. Nie stosuję profilowania ani zautomatyzowanego podejmowania decyzji. Strona gabinetu nie zapisuje odpowiedzi na pytania z kwestionariuszy. Po przejściu do serwisu zewnętrznego, w tym do formularzy źródłowych, ZnanyLekarz, Instagrama lub Map Google, obowiązują zasady prywatności danego serwisu."
+  ],
+  "form": {
+    "nameLabel": "Imię",
+    "emailLabel": "Adres e-mail",
+    "messageLabel": "Wiadomość (opcjonalnie)",
+    "trapLabel": "Strona internetowa",
+    "placeholder": "Np. Kiedy jest najbliższy wolny termin online?",
+    "hint": "Dla swojej prywatności pomiń informacje o zdrowiu i przebiegu leczenia. Jak przetwarzam dane?",
+    "button": "Wyślij wiadomość",
+    "sending": "Wysyłanie…",
+    "sent": "Dziękuję za wiadomość. Odpowiem na podany adres e-mail.",
+    "nameEmpty": "Wpisz imię.",
+    "nameTooLong": "Imię może mieć najwyżej 60 znaków.",
+    "nameLineBreak": "Wpisz imię w jednym wierszu.",
+    "emailWrong": "Sprawdź adres e-mail.",
+    "messageTooLong": "Wiadomość może mieć najwyżej 700 znaków.",
+    "checkFields": "Sprawdź zaznaczone pola i spróbuj ponownie.",
+    "turnstileFailed": "Nie udało się sprawdzić zabezpieczenia przed spamem. Spróbuj ponownie albo skontaktuj się ze mną telefonicznie (+48 731 003 886) lub e-mailem (natalia.pisarek.psycholog@gmail.com).",
+    "sendingFailed": "Nie udało się potwierdzić wysyłki. Skontaktuj się ze mną telefonicznie (+48 731 003 886) lub e-mailem (natalia.pisarek.psycholog@gmail.com).",
+    "noScript": "Do wysłania formularza potrzebny jest JavaScript. Możesz też zadzwonić lub napisać do mnie e-mail."
+  }
+}

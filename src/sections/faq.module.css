@@ -1,0 +1,9 @@
+.faq { padding-bottom: clamp(95px, 11vw, 175px) }
+
+/* Only above 960 px: a module wins over globals.css, which makes .split one column below. */
+@media (width > 960px) {
+  .faq { grid-template-columns: 38% 54% }
+}
+@media (max-width: 960px) {
+  .heading { margin-bottom: 0 }
+}

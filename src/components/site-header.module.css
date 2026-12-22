@@ -1,0 +1,101 @@
+/* Values and breakpoints come from the old style.css, lines 102-136, 270-285, 311-314, 351-354 and 448-455. */
+.header {
+  position: absolute; inset: 0 0 auto; color: var(--paper); z-index: 10;
+  transition: background-color .32s ease, box-shadow .32s ease;
+}
+/* With JavaScript the header floats; without it it stays at the top of the page. */
+.header[data-live] { position: fixed }
+.header[data-scrolled] {
+  background-color: rgb(78 47 51 / 85%);
+  box-shadow: 0 3px 22px rgb(52 25 31 / 9%);
+}
+@supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .header[data-scrolled] {
+    background-color: rgb(75 42 46 / 76%);
+    -webkit-backdrop-filter: blur(16px);
+    backdrop-filter: blur(16px);
+  }
+}
+.header[data-scrolled] .topbar { height: 74px }
+@media (max-width: 620px) {
+  .header[data-scrolled] .topbar { height: 64px }
+}
+@media print {
+  .header { display: none }
+}
+
+.topbar { display: flex; align-items: center; justify-content: space-between; gap: 24px; width: min(89%, 1530px); height: clamp(88px, 7.8vw, 120px); margin: auto; transition: height .32s ease }
+.brand { display: inline-flex; align-items: center; gap: 12px; font: 400 29px/1 var(--display); letter-spacing: -.035em; text-decoration: none; white-space: nowrap }
+.brand img { width: 44px; height: auto; margin-top: -6px }
+/* The brand's colours, on the dark header. Plain colour where gradients cannot be drawn. */
+.brand span { color: #FBDCD4; padding-block: .12em }
+@supports ((background-clip: text) or (-webkit-background-clip: text)) {
+  @media screen and (forced-colors: none) {
+    .brand span { background-image: linear-gradient(135deg, #F6C8C5 0%, #FFEAE3 27%, #FFFBF5 42%, #FBDCD4 66%, #F5C3C2 100%); -webkit-background-clip: text; background-clip: text; color: transparent }
+  }
+}
+
+.nav { display: flex; align-items: center; gap: clamp(24px, 2.5vw, 52px); font-size: 16px; font-weight: 500 }
+.nav a { text-decoration: none; position: relative; padding-block: 9px }
+.nav a::after { content: ''; position: absolute; height: 1px; background: currentColor; inset: auto 0 5px; transform: scaleX(0); transition: transform .3s }
+.nav a:hover::after { transform: scaleX(1) }
+
+.outline { background: transparent; border: 1px solid #fff9; min-height: 47px; font-size: 15px; padding-inline: 25px; gap: 16px }
+.outline svg { transition: transform .3s }
+.outline:hover { background: var(--paper); color: var(--wine) }
+.outline:hover svg { transform: translate(2px, -2px) }
+.toggle { display: none }
+
+@keyframes appear {
+  from { opacity: 0; transform: translateY(12px) }
+  to { opacity: 1; transform: none }
+}
+
+@media (max-width: 1220px) {
+  .nav { gap: 18px; font-size: 15px }
+  .topbar { width: 92%; gap: 14px }
+  .brand { font-size: 25px; gap: 8px }
+  .brand img { width: 38px; height: auto }
+  .outline { padding-inline: 20px; min-height: 44px }
+}
+@media (max-width: 960px) {
+  .toggle { display: grid; width: 44px; height: 44px; align-content: center; gap: 7px; justify-content: center }
+  .toggle span { width: 26px; height: 1.5px; background: currentColor; transition: transform .25s }
+  .toggle[aria-expanded=true] span:first-child { transform: translateY(4.25px) rotate(45deg) }
+  .toggle[aria-expanded=true] span:last-child { transform: translateY(-4.25px) rotate(-45deg) }
+  .outline { margin-left: auto }
+  .nav { display: none; position: absolute; inset: calc(100% + 6px) 4% auto; max-height: calc(100vh - 108px); max-height: calc(100dvh - 108px); overflow-y: auto; overscroll-behavior: contain; flex-direction: column; align-items: stretch; color: var(--wine); background: var(--paper); padding: 18px 26px; box-shadow: 0 18px 45px #25162133; border-radius: 20px; gap: 0; font-size: 17px }
+  .nav[data-open] { display: flex; animation: appear .25s ease-out }
+  .nav a { padding-block: 12px }
+  .nav a + a { border-top: 1px solid var(--line) }
+}
+@media (max-width: 620px) {
+  .topbar { width: 90%; height: 78px; gap: 8px }
+  .brand { font-size: 23px; gap: 7px }
+  .brand img { width: 32px; margin-top: -5px }
+  .toggle { margin-right: -8px }
+  .outline { font-size: 14px; padding-inline: 16px; min-height: 39px }
+  .outline svg { display: none }
+}
+@media (max-width: 360px) {
+  .brand { font-size: 21px }
+  .outline { padding-inline: 10px; font-size: 13px }
+  .topbar { gap: 4px }
+}
+
+/* Without JavaScript the menu button does nothing, so it goes, and the links stand in rows under the brand. */
+@media (scripting: none) {
+  .toggle { display: none }
+  @media (max-width: 960px) {
+    .topbar { flex-wrap: wrap; height: auto; min-height: 78px; padding-block: 10px }
+    .nav, .nav[data-open] { display: flex; position: static; order: 3; width: 100%; max-height: none; overflow: visible; padding: 0; border-radius: 0; box-shadow: none; background: none; color: inherit; animation: none; font-size: 16px }
+    .nav a { padding-block: 9px }
+    .nav a + a { border-top: 0 }
+  }
+}
+
+/* Forced colours draw no background, so the bars are drawn with a system colour; the brand text takes the system one too. */
+@media (forced-colors: active) {
+  .toggle span { forced-color-adjust: none; background: ButtonText }
+  .brand span { color: CanvasText }
+}

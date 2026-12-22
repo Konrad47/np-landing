@@ -1,0 +1,15 @@
+/* The title block of /dla-pacjenta and of the 404 page. Values come from the old style.css, lines 394-403. */
+.band { position: relative; background: var(--wine); text-align: center; padding: 119px 6% 91px; color: var(--paper) }
+.band h1 { font-size: clamp(52px, 7vw, 108px); margin-block: 23px 14px }
+.band p { max-width: 600px; margin-inline: auto; text-wrap: balance }
+@media (max-width: 960px) {
+  .band { padding-block: 100px 69px }
+}
+
+/* "Strona główna" on the patient page: small text, arrow in front. */
+.back { font-size: 15px; display: inline-flex; gap: 8px; align-items: center }
+
+/* The 404 page: taller, with a larger heading (mockup strona-404). Written with a second class so it
+   wins over the rules above whatever the order. */
+.band.tall { padding-block: clamp(90px, 12vw, 170px) clamp(120px, 14vw, 200px) }
+.band.tall h1 { font-size: clamp(48px, 7vw, 108px) }

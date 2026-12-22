@@ -1,0 +1,9 @@
+.about { position: relative; --fill: var(--blush); background: var(--blush) }
+.split { align-items: center }
+.portrait { width: min(100%, 430px); justify-self: center }
+.photo { display: block; width: 100%; height: auto; aspect-ratio: 4/5; object-fit: cover }
+.text details { border: 0 }
+
+@media (max-width: 960px) {
+  .portrait { width: min(100%, 360px) }
+}

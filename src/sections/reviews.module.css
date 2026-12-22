@@ -1,0 +1,25 @@
+.reviews { text-align: center; padding-bottom: 0 }
+.wrap { border-bottom: 1px solid var(--line); padding-bottom: clamp(76px, 8vw, 120px) }
+.heading { margin: 0 0 10px }
+/* `clip`, unlike `hidden`, cannot be scrolled by searching the page or selecting text. */
+.list { margin: 44px auto 26px; overflow-x: clip }
+.row { display: flex; align-items: center; touch-action: pan-y pinch-zoom }
+.slide { flex: 0 0 100%; min-width: 0 }
+.quote { margin: auto; font-family: var(--display); font-weight: 400; color: var(--wine); line-height: 1.23; letter-spacing: -.026em; text-wrap: balance; max-width: 820px; font-size: clamp(26px, 2.45vw, 42px); font-style: italic }
+.caption { margin-top: 25px; font-size: 15px }
+.stars { display: block; letter-spacing: .2em; color: var(--rose); margin-bottom: 6px }
+
+@media (max-width: 620px) {
+  .wrap { padding-bottom: 60px }
+  .list { margin-top: 32px }
+  .quote { font-size: 25px }
+  .link { font-size: 14px }
+}
+
+/* The carousel writes opacity and position into the reviews themselves, hence `!important`. */
+@media print, (scripting: none) {
+  .list { overflow-x: visible }
+  .row { display: grid; gap: 48px }
+  .slide { opacity: 1 !important; transform: none !important }
+  .controls { display: none }
+}

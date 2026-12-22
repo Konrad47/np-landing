@@ -1,0 +1,19 @@
+/* Turnstile is at least 300 px wide; on the narrowest screens it must not stretch the fields. */
+.form { display: grid; grid-template-columns: minmax(0, 1fr); gap: 20px; font-size: 15px }
+.form label { font-weight: 600; color: var(--ink) }
+.form label span { font-weight: 400 }
+.form input, .form textarea { width: 100%; display: block; border-radius: 12px; padding: 14px; font-weight: 400; font-size: 16px; margin-top: 6px; border: 1px solid #8f746d; background: var(--paper) }
+.form textarea { resize: vertical; min-height: 105px }
+/* The browsers' own grey is too light on this background. */
+.form textarea::placeholder { color: #7a6661; opacity: 1 }
+.form [aria-invalid="true"] { border-color: var(--wine); box-shadow: inset 0 0 0 1px var(--wine) }
+.form button { justify-self: start }
+.form button:disabled { opacity: .7; cursor: progress }
+.error { margin: 10px 0 0; font-weight: 500; color: var(--wine) }
+.status { margin: 0; font-weight: 500; color: var(--wine); overflow-wrap: anywhere }
+/* The empty status stays in the page for screen readers, without the grid's gap. */
+.status:empty { margin-top: -20px }
+
+@media (scripting: none) {
+  .form { display: none }
+}

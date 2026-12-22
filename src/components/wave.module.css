@@ -1,0 +1,8 @@
+.wave { display: block; position: absolute; width: 100%; height: clamp(24px, 3.8vw, 72px); bottom: -1px; left: 0; fill: var(--paper) }
+
+/* On the edge of a coloured section, drawn over its neighbour. The section sets --fill. */
+.edge { fill: var(--fill); height: clamp(40px, 5.2vw, 95px); pointer-events: none }
+.upper { bottom: calc(100% - 1px) }
+.lower { top: calc(100% - 1px); bottom: auto; transform: rotate(180deg) }
+.upper.mirrored { transform: scaleX(-1) }
+.lower.mirrored { transform: scaleY(-1) }

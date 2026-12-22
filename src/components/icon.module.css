@@ -1,0 +1,4 @@
+/* In the layer of globals.css, so any size or colour from a section's module wins. */
+@layer base {
+  .icon { fill: none; stroke: currentColor; stroke-width: 1.55; stroke-linecap: round; stroke-linejoin: round; width: 1.25em; height: 1.25em; flex: none }
+}

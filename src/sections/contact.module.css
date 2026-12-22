@@ -1,0 +1,27 @@
+.contact { position: relative; --fill: var(--blush); background: var(--blush) }
+.address { font-style: normal; margin-top: 36px }
+.address a { display: flex; align-items: center; gap: 14px; color: var(--wine); text-decoration: none; margin-block: 15px; width: fit-content; overflow-wrap: anywhere }
+.address a:hover { text-decoration: underline }
+
+/* The card with the large links: the surface is the shared `card`. */
+.card { display: grid; gap: 6px }
+.heading { font: 400 clamp(22px, 2.25vw, 32px)/1 var(--display); letter-spacing: -.025em; color: var(--wine); margin: 0 }
+.direct { display: flex; align-items: center; gap: 18px; padding: 20px 0; border-bottom: 1px solid var(--line); color: var(--wine); text-decoration: none; font: 400 clamp(21px, 1.75vw, 27px)/1.25 var(--display); letter-spacing: -.02em }
+.direct:hover span { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: .2em }
+.direct svg { width: 26px; height: 26px; color: var(--rose) }
+.direct small { display: block; font: 600 13px/1.4 var(--sans); letter-spacing: 0; color: var(--rose) }
+.hint { margin-top: 16px }
+
+@media (960px < width <= 1220px) {
+  .split { grid-template-columns: 46% 48% }
+}
+@media (max-width: 1220px) {
+  .address { font-size: 15px }
+}
+@media (max-width: 620px) {
+  .address { font-size: 14px }
+  .address a { gap: 9px }
+}
+@media (max-width: 480px) {
+  .heading { font-size: 21px }
+}

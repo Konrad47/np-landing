@@ -1,0 +1,27 @@
+.intro { text-align: center; padding: clamp(45px, 4.7vw, 86px) 6% clamp(95px, 11vw, 175px); position: relative; overflow: hidden; isolation: isolate }
+.intro::before, .intro::after { content: ''; position: absolute; mask-image: radial-gradient(ellipse at 30% 50%, black 38%, transparent 70%); width: 29%; height: 100%; background: url('/img/linie.svg') no-repeat center left / 100% 100%; left: -5%; top: -1%; z-index: -1 }
+.intro::after { transform: scale(-1); left: auto; right: -5%; top: 6% }
+.mark { color: #bf9490; font: 500 110px/1 var(--display); height: 58px }
+.quote { margin: auto; max-width: 900px; font-family: var(--display); font-weight: 400; color: var(--wine); font-size: clamp(32px, 2.92vw, 49px); line-height: 1.23; letter-spacing: -.026em; text-wrap: balance }
+.quote em { color: var(--rose) }
+.signature { font-family: var(--display); font-weight: 400; font-size: 27px; letter-spacing: -.02em; margin: 32px auto 3px; width: fit-content; padding: 0 .1em; color: #804851 }
+.role { margin: 0; font-size: 14px; color: var(--rose) }
+
+/* The gradient is drawn in the text; forced colours keep one plain colour. */
+@supports ((background-clip: text) or (-webkit-background-clip: text)) {
+  @media screen and (forced-colors: none) {
+    .signature { background-image: linear-gradient(135deg, #654145 0%, #975D66 27%, #A66B73 42%, #804851 66%, #623B44 100%); -webkit-background-clip: text; background-clip: text; color: transparent }
+  }
+}
+
+@media (max-width: 900px) {
+  .intro::before, .intro::after { opacity: .46 }
+}
+@media (max-width: 620px) {
+  .intro { padding-top: 40px }
+  .intro::before, .intro::after { display: none }
+  .quote { font-size: 28px }
+  .signature { font-size: 25px }
+  .mark { font-size: 88px; height: 47px }
+  .role { text-wrap: balance }
+}

@@ -1,0 +1,118 @@
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import robots from '@/app/robots';
+import sitemap from '@/app/sitemap';
+import { contact } from '@/content/contact';
+import { pageMetadata, pages, sharingImage } from '@/lib/site';
+import { structuredData, structuredDataJson } from '@/lib/structured-data';
+
+const domain = 'https://example.pl';
+
+function withDomain() {
+  vi.stubEnv('SITE_URL', domain);
+}
+function withoutDomain() {
+  vi.stubEnv('SITE_URL', '');
+}
+
+afterEach(() => {
+  vi.unstubAllEnvs();
+  vi.restoreAllMocks();
+});
+
+describe('pageMetadata', () => {
+  it('without a domain is noindex and has no canonical, sharing address or picture', () => {
+    withoutDomain();
+    const meta = pageMetadata(pages.home);
+    expect(meta.robots).toEqual({ index: false, follow: false });
+    expect(meta.alternates).toBeUndefined();
+    expect(meta.twitter).toBeUndefined();
+    expect(meta.openGraph).not.toHaveProperty('url');
+    expect(meta.openGraph).not.toHaveProperty('images');
+    expect(meta.title).toBe(pages.home.title);
+  });
+
+  it('with a domain has canonical, sharing address, a described picture and a large Twitter card', () => {
+    withDomain();
+    const meta = pageMetadata(pages.patient);
+    expect(meta.robots).toEqual({ index: true, follow: true });
+    expect(meta.alternates?.canonical).toBe(`${domain}/dla-pacjenta`);
+    expect(meta.openGraph).toMatchObject({
+      url: `${domain}/dla-pacjenta`,
+      title: pages.patient.title,
+      description: pages.patient.description,
+      images: [{ url: domain + sharingImage.path, width: 1200, height: 630, alt: sharingImage.alt }],
+    });
+    expect(meta.twitter).toMatchObject({ card: 'summary_large_image' });
+    expect(pageMetadata(pages.home).openGraph).toMatchObject({ title: pages.home.share.title, url: `${domain}/` });
+  });
+
+  it('keeps the privacy page noindex without a canonical link, also with a domain', () => {
+    withDomain();
+    const meta = pageMetadata(pages.privacy);
+    expect(meta.robots).toEqual({ index: false, follow: false });
+    expect(meta.alternates).toBeUndefined();
+    expect(meta.openGraph).toBeUndefined();
+    expect(meta.description).toBeUndefined();
+  });
+});
+
+describe('robots.txt and sitemap', () => {
+  it('allows crawling and names the sitemap only with a domain', () => {
+    withoutDomain();
+    expect(robots()).toEqual({ rules: { userAgent: '*', allow: '/' } });
+    withDomain();
+    expect(robots()).toMatchObject({ rules: { userAgent: '*', allow: '/' }, sitemap: `${domain}/sitemap.xml` });
+  });
+
+  it('lists the two indexed pages with a domain and answers 404 without one', () => {
+    withDomain();
+    expect(sitemap().map((entry) => entry.url)).toEqual([`${domain}/`, `${domain}/dla-pacjenta`]);
+    withoutDomain();
+    expect(() => sitemap()).toThrow(/NEXT_HTTP_ERROR_FALLBACK;404/);
+  });
+});
+
+type Node = Record<string, unknown> & { '@type': string; '@id'?: string };
+
+function graph(): Node[] {
+  return structuredData()['@graph'] as unknown as Node[];
+}
+
+describe('structured data', () => {
+  it('describes the business with two places and the price, linked both ways with a typed person', () => {
+    withoutDomain();
+    const [business, person] = graph() as [Node, Node];
+    expect(business['@type']).toBe('LocalBusiness');
+    expect(business.telephone).toBe(contact.phone.number);
+    const places = business.location as { '@type': string; name?: string }[];
+    expect(places.map((p) => p['@type'])).toEqual(['Place', 'Place']);
+    expect(places[1]?.name).toBe('Równowaga');
+    const offers = (business.hasOfferCatalog as { itemListElement: Record<string, unknown>[] }).itemListElement;
+    expect(offers).toHaveLength(3);
+    expect(offers[2]).toMatchObject({ price: '1000.00', priceCurrency: 'PLN' });
+    expect(business.employee).toEqual({ '@id': person['@id'] });
+    expect(person.worksFor).toEqual({ '@id': business['@id'] });
+    expect(person.alumniOf).toEqual({ '@type': 'CollegeOrUniversity', name: 'Katolicki Uniwersytet Lubelski' });
+    expect(person.memberOf).toMatchObject({ '@type': 'Organization', name: 'Polskie Towarzystwo Terapii Poznawczej i Behawioralnej' });
+    expect(business['@id']).toMatch(/^\/#/);
+    expect(business).not.toHaveProperty('url');
+    expect(person).not.toHaveProperty('image');
+  });
+
+  it('adds the website, addresses and images only with a domain, never a rating or review, and escapes <', () => {
+    withoutDomain();
+    expect(graph().map((n) => n['@type'])).toEqual(['LocalBusiness', 'Person']);
+    withDomain();
+    const nodes = graph();
+    expect(nodes.map((n) => n['@type'])).toEqual(['LocalBusiness', 'Person', 'WebSite']);
+    expect(nodes[2]).toMatchObject({ url: domain, inLanguage: 'pl' });
+    expect(nodes[0]).toMatchObject({ url: domain, image: `${domain}/udostepnianie.jpg` });
+    expect(nodes[1]?.image).toMatch(new RegExp(`^${domain}/img/foto/natalia-pisarek-`));
+    const json = structuredDataJson();
+    expect(json).not.toMatch(/aggregateRating|"review"|FAQPage/);
+    expect(json).not.toContain('<');
+    vi.spyOn(contact.email, 'text', 'get').mockReturnValue('</script>');
+    expect(structuredDataJson()).toContain('\\u003c/script>');
+    expect(JSON.parse(json)['@graph']).toHaveLength(3);
+  });
+});

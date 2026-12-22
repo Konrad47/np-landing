@@ -1,0 +1,12 @@
+.support { align-items: center; padding-block: clamp(100px, 12vw, 180px) }
+.photo { display: block; width: 100%; height: auto; aspect-ratio: 4/5; object-fit: cover; justify-self: center }
+
+/* Only above 960 px: a module wins over globals.css, which makes .split one column below. */
+@media (width > 960px) {
+  .support { grid-template-columns: 45% 48% }
+}
+@media (max-width: 960px) {
+  .support { width: 100% }
+  .text { width: min(88vw, 660px); justify-self: center }
+  .photo { max-width: 560px }
+}

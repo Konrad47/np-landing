@@ -1,0 +1,122 @@
+/*
+ * Everything global sits in the layer "base", so a CSS Module always wins over it, whatever the
+ * load order. Values and breakpoints come from the old style.css.
+ */
+@layer base {
+  :root {
+    --paper: #fffbf5;
+    --blush: #f7eee8;
+    --rose: #875b5c;
+    --wine: #654145;
+    --ink: #513c3b;
+    --text: #614f4b;
+    --line: #d9c7bf;
+    /* The --font-… variables come from next/font in layout.tsx. */
+    --display: var(--font-newsreader-latin), var(--font-newsreader-latin-ext), Georgia, serif;
+    --sans: var(--font-dm-sans-latin), var(--font-dm-sans-latin-ext), Arial, sans-serif;
+  }
+
+  /* Reset */
+  * { box-sizing: border-box }
+  body, h1, h2, p, figure, blockquote { margin: 0 }
+  button, input, textarea { font: inherit; color: inherit }
+  button { border: 0; background: none }
+  button, summary { cursor: pointer }
+
+  /* Elements */
+  html { scroll-behavior: smooth; scroll-padding-top: 84px }
+  body { color: var(--text); background: var(--paper); font: 400 17px/1.7 var(--sans) }
+  a { color: inherit; text-underline-offset: .22em; text-decoration-thickness: 1px }
+  a:hover { text-decoration: none }
+  :focus-visible { outline: 3px solid currentColor; outline-offset: 5px }
+  ::selection { background: #e8cccc; color: #442d30 }
+  h1, h2 { font-family: var(--display); font-weight: 400; color: var(--wine) }
+  h1 { font-size: clamp(75px, 8.6vw, 160px); line-height: 1; letter-spacing: -.05em; margin: 32px 0 11px; font-weight: 350; color: inherit }
+  h1 em { font-weight: 340 }
+  h2 { font-size: clamp(48px, 4.65vw, 73px); letter-spacing: -.042em; line-height: 1.04; text-wrap: balance; margin: 22px 0 24px }
+  h2 em { color: var(--rose) }
+  p + p { margin-top: 1em }
+  small { font-size: 14px; line-height: 1.5 }
+  details { border-bottom: 1px solid var(--line); padding-bottom: 0 }
+  details:first-child, p + details { border-top: 1px solid var(--line) }
+  p + details { margin-top: 28px }
+  summary { display: flex; justify-content: space-between; align-items: center; gap: 16px; line-height: 1.4; padding-block: 22px; color: var(--ink); font-size: 19px; font-weight: 500; list-style: none }
+  summary::-webkit-details-marker { display: none }
+  summary::after { content: ''; width: 18px; height: 18px; flex: none; background: linear-gradient(currentColor, currentColor) center / 100% 1.5px no-repeat, linear-gradient(currentColor, currentColor) center / 1.5px 100% no-repeat; transition: transform .25s }
+  summary:hover { color: var(--rose) }
+  details[open] summary::after { transform: rotate(45deg) }
+  details[open] { padding-bottom: 22px }
+  details[open] > :not(summary) { animation: appear .35s ease-out }
+  details ul { margin: 0; padding-left: 1.1em }
+  details li + li { margin-top: 10px }
+
+  /* Classes used by several sections */
+  .wrap { width: min(1120px, 85%); margin: auto }
+  .section { padding-block: clamp(76px, 9vw, 138px) }
+  .split { display: grid; grid-template-columns: 41% 50%; align-items: start; justify-content: space-between }
+  .eyebrow { font-size: 12px; text-transform: uppercase; font-weight: 600; letter-spacing: .19em; display: flex; align-items: center; gap: 16px; color: var(--rose) }
+  .eyebrow::before { content: ''; width: 42px; height: 1px; background: currentColor; opacity: .7 }
+  .button, .text-link { display: inline-flex; gap: 12px; align-items: center; justify-content: center; font-weight: 500; text-decoration: none }
+  .button { background: var(--wine); color: var(--paper); font-size: 16px; padding: 0 30px; min-height: 56px; border-radius: 40px; transition: background .25s, color .25s, transform .25s }
+  .button:hover { background: var(--rose); transform: translateY(-2px) }
+  .text-link { margin-top: 26px; border-bottom: 1px solid; padding-bottom: 3px; color: var(--wine) }
+  .text-link svg { transition: transform .3s }
+  .text-link:hover svg { transform: translate(2px, -2px) }
+  .controls:not([hidden]) { display: flex; justify-content: center; align-items: center; gap: 18px; font-size: 14px; font-variant-numeric: tabular-nums }
+  .controls button { display: grid; place-items: center; border: 1px solid var(--line); border-radius: 50%; width: 46px; height: 46px }
+  .controls button:hover { background-color: var(--blush) }
+  .controls button:first-child svg { transform: rotate(90deg) }
+  .controls button:last-child svg { transform: rotate(-90deg) }
+  .card { background: var(--paper); border-radius: 18px; padding: clamp(18px, 3vw, 42px) }
+  .skip { position: fixed; top: -150px; background: white; z-index: 20; padding: 10px 24px }
+  .skip:focus { top: 10px }
+
+  @media (max-width: 1220px) {
+    .wrap { width: 88% }
+  }
+  @media (max-width: 960px) {
+    .wrap { max-width: 660px }
+    .split { grid-template-columns: 100%; gap: 42px }
+  }
+  @media (max-width: 900px) {
+    h1 { font-size: 10vw }
+  }
+  @media (max-width: 620px) {
+    html { scroll-padding-top: 74px }
+    body { font-size: 16px; line-height: 1.65 }
+    h1 { font-size: clamp(60px, 17.2vw, 88px); line-height: .96; margin: 26px 0 16px }
+    h1 em { display: block }
+    h2 { font-size: clamp(40px, 11vw, 54px); margin-block: 18px }
+    summary { font-size: 17px; padding-block: 18px }
+    .section { padding-block: 64px }
+    .split { gap: 32px }
+    .eyebrow { font-size: 11px; gap: 10px }
+    .card { padding: 26px 22px }
+  }
+
+  @keyframes appear {
+    from { opacity: 0; transform: translateY(12px) }
+    to { opacity: 1; transform: none }
+  }
+
+  /* Forced colours drop gradients, so the plus signs are drawn with a system colour. */
+  @media (forced-colors: active) {
+    summary::after { forced-color-adjust: none; color: CanvasText }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    html { scroll-behavior: auto }
+    *, *::before, *::after { animation: none !important; transition: none !important }
+  }
+
+  /* Blocks that rise in are printed in their final state. */
+  @media print {
+    [data-reveal] { opacity: 1 !important; transform: none !important }
+  }
+
+  /* The soft fade between pages. It needs ordinary links, which load a whole document. */
+  @media (prefers-reduced-motion: no-preference) {
+    @view-transition { navigation: auto }
+    ::view-transition-old(root), ::view-transition-new(root) { animation-duration: .36s; animation-timing-function: ease-in-out }
+  }
+}

@@ -1,0 +1,155 @@
+// Checks a live address: node scripts/verify-live.mjs <address>
+// The state with a domain (canonical links, indexing, sitemap) is expected only when SITE_URL is set,
+// to the same plain https address the build used. Without it every page must be noindex.
+// Exit code 0 when every check passes, 1 with the first failed check named.
+
+const pages = [
+  { path: '/', indexed: true },
+  { path: '/dla-pacjenta', indexed: true },
+  { path: '/prywatnosc', indexed: false },
+];
+
+function fail(message) {
+  throw new Error(message);
+}
+function check(condition, message) {
+  if (!condition) fail(message);
+}
+
+function expectedSite(value) {
+  if (!value) return '';
+  let url;
+  try {
+    url = new URL(value);
+  } catch {
+    return fail('SITE_URL is not an address: ' + value);
+  }
+  check(
+    url.protocol === 'https:' && !url.username && !url.password && url.pathname === '/' && !url.search && !url.hash,
+    'SITE_URL must be a plain https address: ' + value,
+  );
+  return url.origin;
+}
+
+async function run(address, siteUrl) {
+  let origin;
+  try {
+    origin = new URL(address).origin;
+  } catch {
+    return fail('Give the address to check, for example: npm run verify -- https://example.pl');
+  }
+  const site = expectedSite(siteUrl);
+  const onWorkersDev = new URL(origin).hostname.endsWith('.workers.dev');
+
+  async function get(path, status = 200) {
+    let response;
+    try {
+      response = await fetch(origin + path, { redirect: 'manual', signal: AbortSignal.timeout(15000) });
+    } catch (error) {
+      return fail(`${path}: no answer (${error instanceof Error ? error.message : error})`);
+    }
+    check(response.status === status, `${path}: expected status ${status}, got ${response.status}`);
+    console.log(status, path);
+    return response;
+  }
+
+  const header = (response, name) => response.headers.get(name) ?? '';
+  const tags = (html, tag) => html.match(new RegExp(`<${tag}\\b[^>]*>`, 'g')) ?? [];
+  const attribute = (tag, name) => tag.match(new RegExp(`\\s${name}="([^"]*)"`))?.[1];
+  const robotsMeta = (html) =>
+    tags(html, 'meta')
+      .filter((tag) => attribute(tag, 'name') === 'robots')
+      .map((tag) => attribute(tag, 'content') ?? '')
+      .join(', ');
+  const canonical = (html) =>
+    tags(html, 'link')
+      .filter((tag) => attribute(tag, 'rel') === 'canonical')
+      .map((tag) => attribute(tag, 'href'));
+
+  const pageHeaders = [
+    ['x-content-type-options', /^nosniff$/i],
+    ['referrer-policy', /^same-origin$/i],
+    ['permissions-policy', /camera=\(\)/],
+    ['strict-transport-security', /max-age=31536000/],
+    ['content-security-policy', /default-src 'self'/],
+  ];
+  function securityHeaders(response, path) {
+    for (const [name, pattern] of pageHeaders) {
+      check(pattern.test(header(response, name)), `${path}: header ${name} is missing or wrong: "${header(response, name)}"`);
+    }
+    check(/frame-ancestors 'none'/.test(header(response, 'content-security-policy')), `${path}: the CSP lacks frame-ancestors 'none'`);
+  }
+
+  const htmlOf = {};
+  for (const page of pages) {
+    const response = await get(page.path);
+    const html = await response.text();
+    htmlOf[page.path] = html;
+    securityHeaders(response, page.path);
+    check(/max-age=0, must-revalidate/.test(header(response, 'cache-control')), `${page.path}: cache-control is "${header(response, 'cache-control')}"`);
+    const noindexInHtml = /noindex/i.test(robotsMeta(html));
+    const noindexInHeader = /noindex/i.test(header(response, 'x-robots-tag'));
+    const canonicals = canonical(html);
+    if (site && page.indexed) {
+      check(!noindexInHtml && !noindexInHeader, `${page.path}: is marked noindex although SITE_URL is set`);
+      check(canonicals.length === 1 && canonicals[0] === site + page.path, `${page.path}: canonical link should be ${site + page.path}, found ${canonicals.join(', ') || 'none'}`);
+    } else {
+      check(noindexInHtml, `${page.path}: the page has no noindex meta tag`);
+      check(canonicals.length === 0, `${page.path}: has a canonical link, found ${canonicals.join(', ')}`);
+      if (!site) check(noindexInHeader, `${page.path}: the X-Robots-Tag header lacks noindex`);
+    }
+  }
+
+  const missing = await get('/takiej-strony-nie-ma', 404);
+  securityHeaders(missing, '/takiej-strony-nie-ma');
+  await missing.body?.cancel();
+
+  const home = htmlOf['/'] ?? '';
+  const asset = home.match(/(?:src|href)="(\/_next\/static\/[^"]+)"/)?.[1];
+  check(asset, '/: no file under /_next/static/ is linked');
+  const hashed = await get(asset);
+  check(/max-age=31536000/.test(header(hashed, 'cache-control')) && /immutable/.test(header(hashed, 'cache-control')), `${asset}: cache-control is "${header(hashed, 'cache-control')}", expected one year and immutable`);
+  check(/nosniff/i.test(header(hashed, 'x-content-type-options')), `${asset}: header x-content-type-options is missing`);
+  await hashed.body?.cancel();
+
+  const files = [...new Set([...(htmlOf['/dla-pacjenta'] ?? '').matchAll(/href="(\/materialy\/[\w-]+\.pdf)"/g)].map((m) => m[1]))];
+  check(files.length === 12, `/dla-pacjenta: expected 12 PDF files, found ${files.length}`);
+  for (const file of files) {
+    const pdf = await get(file);
+    check(/^application\/pdf/.test(header(pdf, 'content-type')), `${file}: content-type is "${header(pdf, 'content-type')}", expected application/pdf`);
+    check(/nosniff/i.test(header(pdf, 'x-content-type-options')), `${file}: header x-content-type-options is missing`);
+    const bytes = new Uint8Array(await pdf.arrayBuffer());
+    check(new TextDecoder().decode(bytes.slice(0, 5)) === '%PDF-', `${file}: the file is not a PDF`);
+    if (onWorkersDev) check(/noindex/i.test(header(pdf, 'x-robots-tag')), `${file}: the workers.dev address lacks the X-Robots-Tag noindex header`);
+  }
+
+  const icon = await get('/favicon.ico');
+  check(/icon/.test(header(icon, 'content-type')), `/favicon.ico: content-type is "${header(icon, 'content-type')}"`);
+  await icon.body?.cancel();
+
+  const robots = await (await get('/robots.txt')).text();
+  check(/^allow:\s*\/\s*$/im.test(robots), '/robots.txt: crawling is not allowed');
+  if (site) {
+    check(robots.includes(`Sitemap: ${site}/sitemap.xml`), `/robots.txt: lacks "Sitemap: ${site}/sitemap.xml"`);
+    const sitemap = await (await get('/sitemap.xml')).text();
+    check(sitemap.includes(`<loc>${site}/</loc>`) && sitemap.includes(`<loc>${site}/dla-pacjenta</loc>`), '/sitemap.xml: lacks the home page or /dla-pacjenta');
+    check(!sitemap.includes('/prywatnosc'), '/sitemap.xml: lists /prywatnosc');
+  } else {
+    check(!/sitemap:/i.test(robots), '/robots.txt: names a sitemap although SITE_URL is not set');
+    await get('/sitemap.xml', 404);
+  }
+
+  check(/href="mailto:[^"]+@[^"]+"/.test(home), '/: no plain mailto: address (is Email Address Obfuscation on?)');
+  check(!/email-protection/.test(home), '/: the email address is replaced by Cloudflare (Email Address Obfuscation is on)');
+  check(!home.includes('cloudflareinsights.com'), '/: a script from cloudflareinsights.com is added (Web Analytics automatic setup is on)');
+  check(!home.includes('/cdn-cgi/'), '/: a script or link under /cdn-cgi/ is added by Cloudflare');
+
+  console.log(onWorkersDev ? 'All checks passed (workers.dev address).' : 'All checks passed.');
+}
+
+try {
+  await run(process.argv[2] ?? '', process.env.SITE_URL);
+} catch (error) {
+  console.error('FAILED: ' + (error instanceof Error ? error.message : error));
+  process.exitCode = 1;
+}
