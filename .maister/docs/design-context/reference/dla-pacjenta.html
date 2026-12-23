@@ -1,0 +1,441 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#67474b">
+<title>Kwestionariusze przesiewowe i skale | Natalia Pisarek</title>
+<!--
+  Reference: Dla pacjenta (/dla-pacjenta). Drawn from src/app/dla-pacjenta/page.tsx
+  (+ patient-page.module.css), src/components/title-band.module.css, src/patient/scale-catalogue.tsx
+  (+ scale-catalogue.module.css), src/content/scales.ts and src/content/shared.ts, with the shell in its
+  "short" variant (no menu; brand to "/", Kontakt to "/#kontakt"; footer ends on "Kontakt").
+  State drawn: in the browser after hydration, filter "Wszystkie" pressed, all 10 cards, count shown.
+  Without JavaScript (delivered HTML): the filter row is hidden and the count line is empty; all cards show.
+  A chosen topic hides the other cards and the count reads e.g. "Widoczne skale — 3 z 10" (strip at the end).
+  Images are referenced in place: ../../../../ is the project root.
+-->
+<style>
+@font-face { font-family: "Newsreader"; src: url("../../../../src/app/fonts/newsreader-latin-wght-normal.woff2") format("woff2"); font-weight: 200 800; font-style: normal; unicode-range: U+0000-00FF, U+2000-206F, U+20AC; }
+@font-face { font-family: "Newsreader"; src: url("../../../../src/app/fonts/newsreader-latin-ext-wght-normal.woff2") format("woff2"); font-weight: 200 800; font-style: normal; unicode-range: U+0100-02BA, U+1E00-1E9F; }
+@font-face { font-family: "Newsreader"; src: url("../../../../src/app/fonts/newsreader-latin-wght-italic.woff2") format("woff2"); font-weight: 200 800; font-style: italic; unicode-range: U+0000-00FF, U+2000-206F, U+20AC; }
+@font-face { font-family: "Newsreader"; src: url("../../../../src/app/fonts/newsreader-latin-ext-wght-italic.woff2") format("woff2"); font-weight: 200 800; font-style: italic; unicode-range: U+0100-02BA, U+1E00-1E9F; }
+@font-face { font-family: "DM Sans"; src: url("../../../../src/app/fonts/dm-sans-latin-wght-normal.woff2") format("woff2"); font-weight: 100 1000; unicode-range: U+0000-00FF, U+2000-206F, U+20AC; }
+@font-face { font-family: "DM Sans"; src: url("../../../../src/app/fonts/dm-sans-latin-ext-wght-normal.woff2") format("woff2"); font-weight: 100 1000; unicode-range: U+0100-02BA, U+1E00-1E9F; }
+
+:root { --paper: #fffbf5; --blush: #f7eee8; --rose: #875b5c; --wine: #654145; --ink: #513c3b; --text: #614f4b; --line: #d9c7bf; --display: "Newsreader", Georgia, serif; --sans: "DM Sans", Arial, sans-serif }
+* { box-sizing: border-box }
+body, h1, h2, p, figure, blockquote { margin: 0 }
+button { border: 0; background: none; font: inherit; color: inherit; cursor: pointer }
+body { color: var(--text); background: var(--paper); font: 400 17px/1.7 var(--sans) }
+a { color: inherit; text-underline-offset: .22em; text-decoration-thickness: 1px }
+h1, h2 { font-family: var(--display); font-weight: 400; color: var(--wine) }
+h1 { font-size: clamp(75px, 8.6vw, 160px); line-height: 1; letter-spacing: -.05em; margin: 32px 0 11px; font-weight: 350; color: inherit }
+h1 em { font-weight: 340 }
+h2 { font-size: clamp(48px, 4.65vw, 73px); letter-spacing: -.042em; line-height: 1.04; text-wrap: balance; margin: 22px 0 24px }
+h2 em { color: var(--rose) }
+p + p { margin-top: 1em }
+small { font-size: 14px; line-height: 1.5 }
+details { border-bottom: 1px solid var(--line) }
+details:first-child, p + details { border-top: 1px solid var(--line) }
+p + details { margin-top: 28px }
+summary { display: flex; justify-content: space-between; align-items: center; gap: 16px; line-height: 1.4; padding-block: 22px; color: var(--ink); font-size: 19px; font-weight: 500; list-style: none; cursor: pointer }
+summary::-webkit-details-marker { display: none }
+summary::after { content: ''; width: 18px; height: 18px; flex: none; background: linear-gradient(currentColor, currentColor) center / 100% 1.5px no-repeat, linear-gradient(currentColor, currentColor) center / 1.5px 100% no-repeat; transition: transform .25s }
+details[open] summary::after { transform: rotate(45deg) }
+details[open] { padding-bottom: 22px }
+details ul { margin: 0; padding-left: 1.1em }
+details li + li { margin-top: 10px }
+.wrap { width: min(1120px, 85%); margin: auto }
+.section { padding-block: clamp(76px, 9vw, 138px) }
+.split { display: grid; grid-template-columns: 41% 50%; align-items: start; justify-content: space-between }
+.eyebrow { font-size: 12px; text-transform: uppercase; font-weight: 600; letter-spacing: .19em; display: flex; align-items: center; gap: 16px; color: var(--rose) }
+.eyebrow::before { content: ''; width: 42px; height: 1px; background: currentColor; opacity: .7 }
+.button, .text-link { display: inline-flex; gap: 12px; align-items: center; justify-content: center; font-weight: 500; text-decoration: none }
+.button { background: var(--wine); color: var(--paper); font-size: 16px; padding: 0 30px; min-height: 56px; border-radius: 40px }
+.text-link { margin-top: 26px; border-bottom: 1px solid; padding-bottom: 3px; color: var(--wine) }
+.controls { display: flex; justify-content: center; align-items: center; gap: 18px; font-size: 14px }
+.controls button { display: grid; place-items: center; border: 1px solid var(--line); border-radius: 50%; width: 46px; height: 46px }
+.controls button:first-child svg { transform: rotate(90deg) }
+.controls button:last-child svg { transform: rotate(-90deg) }
+.card { background: var(--paper); border-radius: 18px; padding: clamp(18px, 3vw, 42px) }
+.icon { fill: none; stroke: currentColor; stroke-width: 1.55; stroke-linecap: round; stroke-linejoin: round; width: 1.25em; height: 1.25em; flex: none }
+.skip { position: fixed; top: -150px; background: white; z-index: 20; padding: 10px 24px }
+
+/* Header */
+.header { position: absolute; inset: 0 0 auto; color: var(--paper); z-index: 10 }
+.topbar { display: flex; align-items: center; justify-content: space-between; gap: 24px; width: min(89%, 1530px); height: clamp(88px, 7.8vw, 120px); margin: auto }
+.brand { display: inline-flex; align-items: center; gap: 12px; font: 400 29px/1 var(--display); letter-spacing: -.035em; text-decoration: none; white-space: nowrap }
+.brand img { width: 44px; height: auto; margin-top: -6px }
+.brand span { background-image: linear-gradient(135deg, #F6C8C5 0%, #FFEAE3 27%, #FFFBF5 42%, #FBDCD4 66%, #F5C3C2 100%); -webkit-background-clip: text; background-clip: text; color: transparent; padding-block: .12em }
+.nav { display: flex; align-items: center; gap: clamp(24px, 2.5vw, 52px); font-size: 16px; font-weight: 500 }
+.nav a { text-decoration: none; padding-block: 9px }
+.outline { background: transparent; border: 1px solid #fff9; min-height: 47px; font-size: 15px; padding-inline: 25px; gap: 16px }
+.toggle { display: none }
+
+/* Waves */
+.wave { display: block; position: absolute; width: 100%; height: clamp(24px, 3.8vw, 72px); bottom: -1px; left: 0; fill: var(--paper) }
+.wave.edge { fill: var(--fill); height: clamp(40px, 5.2vw, 95px); pointer-events: none }
+.wave.upper { bottom: calc(100% - 1px) }
+.wave.lower { top: calc(100% - 1px); bottom: auto; transform: rotate(180deg) }
+.wave.upper.mirrored { transform: scaleX(-1) }
+.wave.lower.mirrored { transform: scaleY(-1) }
+
+/* Hero */
+.hero { position: relative; isolation: isolate; overflow: hidden; background: #6f5053; color: var(--paper); min-height: clamp(640px, 80svh, min(915px, 53vw)); display: grid; align-items: center; text-align: center }
+.hero picture, .hero .landscape, .hero::after { position: absolute; inset: 0; width: 100%; height: 100%; z-index: -2 }
+.hero .landscape { object-fit: cover; object-position: 65% center; filter: saturate(.62) }
+.hero::after { content: ''; z-index: -1; background: linear-gradient(180deg, #33202488, #5b37382b 33%, #47272838 53%, #2c182244 90%), radial-gradient(ellipse at 50% 49%, #361e2b4d, transparent 56%) }
+.hero .copy { padding: 140px 0 120px }
+.hero .eyebrow { justify-content: center; color: inherit; letter-spacing: .26em; font-size: 13px; font-weight: 500; gap: 22px }
+.hero .eyebrow::before, .hero .eyebrow::after { content: ''; width: 54px; height: 1px; background: currentColor; opacity: .7 }
+.hero .subtitle { font-size: clamp(19px, 1.58vw, 27px); letter-spacing: .005em; text-wrap: balance }
+.primary { margin-top: 37px; background: var(--paper); color: #553b3b; padding-inline: 32px; min-height: 58px; font-weight: 600 }
+.scroll { position: absolute; bottom: clamp(56px, 5.2vw, 90px); left: calc(50% - 22px); display: grid; place-items: center; width: 44px; height: 44px; border: 1px solid #fff9; border-radius: 50% }
+
+/* Intro */
+.intro { text-align: center; padding: clamp(45px, 4.7vw, 86px) 6% clamp(95px, 11vw, 175px); position: relative; overflow: hidden; isolation: isolate }
+.intro::before, .intro::after { content: ''; position: absolute; mask-image: radial-gradient(ellipse at 30% 50%, black 38%, transparent 70%); -webkit-mask-image: radial-gradient(ellipse at 30% 50%, black 38%, transparent 70%); width: 29%; height: 100%; background: url('../../../../public/img/linie.svg') no-repeat center left / 100% 100%; left: -5%; top: -1%; z-index: -1 }
+.intro::after { transform: scale(-1); left: auto; right: -5%; top: 6% }
+.intro .mark { color: #bf9490; font: 500 110px/1 var(--display); height: 58px }
+.intro blockquote { margin: auto; max-width: 900px; font-family: var(--display); color: var(--wine); font-size: clamp(32px, 2.92vw, 49px); line-height: 1.23; letter-spacing: -.026em; text-wrap: balance }
+.intro blockquote em { color: var(--rose) }
+.intro .signature { font-family: var(--display); font-size: 27px; letter-spacing: -.02em; margin: 32px auto 3px; width: fit-content; padding: 0 .1em; background-image: linear-gradient(135deg, #654145 0%, #975D66 27%, #A66B73 42%, #804851 66%, #623B44 100%); -webkit-background-clip: text; background-clip: text; color: transparent }
+.intro .role { font-size: 14px; color: var(--rose); margin: 0 }
+
+/* About + stats */
+.about { position: relative; --fill: var(--blush); background: var(--blush) }
+.about .split { align-items: center }
+.portrait { width: min(100%, 430px); justify-self: center }
+.portrait img, .support img { display: block; width: 100%; height: auto; aspect-ratio: 4/5; object-fit: cover }
+.about details { border: 0 }
+.stats { margin: 76px auto 0; display: grid; grid-template-columns: repeat(3, 1fr); text-align: center }
+.stats > div { display: flex; flex-direction: column-reverse; padding: 0 16px }
+.stats > div + div { border-left: 1px solid var(--line) }
+.stats dt { font-size: 15px }
+.stats dd { color: var(--wine); font: italic 400 clamp(36px, 3.8vw, 60px)/1.15 var(--display); margin: 0 }
+
+/* Support */
+.support { align-items: center; padding-block: clamp(100px, 12vw, 180px); grid-template-columns: 45% 48% }
+
+/* ADHD */
+.adhd { position: relative; --fill: #ecdad6; background: #ecdad6 }
+.adhd h2 { max-width: 470px }
+.price { border-top: 1px solid #875b5c55; margin-top: 36px; padding-top: 24px; color: var(--wine); width: fit-content }
+.price strong { display: block; font: 400 42px/1.1 var(--display); margin-top: 10px }
+
+/* Reviews */
+.reviews { text-align: center; padding-bottom: 0 }
+.reviews .wrap { border-bottom: 1px solid var(--line); padding-bottom: clamp(76px, 8vw, 120px) }
+.reviews h2 { margin: 0 0 10px }
+.reviews .list { margin: 44px auto 26px; overflow-x: clip }
+.reviews blockquote { margin: auto; font-family: var(--display); color: var(--wine); line-height: 1.23; letter-spacing: -.026em; text-wrap: balance; max-width: 820px; font-size: clamp(26px, 2.45vw, 42px); font-style: italic }
+.reviews figcaption { margin-top: 25px; font-size: 15px }
+.stars { display: block; letter-spacing: .2em; color: var(--rose); margin-bottom: 6px }
+
+/* FAQ */
+.faq { padding-bottom: clamp(95px, 11vw, 175px); grid-template-columns: 38% 54% }
+
+/* Booking */
+.booking { position: relative; --fill: #ecdad6; background: #ecdad6; padding-bottom: clamp(115px, 12vw, 190px) }
+.booking .card { display: grid; gap: 18px; justify-items: start }
+.booking .card .icon { width: 34px; height: 34px; color: var(--rose) }
+.booking .sentence { font: 400 clamp(24px, 2.25vw, 34px)/1.25 var(--display); letter-spacing: -.025em; color: var(--wine); text-wrap: balance }
+
+/* Contact */
+.contact { position: relative; --fill: var(--blush); background: var(--blush) }
+.contact address { font-style: normal; margin-top: 36px }
+.contact address a { display: flex; align-items: center; gap: 14px; color: var(--wine); text-decoration: none; margin-block: 15px; width: fit-content; overflow-wrap: anywhere }
+.contact .card { display: grid; gap: 6px }
+.contact .card h3 { font: 400 clamp(22px, 2.25vw, 32px)/1 var(--display); letter-spacing: -.025em; color: var(--wine); margin: 0 }
+.direct { display: flex; align-items: center; gap: 18px; padding: 20px 0; border-bottom: 1px solid var(--line); color: var(--wine); text-decoration: none; font: 400 clamp(21px, 1.75vw, 27px)/1.25 var(--display); letter-spacing: -.02em }
+.direct svg { width: 26px; height: 26px; color: var(--rose) }
+.direct small { display: block; font: 600 13px/1.4 var(--sans); letter-spacing: 0; color: var(--rose) }
+.hint { margin-top: 16px }
+
+/* Footer */
+.footer { background: var(--wine); color: var(--paper); padding-block: 44px; font-size: 15px }
+.footer a { text-decoration: none }
+.footer .wrap { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 24px }
+.instagram, .back { display: inline-flex; gap: 8px; align-items: center }
+.back { gap: 12px; font-weight: 500 }
+.back .icon { transform: rotate(180deg) }
+
+@media (max-width: 1220px) {
+  .wrap { width: 88% }
+  .nav { gap: 18px; font-size: 15px }
+  .topbar { width: 92%; gap: 14px }
+  .brand { font-size: 25px; gap: 8px }
+  .brand img { width: 38px }
+  .outline { padding-inline: 20px; min-height: 44px }
+  .contact address { font-size: 15px }
+}
+@media (max-width: 960px) {
+  .wrap { max-width: 660px }
+  .split, .support, .faq { grid-template-columns: 100%; gap: 42px }
+  .support { width: 100% }
+  .support > div { width: min(88vw, 660px); justify-self: center }
+  .support img { max-width: 560px; justify-self: center }
+  .portrait { width: min(100%, 360px) }
+  .stats { margin-top: 52px }
+  .toggle { display: grid; width: 44px; height: 44px; align-content: center; gap: 7px; justify-content: center }
+  .toggle span { width: 26px; height: 1.5px; background: currentColor }
+  .outline { margin-left: auto }
+  .nav { display: none }
+  .adhd h2, .faq h2 { margin-bottom: 0; max-width: none }
+  .price { width: 100%; display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 12px; margin-top: 24px }
+  .price strong { font-size: 34px; margin: 0 }
+}
+@media (max-width: 900px) {
+  h1 { font-size: 10vw }
+  .hero { min-height: clamp(675px, 85svh, 850px) }
+  .hero .copy { padding: 240px 0 120px }
+  .hero::after { background: linear-gradient(#2c192475, #351e2214 25%, #24132261 53%, #2c182244) }
+  .intro::before, .intro::after { opacity: .46 }
+  .stats dt { font-size: 14px }
+  .stats dd { font-size: 32px }
+}
+@media (max-width: 620px) {
+  body { font-size: 16px; line-height: 1.65 }
+  h1 { font-size: clamp(60px, 17.2vw, 88px); line-height: .96; margin: 26px 0 16px }
+  h1 em { display: block }
+  h2 { font-size: clamp(40px, 11vw, 54px); margin-block: 18px }
+  summary { font-size: 17px; padding-block: 18px }
+  .section { padding-block: 64px }
+  .split { gap: 32px }
+  .eyebrow { font-size: 11px; gap: 10px }
+  .card { padding: 26px 22px }
+  .topbar { width: 90%; height: 78px; gap: 8px }
+  .brand { font-size: 23px; gap: 7px }
+  .brand img { width: 32px; margin-top: -5px }
+  .outline { font-size: 14px; padding-inline: 16px; min-height: 39px }
+  .outline .icon { display: none }
+  .hero .copy { padding: 225px 0 116px }
+  .hero .eyebrow { font-size: 10px; gap: 14px; letter-spacing: .22em }
+  .hero .eyebrow::before, .hero .eyebrow::after { width: 28px }
+  .hero .subtitle { font-size: 18px; max-width: 285px; line-height: 1.4; margin-inline: auto }
+  .primary { min-height: 53px; margin-top: 28px; padding-inline: 28px }
+  .scroll { bottom: 40px; width: 40px; height: 40px; left: calc(50% - 20px) }
+  .intro { padding-top: 40px }
+  .intro::before, .intro::after { display: none }
+  .intro blockquote { font-size: 28px }
+  .intro .signature { font-size: 25px }
+  .intro .mark { font-size: 88px; height: 47px }
+  .stats { grid-template-columns: 1fr; gap: 28px; margin-top: 40px }
+  .stats > div + div { border: 0 }
+  .stats dd { font-size: 40px }
+  .reviews .wrap { padding-bottom: 60px }
+  .reviews blockquote { font-size: 25px }
+  .contact address { font-size: 14px }
+  .footer .wrap { font-size: 14px }
+  .footer .brand { width: 100% }
+}
+
+/* Title band (components/title-band.module.css) */
+.band { position: relative; background: var(--wine); text-align: center; padding: 119px 6% 91px; color: var(--paper) }
+.band h1 { font-size: clamp(52px, 7vw, 108px); margin-block: 23px 14px }
+.band p { max-width: 600px; margin-inline: auto; text-wrap: balance }
+.band .back-home { font-size: 15px; display: inline-flex; gap: 8px; align-items: center; text-decoration: none }
+@media (max-width: 960px) { .band { padding-block: 100px 69px } }
+
+/* Page (patient-page.module.css) */
+.screenings { scroll-margin-top: 40px }
+@media (max-width: 820px) { .screenings { max-width: 590px } }
+.lead { text-align: center; max-width: 720px; margin: clamp(28px, 3vw, 54px) auto 36px; text-wrap: pretty }
+.lead h2 { font-size: clamp(38px, 5vw, 68px); margin: 10px 0 18px }
+.lead p + p { font-size: 15px }
+.logo { width: 52px; height: auto }
+.allScores { margin-top: 24px; padding-block: 12px; line-height: 1.4; white-space: normal; max-width: 100% }
+@media (max-width: 600px) { .allScores { padding-inline: 20px; font-size: 15px } }
+.end { text-align: center; padding: 60px 6%; background: var(--blush) }
+.end p { max-width: 600px; margin-inline: auto; text-wrap: balance }
+.end .call { margin-top: 24px }
+
+/* Catalogue (scale-catalogue.module.css) */
+.sc-filters { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center }
+.sc-filter { min-height: 44px; font-size: 15px; padding: 8px 18px; border: 1px solid var(--line); border-radius: 30px }
+.sc-filter[aria-pressed=true] { color: var(--paper); background: var(--wine); border-color: var(--wine) }
+@media (max-width: 600px) { .sc-filter { font-size: 14px; padding: 7px 13px } }
+.sc-total { text-align: center; margin: 14px auto 24px; font-size: 14px; color: var(--rose) }
+.sc-grid { margin-bottom: clamp(56px, 6vw, 92px); display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px }
+@media (max-width: 820px) { .sc-grid { grid-template-columns: 1fr; gap: 18px } }
+.sc-card { display: flex; flex-direction: column; background: var(--blush); padding: clamp(24px, 3vw, 44px) }
+.sc-name { font-size: 15px; letter-spacing: .13em }
+.sc-card h3 { font: 400 clamp(31px, 2.65vw, 40px)/1.1 var(--display); letter-spacing: -.03em; color: var(--wine); margin: 20px 0 12px }
+.sc-scope { font-size: 14px; color: var(--rose); font-weight: 600 }
+.sc-card p + p { margin: 12px 0 0 }
+.sc-card small { margin: 10px 0 18px; font-size: 13px; color: var(--rose) }
+.sc-links { margin-top: auto; border-top: 1px solid var(--line); padding-top: 10px; display: flex; flex-direction: column; align-items: flex-start; color: var(--wine); font-size: 15px; font-weight: 600 }
+.sc-links a { display: inline-flex; align-items: center; min-height: 44px; gap: 6px; text-decoration: none }
+.sc-links a:first-child { background: var(--wine); color: var(--paper); padding: 10px 18px; border-radius: 24px; line-height: 1.4; margin-block: 6px 4px }
+.sc-links a[target]::after { content: "↗" }
+.sc-links a[download]::after { content: "↓" }
+.state-label { background: var(--ink); color: var(--paper); font-size: 13px; padding: 8px 6%; margin: 0; letter-spacing: .04em }
+</style>
+</head>
+<body>
+<header class="header">
+  <div class="topbar">
+    <a class="brand" href="/"><img src="../../../../public/img/symbol.svg" alt="" width="44" height="44"><span>Natalia Pisarek</span></a>
+    <a class="button outline" href="/#kontakt">Kontakt <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19 19 5M5 5h14v14"/></svg></a>
+  </div>
+</header>
+
+<main>
+  <div class="band">
+    <a class="back-home" href="/"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12H3M10 5l-7 7 7 7"/></svg> Strona główna</a>
+    <h1>Dla <em>pacjenta</em></h1>
+    <p>Wybierz kwestionariusz, odpowiedz na pytania i sprawdź, jak obliczyć wynik.</p>
+    <svg class="wave" aria-hidden="true" viewBox="0 0 1440 60" preserveAspectRatio="none"><path d="M0 22C250 67 513 50 747 30S1193-7 1440 25V60H0Z"/></svg>
+  </div>
+  <section class="wrap screenings" id="testy" aria-labelledby="testy-title">
+    <div class="lead">
+      <img class="logo" src="../../../../public/img/logo.svg" alt="" width="52" height="52">
+      <h2 id="testy-title">Kwestionariusze <em>i skale</em></h2>
+      <p>Kwestionariusze pomagają w badaniu przesiewowym lub ocenie nasilenia objawów. <strong>Wynik nie jest diagnozą i nie zastępuje rozmowy ze specjalistą zdrowia psychicznego.</strong></p>
+      <p><strong>OCI, PGSI, MDQ, LSAS i PHQ-9</strong> możesz wypełnić w czytniku PDF lub wydrukować. Wynik obliczysz samodzielnie według instrukcji. ITQ i DUDIT też zawierają pytania. Przy pozostałych skalach otwórz pytania u źródła. Strona nie zbiera Twoich odpowiedzi.</p>
+      <a class="button allScores" download href="/materialy/punktacja.pdf">Pobierz same karty punktacji (PDF) <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2v17M6 13l6 6 6-6M4 22h16"/></svg></a>
+    </div>
+    <div class="sc-filters" role="group" aria-label="Filtruj według tematu">
+      <button type="button" class="sc-filter" aria-pressed="true">Wszystkie</button>
+      <button type="button" class="sc-filter" aria-pressed="false">ADHD i autyzm</button>
+      <button type="button" class="sc-filter" aria-pressed="false">Nastrój i emocje</button>
+      <button type="button" class="sc-filter" aria-pressed="false">Lęk i stres</button>
+      <button type="button" class="sc-filter" aria-pressed="false">Substancje i hazard</button>
+    </div>
+    <p class="sc-total" aria-live="polite">Widoczne skale — 10 z 10</p>
+    <div class="sc-grid">
+    <article id="asrs" class="sc-card">
+      <p class="eyebrow sc-name">ASRS v1.1</p>
+      <h3>ADHD u dorosłych</h3>
+      <p class="sc-scope">18 pytań · ostatnie 6 miesięcy</p>
+      <p>Odpowiedz na pytania z części A i B. Do wyniku przesiewowego wlicz tylko pierwsze sześć odpowiedzi. Pozostałe warto omówić na konsultacji.</p>
+      <small>WHO, L. Adler, R.C. Kessler, T. Spencer i zespół</small>
+      <div class="sc-links">
+        <a href="https://e-psycholog.com.pl/wp-content/uploads/2026/11/ASRS_e_Psycholog_wyjustowana_z_zastrzezeniem.pdf" aria-label="ASRS v1.1 – Otwórz 18 pytań (PDF)" rel="noopener noreferrer" target="_blank">Otwórz 18 pytań (PDF)</a>
+        <a download href="/materialy/asrs.pdf" aria-label="ASRS v1.1 – Karta odpowiedzi i punktacja PDF">Karta odpowiedzi i punktacja (PDF)</a>
+      </div>
+    </article>
+    <article id="aq" class="sc-card">
+      <p class="eyebrow sc-name">AQ</p>
+      <h3>Cechy spektrum autyzmu</h3>
+      <p class="sc-scope">50 stwierdzeń · osoby dorosłe</p>
+      <p>Przeczytaj przykłady, a potem zaznacz, na ile zgadzasz się z każdym z 50 stwierdzeń. Przykładów nie wliczaj do wyniku.</p>
+      <small>S. Baron-Cohen, S. Wheelwright, R. Skinner, J. Martin i E. Clubley</small>
+      <div class="sc-links">
+        <a href="https://docs.autismresearchcentre.com/tests/AQ_Polish.pdf" aria-label="AQ – Otwórz 50 stwierdzeń (PDF)" rel="noopener noreferrer" target="_blank">Otwórz 50 stwierdzeń (PDF)</a>
+        <a download href="/materialy/aq.pdf" aria-label="AQ – Karta odpowiedzi i punktacja PDF">Karta odpowiedzi i punktacja (PDF)</a>
+      </div>
+    </article>
+    <article id="phq-9" class="sc-card">
+      <p class="eyebrow sc-name">PHQ-9</p>
+      <h3>Objawy depresji</h3>
+      <p class="sc-scope">9 pytań · ostatnie 2 tygodnie</p>
+      <p>Oceń nastrój, sen i energię. Jeśli pojawiają się myśli o śmierci lub zrobieniu sobie krzywdy, pilnie poszukaj pomocy niezależnie od wyniku.</p>
+      <small>R.L. Spitzer, J.B.W. Williams, K. Kroenke i wsp.</small>
+      <div class="sc-links">
+        <a download href="/materialy/phq-9.pdf" aria-label="PHQ-9 – Pytania i punktacja PDF">Pytania i punktacja (PDF)</a>
+      </div>
+    </article>
+    <article id="mdq" class="sc-card">
+      <p class="eyebrow sc-name">MDQ</p>
+      <h3>Zmiany nastroju i energii</h3>
+      <p class="sc-scope">13 objawów i 4 pytania dodatkowe · całe życie</p>
+      <p>Zaznacz, jakie zmiany nastroju i energii zauważasz u siebie. Sprawdź, czy występowały w tym samym czasie i jak wpływały na Twoje życie.</p>
+      <small>R.M.A. Hirschfeld i wsp.</small>
+      <div class="sc-links">
+        <a download href="/materialy/mdq.pdf" aria-label="MDQ – Pytania i punktacja PDF">Pytania i punktacja (PDF)</a>
+      </div>
+    </article>
+    <article id="itq" class="sc-card">
+      <p class="eyebrow sc-name">ITQ</p>
+      <h3>Reakcje po traumie</h3>
+      <p class="sc-scope">Opis wydarzenia i 18 ocen · dwie części</p>
+      <p>Formularz zawiera pytania o trudne doświadczenie, emocje i relacje. Jeśli poczujesz zbyt duże napięcie, przerwij i poszukaj wsparcia.</p>
+      <small>M. Cloitre i wsp.</small>
+      <div class="sc-links">
+        <a download href="/materialy/itq.pdf" aria-label="ITQ – Pytania i punktacja PDF">Pytania i punktacja (PDF)</a>
+      </div>
+    </article>
+    <article id="oci" class="sc-card">
+      <p class="eyebrow sc-name">OCI</p>
+      <h3>Natrętne myśli i czynności</h3>
+      <p class="sc-scope">42 stwierdzenia · ostatni miesiąc</p>
+      <p>Oceń, jak bardzo poszczególne myśli i czynności przeszkadzały Ci w ostatnim miesiącu. Na końcu znajdziesz klucz do siedmiu podskal.</p>
+      <small>E.B. Foa, M.J. Kozak, P.M. Salkovskis, M.E. Coles i N. Amir</small>
+      <div class="sc-links">
+        <a download href="/materialy/oci.pdf" aria-label="OCI – Pytania i punktacja PDF">Pytania i punktacja (PDF)</a>
+      </div>
+    </article>
+    <article id="bsl-23" class="sc-card">
+      <p class="eyebrow sc-name">BSL-23</p>
+      <h3>Nasilenie objawów borderline</h3>
+      <p class="sc-scope">23 pozycje · ostatni tydzień</p>
+      <p>Oblicz średnią i sprawdź nasilenie trudności. Skala zawiera pytania o samouszkodzenia. Wybierz odpowiadającą Ci formę językową.</p>
+      <small>M. Bohus i wsp.</small>
+      <div class="sc-links">
+        <a href="https://www.zi-mannheim.de/fileadmin/user_upload/downloads/forschung/PSM_downloads/BSL_23_PL_female.pdf" aria-label="BSL-23 – Pytania w wersji żeńskiej (PDF)" rel="noopener noreferrer" target="_blank">Pytania w wersji żeńskiej (PDF)</a>
+        <a href="https://www.zi-mannheim.de/fileadmin/user_upload/downloads/forschung/PSM_downloads/BSL_23_PL_male.pdf" aria-label="BSL-23 – Pytania w wersji męskiej (PDF)" rel="noopener noreferrer" target="_blank">Pytania w wersji męskiej (PDF)</a>
+        <a download href="/materialy/bsl-23.pdf" aria-label="BSL-23 – Karta odpowiedzi i punktacja PDF">Karta odpowiedzi i punktacja (PDF)</a>
+      </div>
+    </article>
+    <article id="lsas" class="sc-card">
+      <p class="eyebrow sc-name">LSAS</p>
+      <h3>Lęk społeczny</h3>
+      <p class="sc-scope">24 sytuacje · ostatni tydzień</p>
+      <p>Przy każdej sytuacji oceń osobno lęk i unikanie. Na ostatniej stronie znajdziesz miejsce na obie sumy oraz wynik łączny.</p>
+      <small>M.R. Liebowitz</small>
+      <div class="sc-links">
+        <a download href="/materialy/lsas.pdf" aria-label="LSAS – Pytania i punktacja PDF">Pytania i punktacja (PDF)</a>
+      </div>
+    </article>
+    <article id="dudit" class="sc-card">
+      <p class="eyebrow sc-name">DUDIT</p>
+      <h3>Używanie substancji</h3>
+      <p class="sc-scope">11 pytań · bez alkoholu</p>
+      <p>Na pierwszej stronie znajdziesz pytania, na drugiej wykaz substancji, a na trzeciej instrukcję obliczania wyniku.</p>
+      <small>A.H. Berman, H. Bergman, T. Palmstierna i F. Schlyter</small>
+      <div class="sc-links">
+        <a download href="/materialy/dudit.pdf" aria-label="DUDIT – Pytania i punktacja PDF">Pytania i punktacja (PDF)</a>
+      </div>
+    </article>
+    <article id="pgsi" class="sc-card">
+      <p class="eyebrow sc-name">PGSI</p>
+      <h3>Hazard i jego konsekwencje</h3>
+      <p class="sc-scope">9 pytań · ostatnie 12 miesięcy</p>
+      <p>Zaznacz, jak często zdarzały Ci się opisane sytuacje związane z hazardem. Sprawdź, jak obliczyć wynik i kiedy warto poszukać wsparcia.</p>
+      <small>J. Ferris i H. Wynne</small>
+      <div class="sc-links">
+        <a download href="/materialy/pgsi.pdf" aria-label="PGSI – Pytania i punktacja PDF">Pytania i punktacja (PDF)</a>
+      </div>
+    </article>
+    </div>
+  </section>
+  <div class="end">
+    <p>Chcesz omówić swój wynik lub dowiedzieć się, jak przebiega diagnoza? Zapraszam na konsultację.</p>
+    <a class="button call" href="/#terminy">Umów wizytę <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19 19 5M5 5h14v14"/></svg></a>
+  </div>
+
+  <p class="state-label">Stan: wybrany temat „Nastrój i emocje” — pozostałe karty ukryte</p>
+  <div class="wrap" style="padding-block:32px">
+    <div class="sc-filters" role="group" aria-label="Filtruj według tematu">
+      <button type="button" class="sc-filter" aria-pressed="false">Wszystkie</button>
+      <button type="button" class="sc-filter" aria-pressed="false">ADHD i autyzm</button>
+      <button type="button" class="sc-filter" aria-pressed="true">Nastrój i emocje</button>
+      <button type="button" class="sc-filter" aria-pressed="false">Lęk i stres</button>
+      <button type="button" class="sc-filter" aria-pressed="false">Substancje i hazard</button>
+    </div>
+    <p class="sc-total">Widoczne skale — 3 z 10</p>
+  </div>
+</main>
+
+<footer class="footer">
+  <div class="wrap">
+    <a class="brand" href="/"><img src="../../../../public/img/symbol.svg" alt="" width="44" height="44"><span>Natalia Pisarek</span></a>
+    <a class="instagram" href="https://www.instagram.com/psychologowanko/" aria-label="Instagram @psychologowanko"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4.25"/><circle cx="17.4" cy="6.8" r="0.6"/></svg>@psychologowanko</a>
+    <a href="/prywatnosc">Polityka prywatności</a>
+    <a href="/#kontakt">Kontakt</a>
+  </div>
+</footer>
+</body>
+</html>

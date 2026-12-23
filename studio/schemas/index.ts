@@ -1,0 +1,298 @@
+// The Studio's schema, made from the content model in src/content/model.ts: one document type per
+// model document, one field per model field, with the same rules the build checks. Change the
+// model, not this file, to add or rename a text.
+
+import {
+  defineArrayMember,
+  defineField,
+  defineType,
+  type ArrayOfType,
+  type FieldDefinition,
+  type SlugifierFn,
+  type SlugSourceFn,
+  type ValidationContext,
+} from 'sanity';
+import {
+  addressPattern,
+  checkPdfAsset,
+  checkTokens,
+  documents,
+  findDuplicateIds,
+  httpsPattern,
+  idPattern,
+  isBlankBlocks,
+  isBlankText,
+  isReservedId,
+  markTitles,
+  pdfMimeType,
+  richRules,
+  topics,
+  type Field,
+  type ListField,
+  type ListItem,
+  type RichKind,
+  type TokenBlock,
+  type ValueField,
+} from '../../src/content/model.ts';
+
+/** The API version the PDF rule reads asset details with. */
+const apiVersion = '2025-06-01';
+
+const addressHint = 'Adres musi zaczynać się od https://, mailto:, tel:, # albo /.';
+const httpsHint = 'Adres musi zaczynać się od https://.';
+
+// ---- Rules -------------------------------------------------------------------------------
+
+const blankHint = 'Pole nie może być puste ani zawierać samych spacji.';
+
+/**
+ * The model's checks of a text field, as the build makes them: not blank (`required()` lets
+ * spaces and empty paragraphs through), and only known tokens. `path` is the document type and
+ * field names joined by dots.
+ */
+const textRule = (path: string) => (value: unknown) => {
+  if (typeof value === 'string') return isBlankText(value) ? blankHint : (checkTokens(value, path) ?? true);
+  if (Array.isArray(value)) return isBlankBlocks(value as TokenBlock[]) ? blankHint : (checkTokens(value as TokenBlock[], path) ?? true);
+  return true;
+};
+
+/** An `id` the build accepts: the model's pattern, and not a name kept for another file. */
+const idRule = (value: { current?: string } | undefined) => {
+  const id = value?.current;
+  if (!id) return true;
+  if (!idPattern.test(id)) return 'Tylko małe litery bez polskich znaków, cyfry i pojedyncze myślniki.';
+  if (isReservedId(id)) return `Identyfikator „${id}” jest zajęty: tak nazywa się plik z kartami punktacji. Wybierz inny.`;
+  return true;
+};
+
+const addressRule = (https: boolean) => (value: unknown) => {
+  if (typeof value !== 'string' || value === '') return true;
+  if (https) return httpsPattern.test(value) ? true : httpsHint;
+  return addressPattern.test(value) ? true : addressHint;
+};
+
+/** An uploaded file must be a PDF of at most 25 MB; the asset's details are read from the dataset. */
+async function pdfRule(value: { asset?: { _ref?: string } } | undefined, context: ValidationContext) {
+  const ref = value?.asset?._ref;
+  if (!ref) return true;
+  const asset = await context.getClient({ apiVersion }).fetch<{ mimeType?: string; size?: number } | null>('*[_id == $ref][0]{mimeType, size}', { ref });
+  return (asset && checkPdfAsset(asset)) ?? true;
+}
+
+/** "BSL-23" → "bsl-23", "Łódź" → "lodz": the form `idPattern` accepts. */
+const slugify: SlugifierFn = (source) =>
+  source
+    .toLowerCase()
+    .replaceAll('ł', 'l')
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '');
+
+/** A slug made from a sibling field of the same list item. */
+const fromSibling =
+  (name: string): SlugSourceFn =>
+  (_document, { parent }) => {
+    const value = (parent as Record<string, unknown> | undefined)?.[name];
+    return typeof value === 'string' ? value : '';
+  };
+
+// ---- Formatted text ----------------------------------------------------------------------
+
+const linkAnnotation = defineArrayMember({
+  name: 'link',
+  type: 'object',
+  title: markTitles.link,
+  fields: [
+    defineField({
+      name: 'href',
+      type: 'string',
+      title: 'Adres',
+      description: 'Na przykład https://…, mailto:…, tel:… albo #kontakt.',
+      validation: (rule) => [rule.required(), rule.custom(addressRule(false))],
+    }),
+  ],
+});
+
+/** A block with only the styles, marks and links the kind allows, and no lists. */
+function blockMember(kind: RichKind) {
+  const rules = richRules[kind];
+  return defineArrayMember({
+    type: 'block',
+    styles: rules.styles.map((value) => ({ title: value === 'h2' ? 'Nagłówek' : 'Akapit', value })),
+    lists: [],
+    marks: {
+      decorators: rules.decorators.map((value) => ({ title: markTitles[value], value })),
+      annotations: rules.link ? [linkAnnotation] : [],
+    },
+  });
+}
+
+// ---- Fields ------------------------------------------------------------------------------
+
+function valueField(field: ValueField, path: string): FieldDefinition {
+  const base = { name: field.name, title: field.title, description: field.hint };
+  const required = !field.optional;
+  switch (field.kind) {
+    case 'tekst':
+      return defineField({ ...base, type: 'string', validation: (rule) => [required ? rule.required() : rule, rule.custom(textRule(path))] });
+    case 'akapit':
+      return defineField({ ...base, type: 'text', rows: 3, validation: (rule) => [required ? rule.required() : rule, rule.custom(textRule(path))] });
+    case 'akcent':
+    case 'wiersz':
+    case 'opis':
+    case 'dokument': {
+      const kind = field.kind;
+      return defineField({
+        ...base,
+        type: 'array',
+        of: [blockMember(kind)],
+        validation: (rule) => [
+          required ? rule.required() : rule,
+          ...(richRules[kind].single ? [rule.max(1).error('Tu mieści się jeden akapit.')] : []),
+          rule.custom(textRule(path)),
+        ],
+      });
+    }
+    case 'liczba':
+      return defineField({
+        ...base,
+        type: 'number',
+        validation: (rule) => {
+          let number = rule.integer();
+          if (field.min !== undefined) number = number.min(field.min);
+          if (field.max !== undefined) number = number.max(field.max);
+          return required ? number.required() : number;
+        },
+      });
+    case 'adres':
+      return defineField({ ...base, type: 'string', validation: (rule) => [required ? rule.required() : rule, rule.custom(addressRule(field.https === true))] });
+    case 'pdf':
+      return defineField({
+        ...base,
+        type: 'file',
+        options: { accept: pdfMimeType },
+        validation: (rule) => [required ? rule.required() : rule, rule.custom(pdfRule)],
+      });
+    case 'id':
+      return defineField({
+        ...base,
+        type: 'slug',
+        options: {
+          source: field.from ? fromSibling(field.from) : undefined,
+          slugify,
+          // The list's own rule checks that ids differ; the default check would compare other documents.
+          isUnique: () => true,
+          disableArrayWarning: true,
+        },
+        validation: (rule) => [required ? rule.required() : rule, rule.custom(idRule)],
+      });
+    case 'data':
+      return defineField({ ...base, type: 'date', validation: (rule) => (required ? rule.required() : rule) });
+    case 'temat':
+      return defineField({
+        ...base,
+        type: 'string',
+        options: { list: topics.map((topic) => ({ title: topic, value: topic })), layout: 'dropdown' },
+        validation: (rule) => [
+          required ? rule.required() : rule,
+          rule.custom((value) => (value === undefined || (topics as readonly string[]).includes(value) ? true : 'Wybierz jeden z tematów z listy.')),
+        ],
+      });
+    default: {
+      const unknownKind: never = field.kind;
+      throw new Error(`Nieobsługiwany rodzaj pola: ${String(unknownKind)}`);
+    }
+  }
+}
+
+/** The fields an item shows in its list row: the first text, and the next short value. */
+function itemPreview(item: ListItem) {
+  const titleField = item.fields.find((f) => f.kind === 'tekst' || f.kind === 'akapit');
+  const subtitleField = item.fields.find((f) => f !== titleField && (f.kind === 'tekst' || f.kind === 'data' || f.kind === 'adres'));
+  return { select: { title: titleField?.name ?? '_key', subtitle: subtitleField?.name ?? '' } };
+}
+
+function listMember(field: ListField, path: string): ArrayOfType {
+  if (typeof field.item !== 'string') {
+    return defineArrayMember({
+      type: 'object',
+      // The stored `_type` of an item, as the seed writes it.
+      name: `${field.name}Item`,
+      title: field.item.title,
+      fields: field.item.fields.map((f) => toField(f, path)),
+      preview: itemPreview(field.item),
+    });
+  }
+  switch (field.item) {
+    case 'tekst':
+      return defineArrayMember({ type: 'string', validation: (rule) => [rule.required(), rule.custom(textRule(path))] });
+    case 'akapit':
+      return defineArrayMember({ type: 'text', rows: 3, validation: (rule) => [rule.required(), rule.custom(textRule(path))] });
+    default:
+      throw new Error(`Lista wartości rodzaju „${field.item}” nie jest obsługiwana w Studio.`);
+  }
+}
+
+function listField(field: ListField, path: string): FieldDefinition {
+  const unique = field.unique;
+  const uniqueTitle = typeof field.item === 'string' ? undefined : field.item.fields.find((f) => f.name === unique)?.title;
+  return defineField({
+    name: field.name,
+    title: field.title,
+    description: field.hint,
+    type: 'array',
+    of: [listMember(field, path)],
+    validation: (rule) => [
+      ...(field.optional ? [] : [rule.required()]),
+      ...(field.min > 0 ? [rule.min(field.min)] : []),
+      ...(unique
+        ? [
+            rule.custom((items: unknown[] | undefined) => {
+              const ids = (items ?? []).map((item) => {
+                const value = (item as Record<string, unknown>)[unique];
+                if (typeof value === 'string') return value;
+                const current = (value as { current?: unknown } | undefined)?.current;
+                return typeof current === 'string' ? current : undefined;
+              });
+              const repeated = findDuplicateIds(ids);
+              return repeated.length === 0 ? true : `${uniqueTitle ?? 'Wartość'} powtarza się: ${repeated.join(', ')}. Każdy musi być inny.`;
+            }),
+          ]
+        : []),
+    ],
+  });
+}
+
+/** One model field as a Studio field; `parent` is the path of what holds it. */
+function toField(field: Field, parent: string): FieldDefinition {
+  const path = `${parent}.${field.name}`;
+  switch (field.kind) {
+    case 'obiekt':
+      return defineField({
+        name: field.name,
+        title: field.title,
+        description: field.hint,
+        type: 'object',
+        options: { collapsible: false },
+        fields: field.fields.map((f) => toField(f, path)),
+        validation: (rule) => (field.optional ? rule : rule.required()),
+      });
+    case 'lista':
+      return listField(field, path);
+    default:
+      return valueField(field, path);
+  }
+}
+
+// ---- Documents ---------------------------------------------------------------------------
+
+export const schemaTypes = documents.map((document) =>
+  defineType({
+    name: document.type,
+    title: document.title,
+    type: 'document',
+    fields: document.fields.map((field) => toField(field, document.type)),
+    preview: { prepare: () => ({ title: document.title }) },
+  }),
+);

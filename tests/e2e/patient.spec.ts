@@ -1,5 +1,10 @@
 import { expect, test, type Page } from '@playwright/test';
-import { scales, topics } from '../../src/content/scales';
+// What the build wrote: the specs run in Node, which does not load the app's content modules.
+import content from '../../src/content/content.generated.json' with { type: 'json' };
+import { allTopics } from '../../src/content/shared';
+
+const scales = content.kwestionariusze.kwestionariusze.map(({ identyfikator, temat }) => ({ id: identyfikator, topic: temat }));
+const topics = [allTopics, ...new Set(scales.map((scale) => scale.topic))];
 
 const count = (page: Page) => page.getByText(/^Widoczne skale — /);
 const cards = (page: Page) => page.locator('article[id]');
@@ -57,7 +62,7 @@ test.describe('without JavaScript', () => {
     await expect(page.getByRole('button')).toHaveCount(0);
     await expect(page.locator('[aria-live]')).toHaveText('');
     const downloads = await page.locator('a[download]').evaluateAll((links) => links.map((link) => link.getAttribute('href') ?? ''));
-    expect(downloads).toHaveLength(12);
+    expect(downloads).toHaveLength(11);
     for (const href of downloads) {
       const response = await request.get(href);
       expect(response.status(), href).toBe(200);

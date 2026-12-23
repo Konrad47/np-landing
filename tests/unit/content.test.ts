@@ -1,7 +1,11 @@
 import { existsSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
+import * as content from '@/content/content';
+import generated from '@/content/content.generated.json';
+import { documentTypes } from '@/content/model';
 import { reviews } from '@/content/reviews';
-import { bundles, pdfHref, scales, topics } from '@/content/scales';
+import { scales, topics } from '@/content/scales';
+import { pdfHref, scoringCardsHref } from '@/content/shared';
 import oldTexts from '../fixtures/old-texts.json';
 
 describe('content data', () => {
@@ -24,13 +28,46 @@ describe('content data', () => {
     expect(shown).toEqual(Object.entries(oldTexts.patient).filter(([id]) => !notScales.includes(id)));
   });
 
-  it('offers 12 different PDF files that exist, and the filters in order of first appearance', () => {
-    const downloads = [...bundles.map(({ href }) => href), ...scales.map(pdfHref)];
-    expect(new Set(downloads).size).toBe(12);
+  it('offers 11 different PDF files that exist, and the filters in order of first appearance', () => {
+    expect(content.source).toBe('snapshot');
+    const downloads = [scoringCardsHref, ...scales.map(pdfHref)];
+    expect(new Set(downloads).size).toBe(11);
     for (const href of downloads) {
       expect(href).toMatch(/^\/materialy\/[a-z0-9-]+\.pdf$/);
       expect(existsSync(new URL(`../../public${href}`, import.meta.url)), href).toBe(true);
     }
     expect(topics).toEqual(['Wszystkie', 'ADHD i autyzm', 'Nastrój i emocje', 'Lęk i stres', 'Substancje i hazard']);
+  });
+
+  it('fills every token once where the content is loaded, and leaves ids, addresses, PDFs and numbers as they are', () => {
+    const strings = (value: unknown, path: string): [string, string][] =>
+      typeof value === 'string'
+        ? [[path, value]]
+        : Array.isArray(value)
+          ? value.flatMap((item, i) => strings(item, `${path}[${i}]`))
+          : value && typeof value === 'object'
+            ? Object.entries(value).flatMap(([key, item]) => strings(item, `${path}.${key}`))
+            : [];
+    const docs = Object.fromEntries(documentTypes.map((type) => [type, content[type]]));
+    // Without an email service the policy with the form keeps `{usługa e-mail}`: the page never shows it then.
+    const left = strings(docs, '').filter(([path, text]) => /[{}]/.test(text) && !path.startsWith('.prywatnosc.zFormularzem'));
+    expect(left).toEqual([]);
+    expect(strings(generated.terminy, '').some(([, text]) => text.includes('{'))).toBe(true);
+
+    expect(content.kwestionariusze).toEqual({
+      ...content.kwestionariusze,
+      kwestionariusze: generated.kwestionariusze.kwestionariusze.map((item, i) => ({
+        ...content.kwestionariusze.kwestionariusze[i],
+        identyfikator: item.identyfikator,
+        plikPdf: item.plikPdf,
+        temat: item.temat,
+        ...(item.linki ? { linki: item.linki.map((link, j) => ({ ...content.kwestionariusze.kwestionariusze[i]?.linki?.[j], adres: link.adres })) } : {}),
+      })),
+      kartyPunktacji: generated.kwestionariusze.kartyPunktacji,
+    });
+    expect(content.daneKontaktowe.odRoku).toBe(generated.daneKontaktowe.odRoku);
+    expect(content.daneKontaktowe.gabinet1.linkDoMapy).toBe(generated.daneKontaktowe.gabinet1.linkDoMapy);
+    expect([content.diagnozaAdhd.cena, content.diagnozaAdhd.liczbaSpotkan]).toEqual([generated.diagnozaAdhd.cena, generated.diagnozaAdhd.liczbaSpotkan]);
+    expect(content.opinie.opinie.map(({ data }) => data)).toEqual(generated.opinie.opinie.map(({ data }) => data));
   });
 });

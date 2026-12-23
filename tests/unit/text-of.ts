@@ -74,11 +74,12 @@ export function textOf(html: string): string[] {
   return lines;
 }
 
-/** Applies entries of "changes" in new-texts.json to old lines. Each old text must occur in exactly one line. */
+/** Applies entries of "changes" in new-texts.json to old lines. Each old text must occur in exactly one line; a line left empty is dropped. */
 export function applyChanges(lines: string[], changes: { old: string; new: string }[]): string[] {
-  return changes.reduce((current, change) => {
+  const changed = changes.reduce((current, change) => {
     const hits = current.filter((text) => text.includes(change.old)).length;
     if (hits !== 1) throw new Error(`"${change.old}" is in ${hits} lines instead of one.`);
     return current.map((text) => text.replace(change.old, () => change.new));
   }, lines);
+  return changed.filter((text) => text !== '');
 }

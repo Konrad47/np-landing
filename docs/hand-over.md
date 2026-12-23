@@ -42,16 +42,20 @@ Do not write the token or the ID into any file in the repository, and do not put
 
 ## 3. Start the first deployment, open the address, and look up processor time per request in Cloudflare
 
-1. In GitHub, open the Actions tab, choose the workflow named Deploy, and press Run workflow. It is started by hand only.
+1. In GitHub, open the Actions tab, choose the workflow named Deploy, and press Run workflow. It is started by hand, or by a publish in Sanity once the steps in [docs/sanity.md](sanity.md) are done. Run it by hand with the input `source` set to `hand`, the default.
 2. The workflow runs the same checks as on every push (the workflow named Checks), builds the normal version, looks for the test marker, deploys, and then runs the live check. The address of the site is written to the run's summary.
 3. Open the address in a browser. Check that the home page and the other pages load.
 4. In the Cloudflare dashboard, find the Worker for this site and look up its processor time per request. Write the figure down. This is the first time it can be measured.
 5. This deployment is also the first real test of two things that cannot be tested on this computer: the noindex header on PDF files at a `workers.dev` address, and the processor time above. If the live check in the run fails on either, the run's log gives the cause; fix it and deploy again.
 
+## 3a. Connect the editable texts to Sanity
+
+Natalia edits most texts in Sanity, not in the project. Follow [docs/sanity.md](sanity.md) once, in order: the project, the import of today's texts, the Studio, the variables, the token and the webhook. Until its step 8 is done, Deploy builds from the committed seed, which holds today's text.
+
 ## 4. For Natalia: approve "Wording", and confirm the right to quote the 15 reviews
 
-1. Send Natalia the texts from the "Wording" list, the same text as on the site. She reads them and approves them, or asks for changes. Changes to text are made in the project, and the checks are run again.
-2. Ask Natalia to confirm in writing that she may quote the 15 reviews on the site. The reviews are in `src/content/reviews.ts`.
+1. Send Natalia the texts from the "Wording" list, the same text as on the site. She reads them and approves them, or asks for changes. Natalia changes the texts that are editable in Sanity herself (see [docs/edycja-tresci.md](edycja-tresci.md)). The rest, which stay in the project, are changed in the project, and the checks are run again.
+2. Ask Natalia to confirm in writing that she may quote the 15 reviews on the site. The reviews are in the Sanity document Opinie, which Natalia edits (see [docs/edycja-tresci.md](edycja-tresci.md)).
 3. Do not go on to step 5 before both approvals are in.
 
 ## 5. When the domain exists: connect it, and set up the site for it

@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import type { NextConfig } from 'next';
 import { isFormOn } from './src/contact-form/switch.ts';
-import { siteOrigin } from './src/lib/site.ts';
+import { siteOrigin } from './src/lib/origin.ts';
 
 // A domain that is not a plain https address stops the build here, with a message.
 const origin = siteOrigin(process.env.SITE_URL);

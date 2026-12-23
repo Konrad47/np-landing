@@ -113,7 +113,10 @@ async function run(address, siteUrl) {
   await hashed.body?.cancel();
 
   const files = [...new Set([...(htmlOf['/dla-pacjenta'] ?? '').matchAll(/href="(\/materialy\/[\w-]+\.pdf)"/g)].map((m) => m[1]))];
-  check(files.length === 12, `/dla-pacjenta: expected 12 PDF files, found ${files.length}`);
+  // The number of questionnaires is edited in Sanity; the scoring cards are always there.
+  check(!files.includes('/materialy/kwestionariusze.pdf'), '/dla-pacjenta: /materialy/kwestionariusze.pdf must not be linked');
+  check(files.includes('/materialy/punktacja.pdf'), '/dla-pacjenta: /materialy/punktacja.pdf is not linked');
+  check(files.length >= 2, `/dla-pacjenta: expected at least 2 PDF files, found ${files.length}`);
   for (const file of files) {
     const pdf = await get(file);
     check(/^application\/pdf/.test(header(pdf, 'content-type')), `${file}: content-type is "${header(pdf, 'content-type')}", expected application/pdf`);

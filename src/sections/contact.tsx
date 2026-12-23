@@ -1,10 +1,12 @@
 import dynamic from 'next/dynamic';
 import { Fragment } from 'react';
 import { Icon } from '@/components/icon';
+import { InlineRichText } from '@/components/rich-text';
 import { Wave } from '@/components/wave';
 import { emailSender } from '@/contact-form/email-sender';
 import { contactFormSwitch, formSettings } from '@/contact-form/switch';
 import { contact } from '@/content/contact';
+import { kontakt } from '@/content/content';
 import { privacyLink } from '@/content/navigation';
 import styles from './contact.module.css';
 
@@ -23,11 +25,11 @@ export function Contact() {
       <Wave edge="upper" />
       <div className={`wrap split ${styles.split}`}>
         <div data-reveal>
-          <p className="eyebrow">Kontakt</p>
+          <p className="eyebrow">{kontakt.nadtytul}</p>
           <h2>
-            Dobrze, że <em>jesteś!</em>
+            <InlineRichText block={kontakt.naglowek[0]} />
           </h2>
-          <p>Możesz zadać pytanie albo umówić wizytę online lub w gabinecie. Wystarczy kilka słów.</p>
+          <p>{kontakt.wstep}</p>
           <address className={styles.address}>
             <a href={phone.href}>
               <Icon name="tel" />
@@ -52,11 +54,11 @@ export function Contact() {
         </div>
         {form.on && ContactForm ? (
           <div data-reveal>
-            <ContactForm siteKey={form.siteKey} />
+            <ContactForm siteKey={form.siteKey} phone={phone} email={email} />
           </div>
         ) : (
           <div className={`card ${styles.card}`} data-reveal>
-            <h3 className={styles.heading}>Zadzwoń lub napisz</h3>
+            <h3 className={styles.heading}>{kontakt.naglowekKarty}</h3>
             <a className={styles.direct} href={phone.href}>
               <Icon name="tel" />
               <span>
@@ -77,7 +79,7 @@ export function Contact() {
               </span>
             </a>
             <small className={styles.hint}>
-              Dla swojej prywatności pomiń informacje o zdrowiu i przebiegu leczenia. <a href={privacyLink.href}>Jak przetwarzam dane?</a>
+              <InlineRichText block={kontakt.uwaga[0]} /> <a href={privacyLink.href}>Jak przetwarzam dane?</a>
             </small>
           </div>
         )}

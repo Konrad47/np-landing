@@ -2,16 +2,33 @@
 
 import { useEffect, useState, useSyncExternalStore } from 'react';
 import { flushSync } from 'react-dom';
-import { allTopics, pdfHref, scales, topics } from '@/content/scales';
+import { allTopics } from '@/content/shared';
 import styles from './scale-catalogue.module.css';
+
+/** One questionnaire on /dla-pacjenta. */
+export type Scale = {
+  id: string;
+  name: string;
+  title: string;
+  topic: string;
+  scope: string;
+  description: string;
+  authors: string;
+  /** What the PDF holds. */
+  pdf: string;
+  /** Where the PDF is served. */
+  href: string;
+  /** Questions kept on other sites. */
+  links: { text: string; href: string }[];
+};
 
 const noSubscription = () => () => {};
 
 /**
- * The filters, the count and the ten cards. The delivered HTML holds every card and no filter text:
+ * The filters, the count and the cards. The delivered HTML holds every card and no filter text:
  * the filters stay hidden, and the count stays empty, until the page runs in the browser.
  */
-export function ScaleCatalogue() {
+export function ScaleCatalogue({ scales, topics }: { scales: Scale[]; topics: string[] }) {
   // False in the delivered HTML and while hydrating, true afterwards.
   const live = useSyncExternalStore(noSubscription, () => true, () => false);
   const [topic, setTopic] = useState(allTopics);
@@ -27,7 +44,7 @@ export function ScaleCatalogue() {
     };
     window.addEventListener('hashchange', onHashChange);
     return () => window.removeEventListener('hashchange', onHashChange);
-  }, []);
+  }, [scales]);
 
   return (
     <>
@@ -55,7 +72,7 @@ export function ScaleCatalogue() {
                   {link.text}
                 </a>
               ))}
-              <a download href={pdfHref(scale)} aria-label={`${scale.name} – ${scale.pdf} PDF`}>
+              <a download href={scale.href} aria-label={`${scale.name} – ${scale.pdf} PDF`}>
                 {scale.pdf} (PDF)
               </a>
             </div>

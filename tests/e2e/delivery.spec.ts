@@ -70,21 +70,23 @@ test('every kind of response carries the headers and caching of the spec, and no
 
   const asset = /\/_next\/static\/[^"'\s)]+\.(?:js|css)/.exec(html)?.[0];
   const photo = /\/img\/foto\/[\w.-]+\.webp/.exec(html)?.[0];
-  const pdf = /\/materialy\/[^"'\s]+\.pdf/.exec(patientHtml)?.[0];
-  expect([asset, photo, pdf], 'the pages link a hashed file, a photo and a PDF').not.toContain(undefined);
+  const pdf = '/materialy/punktacja.pdf';
+  expect(patientHtml, 'the patient page links the scoring cards').toContain(`href="${pdf}"`);
+  expect(patientHtml).not.toContain('kwestionariusze.pdf');
+  expect([asset, photo], 'the pages link a hashed file and a photo').not.toContain(undefined);
   for (const path of [asset!, photo!]) {
     const response = await request.get(path);
     expect(response.status(), path).toBe(200);
     expect(response.headers()['cache-control'], path).toBe(immutable);
     expect(response.headers()['x-content-type-options'], path).toBe('nosniff');
   }
-  for (const path of [pdf!, '/udostepnianie.jpg']) {
+  for (const path of [pdf, '/udostepnianie.jpg']) {
     const response = await request.get(path);
     expect(response.status(), path).toBe(200);
     expect(response.headers()['cache-control'], path).toBe(mustRevalidate);
     expect(response.headers()['x-content-type-options'], path).toBe('nosniff');
   }
-  expect((await (await request.get(pdf!)).body()).subarray(0, 5).toString()).toBe('%PDF-');
+  expect((await (await request.get(pdf)).body()).subarray(0, 5).toString()).toBe('%PDF-');
   // The portrait is far below the 317 KB of the old file.
   const portrait = /\/img\/foto\/natalia-pisarek-[\w-]+\.webp/.exec(html)?.[0];
   expect(portrait).toBeTruthy();
@@ -111,6 +113,30 @@ test('with the form off there is no form, no Turnstile address anywhere and no m
   const files = readdirSync(folder, { recursive: true, withFileTypes: true }).filter((entry) => entry.isFile());
   const found = files.filter((file) => readFileSync(join(file.parentPath, file.name)).includes('stand-in-sender-must-fail'));
   expect(found.map((file) => join(file.parentPath, file.name))).toEqual([]);
+});
+
+test('the browser\'s JavaScript holds neither @portabletext/react nor the content from Sanity', async ({ request }, info) => {
+  // A warning text of @portabletext/react, and field names that exist only in the content JSON.
+  const markers = ['specify a component for it', '@portabletext', 'kartyPunktacji', 'liczbaSpotkan', 'ustawieniaSeo'];
+  const scripts = new Set<string>();
+  for (const path of [...pagePaths, '/nie-ma-takiej-strony']) {
+    const html = await (await request.get(path)).text();
+    for (const match of html.matchAll(/<script\b[^>]*\bsrc="([^"]+)"/g)) scripts.add(match[1]!);
+  }
+  expect(scripts.size, 'the pages load scripts').toBeGreaterThan(0);
+  for (const src of scripts) {
+    const script = await request.get(src);
+    expect(script.status(), src).toBe(200);
+    const text = await script.text();
+    expect(markers.filter((marker) => text.includes(marker)), src).toEqual([]);
+  }
+  // The markers do survive the build: the server's code holds each of them.
+  if (info.project.name !== 'desktop') return;
+  const folder = join(root, '.open-next', 'server-functions');
+  const server = readdirSync(folder, { recursive: true, withFileTypes: true })
+    .filter((entry) => entry.isFile() && entry.name.endsWith('.js'))
+    .map((entry) => readFileSync(join(entry.parentPath, entry.name), 'utf8'));
+  expect(markers.filter((marker) => !server.some((text) => text.includes(marker)))).toEqual([]);
 });
 
 /** Scrolls from the top to the bottom in steps, each one settled before the next. */

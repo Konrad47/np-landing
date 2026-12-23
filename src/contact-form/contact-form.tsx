@@ -5,9 +5,12 @@ import { startTransition, useActionState, useLayoutEffect, useRef, useSyncExtern
 import { Icon } from '@/components/icon';
 import { sendContactForm } from '@/contact-form/action';
 import type { FormResult } from '@/contact-form/submit';
-import { contact } from '@/content/contact';
 import { privacyLink } from '@/content/navigation';
 import styles from './contact-form.module.css';
+
+/** A way to reach her outside the form: what is shown and where it links. */
+type Way = { text: string; href: string };
+type Ways = { phone: Way; email: Way };
 
 const noSubscription = () => () => {};
 
@@ -20,7 +23,7 @@ async function deliver(_previous: FormResult | null, data: FormData): Promise<Fo
   }
 }
 
-export function ContactForm({ siteKey }: { siteKey: string }) {
+export function ContactForm({ siteKey, phone, email }: { siteKey: string } & Ways) {
   // False in the delivered HTML and while hydrating. Until then the button is disabled, because the
   // browser would send the form by itself, with the typed text in the address.
   const live = useSyncExternalStore(noSubscription, () => true, () => false);
@@ -93,7 +96,7 @@ export function ContactForm({ siteKey }: { siteKey: string }) {
         </button>
         {/* Emptied while sending, so that the same message is announced again. */}
         <p role="status" className={styles.status}>
-          {!sending && result && <Outcome status={result.status} />}
+          {!sending && result && <Outcome status={result.status} phone={phone} email={email} />}
         </p>
       </form>
     </>
@@ -108,7 +111,7 @@ function FieldError({ id, text }: { id: string; text: string | undefined }) {
   ) : null;
 }
 
-function Outcome({ status }: { status: FormResult['status'] }) {
+function Outcome({ status, ...ways }: { status: FormResult['status'] } & Ways) {
   switch (status) {
     case 'sent':
       return 'Dziękuję za wiadomość. Odpowiem na podany adres e-mail.';
@@ -117,20 +120,19 @@ function Outcome({ status }: { status: FormResult['status'] }) {
     case 'turnstile-failed':
       return (
         <>
-          Nie udało się sprawdzić zabezpieczenia przed spamem. Spróbuj ponownie albo skontaktuj się ze mną <PhoneOrEmail />.
+          Nie udało się sprawdzić zabezpieczenia przed spamem. Spróbuj ponownie albo skontaktuj się ze mną <PhoneOrEmail {...ways} />.
         </>
       );
     case 'sending-failed':
       return (
         <>
-          Nie udało się potwierdzić wysyłki. Skontaktuj się ze mną <PhoneOrEmail />.
+          Nie udało się potwierdzić wysyłki. Skontaktuj się ze mną <PhoneOrEmail {...ways} />.
         </>
       );
   }
 }
 
-function PhoneOrEmail() {
-  const { phone, email } = contact;
+function PhoneOrEmail({ phone, email }: Ways) {
   return (
     <>
       telefonicznie (<a href={phone.href}>{phone.text}</a>) lub e-mailem (<a href={email.href}>{email.text}</a>)

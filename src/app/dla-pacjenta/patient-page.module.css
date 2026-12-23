@@ -9,7 +9,6 @@
 .lead p + p { font-size: 15px }
 .logo { width: 52px; height: auto }
 .allScores { margin-top: 24px; padding-block: 12px; line-height: 1.4; white-space: normal; max-width: 100% }
-.scoresOnly { display: block; width: fit-content; margin: 6px auto 0; padding: 11px 0; color: var(--wine); font-size: 15px; text-decoration: underline; text-underline-offset: 4px }
 @media (max-width: 600px) {
   .allScores { padding-inline: 20px; font-size: 15px }
 }

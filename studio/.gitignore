@@ -1,0 +1,4 @@
+# Installed packages, the built Studio and Sanity's dev-server files.
+/node_modules/
+/dist/
+/.sanity/
