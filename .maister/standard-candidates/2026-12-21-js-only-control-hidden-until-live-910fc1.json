@@ -1,0 +1,15 @@
+{
+  "id": "2026-12-21-js-only-control-hidden-until-live-910fc1",
+  "label": "JS-only control hidden until live",
+  "line": "- A control that needs JavaScript is rendered hidden and shown by a hydration flag (useSyncExternalStore with server snapshot false), and its CSS restates [hidden] { display: none } — why: a module display rule overrides the hidden attribute, so the control shows without JavaScript; where: any progressively enhanced control (filters, toggles, menus); shown by: patient page filters and the no-JavaScript test",
+  "action": "new",
+  "extends": null,
+  "destination": ".maister/docs/standards/frontend/css.md",
+  "guards": null,
+  "caught_by": null,
+  "state": "open",
+  "closed": null,
+  "seen_in": [
+    {"run":"development/2026-12-21-nextjs-landing-rewrite","date":"2026-12-21","evidence":"Group 9"}
+  ]
+}

@@ -1,0 +1,15 @@
+{
+  "id": "2026-12-21-post-message-dom-changes-in-layout-104c43",
+  "label": "Post-message DOM changes in layout effect",
+  "line": "- A change that belongs with a newly shown message (emptying fields, moving focus) runs in useLayoutEffect, not useEffect — why: a deferred effect can run after the user has started typing and erase their input; where: any component that swaps in a confirmation or error and resets or focuses fields (forms, dialogs); shown by: a WebKit run where a name typed right after the thank-you message was emptied",
+  "action": "new",
+  "extends": null,
+  "destination": ".maister/docs/standards/frontend/react.md",
+  "guards": "data-loss",
+  "caught_by": null,
+  "state": "applied",
+  "closed": {"file":".maister/docs/standards/frontend/react.md","rule":"Reset or focus fields after a shown message in useLayoutEffect","by":"kplichta","date":"2026-12-23"},
+  "seen_in": [
+    {"run":"development/2026-12-21-nextjs-landing-rewrite","date":"2026-12-21","evidence":"Group 10"}
+  ]
+}
