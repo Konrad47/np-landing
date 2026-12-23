@@ -1,0 +1,86 @@
+// Formatted texts from Sanity as HTML, and the `{tokens}` in them filled in. Server code only: it
+// runs while a page is prerendered, so @portabletext/react stays out of the browser's JavaScript.
+
+import { PortableText, type PortableTextComponents } from '@portabletext/react';
+import type { ReactNode } from 'react';
+import type { Block, LinkDef, Span, TokenName } from '@/content/shared';
+
+/** What each token stands for. `usługa e-mail` is needed only by the privacy text with the form. */
+export type TokenValues = Readonly<Record<Exclude<TokenName, 'usługa e-mail'>, string> & Partial<Record<'usługa e-mail', string>>>;
+
+/** A plain text with its tokens filled in. Here `{e-mail}` is the address as text, not a link. */
+export function fillText(text: string, values: TokenValues): string {
+  // The build has already refused any other `{…}` (checkTokens in the content model).
+  return text.replace(/\{([^{}]*)\}/g, (_, name: TokenName) => {
+    const value = values[name];
+    if (value === undefined) throw new Error(`No value for the token {${name}}.`);
+    return value;
+  });
+}
+
+const emailKey = 'token-email';
+
+/** Formatted blocks with their tokens filled in. Marks stay, and `{e-mail}` becomes a `mailto:` link. */
+export function fillTokens(blocks: readonly Block[], values: TokenValues): Block[] {
+  return blocks.map((block) => {
+    let linked = false;
+    const children = block.children.flatMap((span): Span[] => {
+      const parts = span.text.split('{e-mail}').map((part): Span => ({ ...span, text: fillText(part, values) }));
+      return parts
+        .flatMap((part, index) => {
+          if (index === 0) return [part];
+          linked = true;
+          return [{ ...span, text: values['e-mail'], marks: [...span.marks, emailKey] }, part];
+        })
+        .filter((part) => part.text !== '');
+    });
+    const email: LinkDef = { _type: 'link', _key: emailKey, href: `mailto:${values['e-mail']}` };
+    return { ...block, children, markDefs: linked ? [...block.markDefs, email] : block.markDefs };
+  });
+}
+
+const Plain = ({ children }: { children?: ReactNode }) => <>{children}</>;
+
+// Only the accent, bold and links. The other marks the library knows are shown as plain text.
+const marks: PortableTextComponents['marks'] = {
+  link: ({ value, children }) => {
+    const href: string = value.href;
+    return (
+      <a href={href} rel={href.startsWith('https:') ? 'noreferrer' : undefined}>
+        {children}
+      </a>
+    );
+  },
+  code: Plain,
+  underline: Plain,
+  'strike-through': Plain,
+};
+
+type RichTextProps = {
+  readonly blocks: readonly Block[];
+  /** The class of every paragraph that has none of its own in `classNames`. */
+  readonly className?: string;
+  /** Classes by the block's position. */
+  readonly classNames?: readonly (string | undefined)[];
+};
+
+/** Paragraphs and `h2` headings. The tokens arrive filled, from content.ts. */
+export function RichText({ blocks, className, classNames }: RichTextProps) {
+  return (
+    <PortableText
+      value={[...blocks]}
+      components={{
+        marks,
+        block: {
+          normal: ({ children, index }) => <p className={classNames?.[index] ?? className}>{children}</p>,
+          h2: ({ children }) => <h2>{children}</h2>,
+        },
+      }}
+    />
+  );
+}
+
+/** One block's words without a `<p>`, for a heading or a `<small>`. */
+export function InlineRichText({ block }: { readonly block: Block }) {
+  return <PortableText value={block} components={{ marks, block: { normal: Plain } }} />;
+}

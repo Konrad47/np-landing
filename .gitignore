@@ -38,3 +38,5 @@ cloudflare-env.d.ts
 /public/img/foto/
 /public/udostepnianie.jpg
 /src/lib/photos.generated.json
+/src/content/content.generated.json
+/public/materialy/

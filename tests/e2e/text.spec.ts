@@ -3,7 +3,7 @@ import newTexts from '../fixtures/new-texts.json' with { type: 'json' };
 import oldTexts from '../fixtures/old-texts.json' with { type: 'json' };
 import { applyChanges, textOf } from '../unit/text-of';
 
-const { W1, W2, W3, W4, W5, W6, W7, W8 } = newTexts.changes;
+const { W1, W2, W3, W4, W5, W6, W7, W8, W9 } = newTexts.changes;
 const home = oldTexts.home;
 const patient = oldTexts.patient;
 const scales = ['asrs', 'aq', 'phq-9', 'mdq', 'itq', 'oci', 'bsl-23', 'lsas', 'dudit', 'pgsi'] as const;
@@ -37,7 +37,7 @@ test('each page shows the old text, apart from the sentences of "Wording"', asyn
     ...patient.end,
     ...patient.footer,
   ];
-  expect(await lines('/dla-pacjenta')).toEqual(applyChanges(expectedPatient, [W8]));
+  expect(await lines('/dla-pacjenta')).toEqual(applyChanges(expectedPatient, [W8, W9]));
   expect(await lines('/prywatnosc')).toEqual(newTexts.privacyWithoutForm);
 
   const missing = await request.get('/nie-ma-takiej-strony');

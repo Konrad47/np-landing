@@ -1,5 +1,7 @@
-// The only place for the phone number, email and addresses. The pages, the form's messages,
-// the privacy policy and the structured data all read it.
+// The phone number, email and addresses from Dane kontaktowe, with the links made from them. The
+// pages, the privacy policy and the structured data read them here; the contact form gets them as props.
+
+import { daneKontaktowe } from './content';
 
 export type Address = {
   /** The practice's own name, when the place has one. */
@@ -20,34 +22,25 @@ type Contact = {
   addresses: readonly [Address, Address];
 };
 
+const { telefon, email, instagram, znanyLekarz, gabinet1, gabinet2 } = daneKontaktowe;
+
+function address(place: { nazwa?: string; ulica: string; ulicaPoPrzy: string; miasto: string; linkDoMapy: string }): Address {
+  return {
+    ...(place.nazwa ? { placeName: place.nazwa } : {}),
+    street: place.ulica,
+    streetAfterPrzy: place.ulicaPoPrzy,
+    city: place.miasto,
+    mapHref: place.linkDoMapy,
+  };
+}
+
+/** The number as it is dialled: the shown text without spaces or dashes. */
+const phoneNumber = telefon.replace(/[\s-]/g, '');
+
 export const contact: Contact = {
-  phone: { text: '+48 731 003 886', number: '+48731003886', href: 'tel:+48731003886' },
-  email: {
-    text: 'natalia.pisarek.psycholog@gmail.com',
-    href: 'mailto:natalia.pisarek.psycholog@gmail.com',
-  },
-  instagram: {
-    text: '@psychologowanko',
-    label: 'Instagram @psychologowanko',
-    href: 'https://www.instagram.com/psychologowanko/',
-  },
-  znanyLekarz: {
-    profileHref: 'https://www.znanylekarz.pl/profil/natalia-pisarek',
-    reviewsHref: 'https://www.znanylekarz.pl/profil/natalia-pisarek#profile-reviews',
-  },
-  addresses: [
-    {
-      street: 'ul. Fryderyka Chopina 12/3',
-      streetAfterPrzy: 'ul. Fryderyka Chopina 12/3',
-      city: 'Lublin',
-      mapHref: 'https://www.google.com/maps/search/?api=1&query=Fryderyka+Chopina+12%2F3+Lublin',
-    },
-    {
-      placeName: 'Równowaga',
-      street: 'ul. Koncertowa 32c',
-      streetAfterPrzy: 'ul. Koncertowej 32c',
-      city: 'Lublin',
-      mapHref: 'https://www.google.com/maps/search/?api=1&query=R%C3%B3wnowaga+Koncertowa+32c+Lublin',
-    },
-  ],
+  phone: { text: telefon, number: phoneNumber, href: `tel:${phoneNumber}` },
+  email: { text: email, href: `mailto:${email}` },
+  instagram: { text: instagram.nazwa, label: `Instagram ${instagram.nazwa}`, href: instagram.adres },
+  znanyLekarz: { profileHref: znanyLekarz.profil, reviewsHref: znanyLekarz.opinie },
+  addresses: [address(gabinet1), address(gabinet2)],
 };

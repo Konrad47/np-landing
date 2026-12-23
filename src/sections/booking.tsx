@@ -1,5 +1,7 @@
 import { Icon } from '@/components/icon';
+import { InlineRichText, RichText } from '@/components/rich-text';
 import { Wave } from '@/components/wave';
+import { terminy } from '@/content/content';
 import styles from './booking.module.css';
 
 export function Booking() {
@@ -8,20 +10,15 @@ export function Booking() {
       <Wave edge="upper" mirrored />
       <div className="wrap split">
         <div data-reveal>
-          <p className="eyebrow">Terminy</p>
+          <p className="eyebrow">{terminy.nadtytul}</p>
           <h2>
-            Umów <em>spotkanie</em>
+            <InlineRichText block={terminy.naglowek[0]} />
           </h2>
-          <p>
-            Sesja online trwa <strong>50 minut</strong>. Zadzwoń lub napisz do mnie, a wspólnie wybierzemy dogodny termin. Potwierdzę go osobiście i podam, jak się połączyć.
-          </p>
-          <p>Jeśli wolisz spotkać się w Lublinie, powiedz mi o tym od razu.</p>
+          <RichText blocks={terminy.opis} />
         </div>
         <div className={`card ${styles.card}`} data-reveal>
           <Icon name="calendar" className={styles.icon} />
-          <p className={styles.sentence}>
-            O najbliższe wolne terminy zapytaj <a href="#kontakt">telefonicznie lub e-mailem</a>.
-          </p>
+          <RichText blocks={terminy.wskazowka} className={styles.sentence} />
         </div>
       </div>
     </section>

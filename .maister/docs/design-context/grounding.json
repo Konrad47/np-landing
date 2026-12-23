@@ -1,41 +1,369 @@
 {
   "schema_version": 1,
-  "built": "2026-12-21T10:21:13Z",
+  "built": "2026-12-23T15:04:35Z",
   "sources": [
     {
-      "path": ".maister/tasks/development/2026-12-21-nextjs-landing-rewrite/analysis/reference-site/style.css",
-      "hash": "46e2d928d9c6125e0d3996ba676fabf205360edb",
-      "kind": "tokens"
+      "path": "src/app/globals.css",
+      "hash": "eee90a893381ad0cc304fcda294645472b2330a1",
+      "kind": "theme"
     },
     {
-      "path": ".maister/tasks/development/2026-12-21-nextjs-landing-rewrite/analysis/reference-site/index.html",
-      "hash": "46df26a9e17b9062811cc0e7479b592507ccafeb",
+      "path": "src/components/icon.module.css",
+      "hash": "23056e5e638ef087353fd5391c88f2c2991e3c08",
+      "kind": "theme"
+    },
+    {
+      "path": "src/app/layout.tsx",
+      "hash": "bd1b9d3d42d6f874e33a6c716c010f06366671c1",
       "kind": "shell"
+    },
+    {
+      "path": "src/components/site-header.tsx",
+      "hash": "63345c4be58978353eed7be927a8bcebf84fb4ae",
+      "kind": "shell"
+    },
+    {
+      "path": "src/components/site-header.module.css",
+      "hash": "c18db18901ff7000e6949145d2b005bcbdca7c62",
+      "kind": "shell"
+    },
+    {
+      "path": "src/components/site-footer.tsx",
+      "hash": "5fc6667c7af2851e3307177890724df4bb02ba7f",
+      "kind": "shell"
+    },
+    {
+      "path": "src/components/site-footer.module.css",
+      "hash": "cd5f907551d2800f462235c4cd23417635f7ba8e",
+      "kind": "shell"
+    },
+    {
+      "path": "src/components/wave.tsx",
+      "hash": "e7a2b8f0710e8ea080cba13fb86d81d60d700dbd",
+      "kind": "shell"
+    },
+    {
+      "path": "src/components/wave.module.css",
+      "hash": "e5759ff4550b3e6b5bb69fbd4af3a75aa2827559",
+      "kind": "shell"
+    },
+    {
+      "path": "src/components/icon.tsx",
+      "hash": "de6ca46f9ca7d13318d9c976b2566a7aa3f3e604",
+      "kind": "shell"
+    },
+    {
+      "path": "src/content/navigation.ts",
+      "hash": "06922faeea97732a1139726978cceb023d17b1fa",
+      "kind": "shell"
+    },
+    {
+      "path": "assets/content/seed.ndjson",
+      "hash": "436e68695ed8495e41687ad15dac352f92c24625",
+      "kind": "i18n"
+    },
+    {
+      "path": "src/app/page.tsx",
+      "hash": "06c11024c9dbf5001c07711e9af458bed276cdeb",
+      "kind": "screen"
+    },
+    {
+      "path": "src/sections/hero.tsx",
+      "hash": "2d3088f3f569850b535d6f02a13184647d1990b8",
+      "kind": "screen"
+    },
+    {
+      "path": "src/sections/hero.module.css",
+      "hash": "e8836b243dae7dfbb13f63a1a3d691ad6e5e1819",
+      "kind": "screen"
+    },
+    {
+      "path": "src/sections/intro.tsx",
+      "hash": "948a21ced95aff651ba655f2e072097441e56368",
+      "kind": "screen"
+    },
+    {
+      "path": "src/sections/intro.module.css",
+      "hash": "5e4b02df130cae38e494ceadf6c0396be37046d7",
+      "kind": "screen"
+    },
+    {
+      "path": "src/sections/about.tsx",
+      "hash": "896396c5190e72e94324f8d4e104c4f4106d80bf",
+      "kind": "screen"
+    },
+    {
+      "path": "src/sections/about.module.css",
+      "hash": "7c86a69479868dd646176638a11a4ece135c9713",
+      "kind": "screen"
+    },
+    {
+      "path": "src/sections/stats.tsx",
+      "hash": "00242e6e6768b9d17c1ff57a7f020dd636662cf6",
+      "kind": "screen"
+    },
+    {
+      "path": "src/sections/stats.module.css",
+      "hash": "0db4f6b127efaaacb39cb0f4da2f9a14fa11c125",
+      "kind": "screen"
+    },
+    {
+      "path": "src/sections/support.tsx",
+      "hash": "95375a8a20e2e68eafe5fc761e9fc1b4126f0157",
+      "kind": "screen"
+    },
+    {
+      "path": "src/sections/support.module.css",
+      "hash": "486937cb7426dd53324aa806f30e37510957a846",
+      "kind": "screen"
+    },
+    {
+      "path": "src/sections/adhd.tsx",
+      "hash": "50d806b685a3d63751936b9c6fe54d3697e0de68",
+      "kind": "screen"
+    },
+    {
+      "path": "src/sections/adhd.module.css",
+      "hash": "124393d75e1aa33e2c321f843b88d79c21784ff9",
+      "kind": "screen"
+    },
+    {
+      "path": "src/sections/reviews.tsx",
+      "hash": "9eacacefe82b224080f9916a6e13ee3169e41d39",
+      "kind": "screen"
+    },
+    {
+      "path": "src/sections/reviews.module.css",
+      "hash": "0b866f77d30e82cd416f73b460de49af4c320982",
+      "kind": "screen"
+    },
+    {
+      "path": "src/sections/faq.tsx",
+      "hash": "a97949d4889ba5f9e4ce1114f6c966d6cb9e5dec",
+      "kind": "screen"
+    },
+    {
+      "path": "src/sections/faq.module.css",
+      "hash": "703b9f850611b9a4145504bb8c615d7a079de927",
+      "kind": "screen"
+    },
+    {
+      "path": "src/sections/booking.tsx",
+      "hash": "19c69ea4a6038d42b36e2f04446bce2afd48464c",
+      "kind": "screen"
+    },
+    {
+      "path": "src/sections/booking.module.css",
+      "hash": "3346114c7705144454cdbcadcbe01beec4b5c984",
+      "kind": "screen"
+    },
+    {
+      "path": "src/sections/contact.tsx",
+      "hash": "1bb58cb1e55d75e960a784e1ffa78ffc6e6390de",
+      "kind": "screen"
+    },
+    {
+      "path": "src/sections/contact.module.css",
+      "hash": "5b44908164435b30827144713d8d340d6a16fc72",
+      "kind": "screen"
+    },
+    {
+      "path": "src/components/photo.tsx",
+      "hash": "5e032603d54a62aed71a66e19a72306a86af26a4",
+      "kind": "screen"
+    },
+    {
+      "path": "src/components/rich-text.tsx",
+      "hash": "645e8c1bb2b638590b8225450937450127a7a01c",
+      "kind": "screen"
+    },
+    {
+      "path": "src/content/content.ts",
+      "hash": "dfd104f1174e37f814feb3e6c5db6f2eec057065",
+      "kind": "screen"
+    },
+    {
+      "path": "src/content/contact.ts",
+      "hash": "34b8a2264f0f544c28381c3165f4821831e5d2dc",
+      "kind": "screen"
+    },
+    {
+      "path": "src/content/faq.tsx",
+      "hash": "73861bac07d22869af0f8eeca86845b5df3ae29e",
+      "kind": "screen"
+    },
+    {
+      "path": "src/content/reviews.ts",
+      "hash": "71099b6c2641e105efbee956247a0d32bf05294b",
+      "kind": "screen"
+    },
+    {
+      "path": "src/content/support.ts",
+      "hash": "eb53bcec8589d95f8fdfc9aacf029354434dc5ca",
+      "kind": "screen"
+    },
+    {
+      "path": "src/content/shared.ts",
+      "hash": "067782fadef12836a520c654bfd3f5ea0ba21b01",
+      "kind": "screen"
+    },
+    {
+      "path": "src/contact-form/contact-form.tsx",
+      "hash": "8e33c4ce89de36fe2e076c0fa4183697a633b759",
+      "kind": "screen"
+    },
+    {
+      "path": "src/contact-form/contact-form.module.css",
+      "hash": "17533f379f2381848d05bdbded7bec22b1a5980e",
+      "kind": "screen"
+    },
+    {
+      "path": "src/contact-form/schema.ts",
+      "hash": "4e2f98f4b60487282c210196859e883a6c670b1a",
+      "kind": "screen"
+    },
+    {
+      "path": "src/contact-form/switch.ts",
+      "hash": "b31aaea46f7bd3ea31351aeeb30d48968f7b864b",
+      "kind": "screen"
+    },
+    {
+      "path": "src/app/dla-pacjenta/page.tsx",
+      "hash": "1f698c993d6dd3250bdb3c9488767b2d8404c306",
+      "kind": "screen"
+    },
+    {
+      "path": "src/app/dla-pacjenta/patient-page.module.css",
+      "hash": "74256a634255e1c19a399e334c13466afffb32af",
+      "kind": "screen"
+    },
+    {
+      "path": "src/components/title-band.module.css",
+      "hash": "e5254c88f1ec1ecd5045ae01483b351fe0d67831",
+      "kind": "screen"
+    },
+    {
+      "path": "src/patient/scale-catalogue.tsx",
+      "hash": "484951c5ff3b9a7d6152eb07d71d4281a6887b15",
+      "kind": "screen"
+    },
+    {
+      "path": "src/patient/scale-catalogue.module.css",
+      "hash": "990e4beac2fd3b62d587b56139fbcb6bc50c7b8a",
+      "kind": "screen"
+    },
+    {
+      "path": "src/content/scales.ts",
+      "hash": "8b4c51bc3db723e96cc5f8cf773b112a106a16bc",
+      "kind": "screen"
     }
   ],
   "images": [
     {
-      "path": ".maister/tasks/development/2026-12-21-nextjs-landing-rewrite/analysis/reference-site/symbol.svg",
+      "path": "public/img/symbol.svg",
       "hash": "060e8324ae4d647b80f9f701ac7c5bfab0e3543d"
+    },
+    {
+      "path": "public/img/logo.svg",
+      "hash": "bfba166955bff5c44d6d405d2f036d1c13386592"
+    },
+    {
+      "path": "public/img/linie.svg",
+      "hash": "b7cc70e8e484a1bbbbcb4105ffded2b2a5b426ce"
+    },
+    {
+      "path": "assets/photos/gory.webp",
+      "hash": "108fd033770009662be77ae228fc7b466decd4ea"
+    },
+    {
+      "path": "assets/photos/gory-pion.webp",
+      "hash": "601340b59f766170adc5327e00d17fc352fe4c34"
+    },
+    {
+      "path": "assets/photos/natalia-pisarek.png",
+      "hash": "84cf6cde495e67b173c7857cfa5ea46c3de0d423"
+    },
+    {
+      "path": "assets/photos/latarnia.webp",
+      "hash": "740027fe459c06ce6b5b810590198c1397094872"
     }
   ],
   "references": [
     {
-      "slug": "kontakt",
-      "title": "Kontakt",
+      "slug": "strona-glowna",
+      "title": "Strona główna",
       "sources": [
-        ".maister/tasks/development/2026-12-21-nextjs-landing-rewrite/analysis/reference-site/index.html",
-        ".maister/tasks/development/2026-12-21-nextjs-landing-rewrite/analysis/reference-site/style.css"
+        "src/app/page.tsx",
+        "src/sections/hero.tsx",
+        "src/sections/hero.module.css",
+        "src/sections/intro.tsx",
+        "src/sections/intro.module.css",
+        "src/sections/about.tsx",
+        "src/sections/about.module.css",
+        "src/sections/stats.tsx",
+        "src/sections/stats.module.css",
+        "src/sections/support.tsx",
+        "src/sections/support.module.css",
+        "src/sections/adhd.tsx",
+        "src/sections/adhd.module.css",
+        "src/sections/reviews.tsx",
+        "src/sections/reviews.module.css",
+        "src/sections/faq.tsx",
+        "src/sections/faq.module.css",
+        "src/sections/booking.tsx",
+        "src/sections/booking.module.css",
+        "src/sections/contact.tsx",
+        "src/sections/contact.module.css",
+        "src/components/photo.tsx",
+        "src/components/rich-text.tsx",
+        "src/content/content.ts",
+        "src/content/contact.ts",
+        "src/content/faq.tsx",
+        "src/content/reviews.ts",
+        "src/content/support.ts",
+        "src/content/shared.ts"
       ]
     },
     {
       "slug": "terminy",
       "title": "Terminy",
       "sources": [
-        ".maister/tasks/development/2026-12-21-nextjs-landing-rewrite/analysis/reference-site/index.html",
-        ".maister/tasks/development/2026-12-21-nextjs-landing-rewrite/analysis/reference-site/style.css"
+        "src/sections/booking.tsx",
+        "src/sections/booking.module.css",
+        "src/sections/faq.tsx",
+        "src/sections/faq.module.css",
+        "src/sections/contact.tsx",
+        "src/sections/contact.module.css",
+        "src/content/content.ts",
+        "src/content/faq.tsx"
+      ]
+    },
+    {
+      "slug": "kontakt",
+      "title": "Kontakt",
+      "sources": [
+        "src/sections/contact.tsx",
+        "src/sections/contact.module.css",
+        "src/contact-form/contact-form.tsx",
+        "src/contact-form/contact-form.module.css",
+        "src/contact-form/schema.ts",
+        "src/contact-form/switch.ts",
+        "src/content/contact.ts"
+      ]
+    },
+    {
+      "slug": "dla-pacjenta",
+      "title": "Dla pacjenta",
+      "sources": [
+        "src/app/dla-pacjenta/page.tsx",
+        "src/app/dla-pacjenta/patient-page.module.css",
+        "src/components/title-band.module.css",
+        "src/patient/scale-catalogue.tsx",
+        "src/patient/scale-catalogue.module.css",
+        "src/content/scales.ts",
+        "src/content/shared.ts"
       ]
     }
   ],
-  "digest": "cc0b043d1078eea91fe749a2b9f4c208569f3703"
+  "digest": "f24563e2c124bf7473127a6caa5642f1c191515f"
 }

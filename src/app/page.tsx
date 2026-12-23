@@ -1,6 +1,10 @@
 import { Reveals } from '@/components/reveals';
 import { SiteFooter } from '@/components/site-footer';
+import { InlineRichText } from '@/components/rich-text';
 import { SiteHeader } from '@/components/site-header';
+import { contact } from '@/content/contact';
+import { opinieNaglowek } from '@/content/content';
+import { reviews } from '@/content/reviews';
 import { pageMetadata, pages } from '@/lib/site';
 import { structuredDataJson } from '@/lib/structured-data';
 import { About } from '@/sections/about';
@@ -26,7 +30,11 @@ export default function HomePage() {
         <About />
         <Support />
         <Adhd />
-        <Reviews />
+        <Reviews
+          heading={<InlineRichText block={opinieNaglowek.naglowek[0]} />}
+          reviews={reviews}
+          allReviewsHref={contact.znanyLekarz.reviewsHref}
+        />
         <Faq />
         <Booking />
         <Contact />

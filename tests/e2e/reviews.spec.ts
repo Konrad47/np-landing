@@ -1,5 +1,9 @@
 import { expect, test, type Page } from '@playwright/test';
-import { reviews } from '../../src/content/reviews';
+// What the build wrote: the specs run in Node, which does not load the app's content modules.
+// A review is a quote with no tokens, so its text is shown as written.
+import content from '../../src/content/content.generated.json' with { type: 'json' };
+
+const reviews = content.opinie.opinie.map(({ tresc }) => ({ text: tresc }));
 
 const last = reviews.length - 1;
 const section = (page: Page) => page.locator('#opinie');

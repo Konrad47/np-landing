@@ -1,37 +1,18 @@
 import type { Metadata } from 'next';
+import { ustawieniaSeo } from '@/content/content';
+import { currentOrigin } from './origin';
 
-// The one place that decides what the site's domain is. Read at build time.
-
-const message = 'SITE_URL must be a plain https address without path, query or login details, for example https://example.pl.';
-
-/** Returns the origin of a plain https address, '' for an empty value, and throws otherwise. */
-export function siteOrigin(value: string | undefined): string {
-  if (!value) return '';
-  let url: URL;
-  try {
-    url = new URL(value);
-  } catch {
-    throw new Error(message);
-  }
-  if (url.protocol !== 'https:' || url.username || url.password || url.pathname !== '/' || url.search || url.hash) {
-    throw new Error(message);
-  }
-  return url.origin;
-}
+// The domain is decided in origin.ts; its functions are re-exported here for the pages and tests.
+export { currentOrigin, siteOrigin } from './origin';
 
 // ---- Search data -------------------------------------------------------------------------
-
-/** The address the site is built for, '' without a domain. `SITE_URL` is filled in by next.config.ts. */
-export function currentOrigin(): string {
-  return siteOrigin(process.env.SITE_URL);
-}
 
 /** The sharing picture, `public/udostepnianie.jpg`. */
 export const sharingImage = {
   path: '/udostepnianie.jpg',
   width: 1200,
   height: 630,
-  alt: 'Dwie osoby pomagają sobie na skalistym zboczu, w tle góry o zachodzie słońca',
+  alt: ustawieniaSeo.opisObrazka,
 };
 
 export type PageInfo = {
@@ -45,21 +26,21 @@ export type PageInfo = {
   indexable?: boolean;
 };
 
-/** The pages with their old titles and descriptions; the 404 title is new. */
+/** The pages with their titles and descriptions from Ustawienia SEO. */
 export const pages = {
   home: {
     path: '/',
-    title: 'Psycholog Lublin i online | Psychoterapia CBT – Natalia Pisarek',
-    description: 'Natalia Pisarek, psycholożka w Lublinie. Psychoterapia CBT głównie online, konsultacje w gabinecie i diagnoza ADHD u dorosłych. Poznaj mnie i zapytaj o termin.',
-    share: { title: 'W drodze do siebie | Natalia Pisarek', description: 'Psychoterapia CBT, wsparcie psychologiczne i diagnoza ADHD u dorosłych. Spotkania online i w Lublinie.' },
+    title: ustawieniaSeo.stronaGlowna.tytul,
+    description: ustawieniaSeo.stronaGlowna.opis,
+    share: { title: ustawieniaSeo.stronaGlowna.tytulUdostepniania, description: ustawieniaSeo.stronaGlowna.opisUdostepniania },
   },
   patient: {
     path: '/dla-pacjenta',
-    title: 'Kwestionariusze przesiewowe i skale | Natalia Pisarek',
-    description: 'Materiały dla dorosłych do pobrania w PDF. Sprawdź sposób liczenia, progi i autorów ASRS, AQ, DUDIT, ITQ, MDQ, OCI, PGSI, PHQ-9, BSL-23 i LSAS.',
+    title: ustawieniaSeo.dlaPacjenta.tytul,
+    description: ustawieniaSeo.dlaPacjenta.opis,
   },
-  privacy: { path: '/prywatnosc', title: 'Polityka prywatności | Natalia Pisarek', indexable: false },
-  notFound: { path: '/404', title: 'Nie ma takiej strony | Natalia Pisarek', indexable: false },
+  privacy: { path: '/prywatnosc', title: ustawieniaSeo.prywatnosc.tytul, indexable: false },
+  notFound: { path: '/404', title: ustawieniaSeo.strona404.tytul, indexable: false },
 } satisfies Record<string, PageInfo>;
 
 /**

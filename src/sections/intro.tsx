@@ -1,3 +1,5 @@
+import { InlineRichText } from '@/components/rich-text';
+import { cytat } from '@/content/content';
 import styles from './intro.module.css';
 
 export function Intro() {
@@ -7,10 +9,10 @@ export function Intro() {
         “
       </div>
       <blockquote className={styles.quote} data-reveal>
-        „W drodze do siebie” powstało z potrzeby stworzenia <em>bezpiecznej przestrzeni</em> w świecie pełnym pośpiechu, presji i nieustannego chaosu. Możesz tu na chwilę się zatrzymać i wrócić do siebie.
+        <InlineRichText block={cytat.tresc[0]} />
       </blockquote>
-      <p className={styles.signature}>Natalia Pisarek</p>
-      <p className={styles.role}>Psycholożka, psychoterapeutka CBT w trakcie szkolenia</p>
+      <p className={styles.signature}>{cytat.podpis}</p>
+      <p className={styles.role}>{cytat.rola}</p>
     </section>
   );
 }

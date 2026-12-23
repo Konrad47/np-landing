@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import robots from '@/app/robots';
 import sitemap from '@/app/sitemap';
 import { contact } from '@/content/contact';
+import { ustawieniaSeo } from '@/content/content';
 import { pageMetadata, pages, sharingImage } from '@/lib/site';
 import { structuredData, structuredDataJson } from '@/lib/structured-data';
 
@@ -44,6 +45,20 @@ describe('pageMetadata', () => {
     });
     expect(meta.twitter).toMatchObject({ card: 'summary_large_image' });
     expect(pageMetadata(pages.home).openGraph).toMatchObject({ title: pages.home.share.title, url: `${domain}/` });
+  });
+
+  it('takes titles, descriptions, sharing texts and the picture description from Ustawienia SEO', () => {
+    const seo = ustawieniaSeo;
+    expect(pages.home).toMatchObject({
+      title: seo.stronaGlowna.tytul,
+      description: seo.stronaGlowna.opis,
+      share: { title: seo.stronaGlowna.tytulUdostepniania, description: seo.stronaGlowna.opisUdostepniania },
+    });
+    expect(pages.patient).toMatchObject({ title: seo.dlaPacjenta.tytul, description: seo.dlaPacjenta.opis });
+    expect(pages.privacy.title).toBe(seo.prywatnosc.tytul);
+    expect(pages.notFound.title).toBe(seo.strona404.tytul);
+    expect(sharingImage.alt).toBe(seo.opisObrazka);
+    expect(pages.home.title).toBe('Psycholog Lublin i online | Psychoterapia CBT – Natalia Pisarek');
   });
 
   it('keeps the privacy page noindex without a canonical link, also with a domain', () => {
@@ -97,6 +112,38 @@ describe('structured data', () => {
     expect(business['@id']).toMatch(/^\/#/);
     expect(business).not.toHaveProperty('url');
     expect(person).not.toHaveProperty('image');
+  });
+
+  it('computes the ADHD service name and its price from the Diagnoza ADHD section', () => {
+    withoutDomain();
+    const offers = (graph()[0]?.hasOfferCatalog as { itemListElement: Record<string, unknown>[] }).itemListElement;
+    expect(offers.map((offer) => (offer.itemOffered as { name: string }).name)).toEqual([
+      'Psychoterapia poznawczo-behawioralna online i w Lublinie',
+      'Konsultacje psychologiczne',
+      'Diagnoza ADHD u dorosłych – pakiet 5 spotkań',
+    ]);
+    expect(offers[2]).toMatchObject({ price: '1000.00', priceCurrency: 'PLN' });
+  });
+
+  it('follows a changed price and package size, with the noun that fits the number', async () => {
+    withoutDomain();
+    vi.resetModules();
+    vi.doMock('@/content/content', async (importOriginal) => {
+      const original = await importOriginal<typeof import('@/content/content')>();
+      return { ...original, diagnozaAdhd: { ...original.diagnozaAdhd, cena: 1200, liczbaSpotkan: 3 } };
+    });
+    try {
+      const fresh = await import('@/lib/structured-data');
+      const [business] = fresh.structuredData()['@graph'] as unknown as Node[];
+      const offers = (business?.hasOfferCatalog as { itemListElement: Record<string, unknown>[] }).itemListElement;
+      expect(offers[2]).toMatchObject({
+        price: '1200.00',
+        itemOffered: { '@type': 'Service', name: 'Diagnoza ADHD u dorosłych – pakiet 3 spotkania' },
+      });
+    } finally {
+      vi.doUnmock('@/content/content');
+      vi.resetModules();
+    }
   });
 
   it('adds the website, addresses and images only with a domain, never a rating or review, and escapes <', () => {

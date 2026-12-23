@@ -1,12 +1,12 @@
 import { execFile } from 'node:child_process';
-import { readdirSync } from 'node:fs';
 import { createServer, type Server, type ServerResponse } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { afterEach, describe, expect, it } from 'vitest';
 import { contact } from '@/content/contact';
 
 const domain = 'https://example.pl';
-const pdfs = readdirSync('public/materialy').filter((f) => f.endsWith('.pdf'));
+// A fixed list: the check must not depend on which questionnaires the content holds today.
+const pdfs = ['gad-7.pdf', 'punktacja.pdf'];
 
 type Fault = 'none' | 'no-hsts' | 'wrong-status' | 'foreign-script' | 'indexed-without-domain';
 
@@ -20,7 +20,7 @@ const pageHeaders: Record<string, string> = {
 };
 
 /** A small server that answers like the finished site, with or without a domain, and one fault on demand. */
-function fakeSite(withDomain: boolean, fault: Fault): Promise<Server> {
+function fakeSite(withDomain: boolean, fault: Fault, files: string[]): Promise<Server> {
   const noindex = !withDomain;
   function page(res: ServerResponse, path: string, status: number, body: string) {
     const headers = { ...pageHeaders, 'content-type': 'text/html' };
@@ -32,7 +32,7 @@ function fakeSite(withDomain: boolean, fault: Fault): Promise<Server> {
     const robots = !indexed || (noindex && fault !== 'indexed-without-domain') ? '<meta name="robots" content="noindex, nofollow"/>' : '';
     const canonical = withDomain && indexed ? `<link rel="canonical" href="${domain}${path}"/>` : '';
     const extra = fault === 'foreign-script' ? '<script src="https://static.cloudflareinsights.com/beacon.min.js"></script>' : '';
-    const pdfLinks = pdfs.map((f) => `<a href="/materialy/${f}">${f}</a>`).join('');
+    const pdfLinks = files.map((f) => `<a href="/materialy/${f}">${f}</a>`).join('');
     return `<html><head>${robots}${canonical}<script src="/_next/static/chunks/app-abc123.js"></script>${extra}</head><body><a href="${contact.email.href}">mail</a>${pdfLinks}</body></html>`;
   }
   const server = createServer((req, res) => {
@@ -71,8 +71,8 @@ function verify(server: Server, siteUrl: string): Promise<{ code: number; out: s
 }
 
 const servers: Server[] = [];
-async function start(withDomain: boolean, fault: Fault = 'none') {
-  const server = await fakeSite(withDomain, fault);
+async function start(withDomain: boolean, fault: Fault = 'none', files = pdfs) {
+  const server = await fakeSite(withDomain, fault, files);
   servers.push(server);
   return server;
 }
@@ -107,5 +107,18 @@ describe('scripts/verify-live.mjs', () => {
     // A site without a domain checked as if it had one: the canonical link is missing.
     const wrongState = await verify(await start(false), domain);
     expect(wrongState.code).toBe(1);
+  });
+
+  it('fails when the PDF links are not the scoring cards with at least one questionnaire', async () => {
+    const cases: [string[], RegExp][] = [
+      [[...pdfs, 'kwestionariusze.pdf'], /kwestionariusze\.pdf must not be linked/],
+      [['gad-7.pdf', 'phq-9.pdf'], /punktacja\.pdf is not linked/],
+      [['punktacja.pdf'], /expected at least 2 PDF files, found 1/],
+    ];
+    for (const [files, message] of cases) {
+      const result = await verify(await start(false, 'none', files), '');
+      expect(result.code).toBe(1);
+      expect(result.err).toMatch(message);
+    }
   });
 });

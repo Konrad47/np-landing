@@ -1,0 +1,569 @@
+// The content model: every document Natalia edits in Sanity, its fields and their rules. Both the
+// build's zod schema (src/content/schema.ts) and the Studio's schema (studio/schemas) are made from
+// it, so the Studio refuses to publish what the build would reject.
+//
+// This module has no imports, so that the Studio, the build script (run by Node's type stripping)
+// and client components can all load it. Keep it that way: erasable syntax only.
+//
+// Every document is a fixed one (a singleton) whose id equals its type. Every field is required
+// unless it says `optional: true`. Field names are what Sanity stores; titles and hints are what
+// Natalia sees.
+
+// ---- Field kinds -------------------------------------------------------------------------
+
+/**
+ * - `tekst`: one line of plain text. `akapit`: plain text over several lines.
+ * - `akcent`: one block whose words may carry the accent (`em`). `wiersz`: one block with bold and
+ *   links, rendered without `<p>`. `opis`: blocks with bold and links. `dokument`: as `opis`, plus
+ *   `h2` headings.
+ * - `liczba`: a whole number within `min`–`max`. `adres`: a link address (`https: true` allows
+ *   https only). `pdf`: an uploaded PDF. `id`: a slug made from the field named in `from`,
+ *   unique in its list. `data`: a date. `temat`: one of `topics`.
+ */
+export type ValueKind = 'tekst' | 'akapit' | 'akcent' | 'opis' | 'wiersz' | 'dokument' | 'liczba' | 'adres' | 'pdf' | 'id' | 'data' | 'temat';
+
+/** The kinds that hold text, and so may hold tokens. */
+export type TextKind = 'tekst' | 'akapit' | 'akcent' | 'opis' | 'wiersz' | 'dokument';
+export const textKinds: readonly TextKind[] = ['tekst', 'akapit', 'akcent', 'opis', 'wiersz', 'dokument'];
+
+/** The kinds stored as Portable Text. */
+export type RichKind = 'akcent' | 'opis' | 'wiersz' | 'dokument';
+
+type FieldBase = {
+  readonly name: string;
+  readonly title: string;
+  /** Shown under the field's title in the Studio. */
+  readonly hint?: string;
+  readonly optional?: true;
+};
+
+export type ValueField = FieldBase & {
+  readonly kind: ValueKind;
+  readonly min?: number;
+  readonly max?: number;
+  /** For `id`: the field the slug is made from. */
+  readonly from?: string;
+  /** For `adres`: allow `https://` addresses only. */
+  readonly https?: true;
+};
+
+/** A fixed set of fields shown together. */
+export type ObjectField = FieldBase & { readonly kind: 'obiekt'; readonly fields: readonly Field[] };
+
+/** Items Natalia can add, drag and remove; the page shows them in this order. */
+export type ListField = FieldBase & {
+  readonly kind: 'lista';
+  /** The fewest items allowed. */
+  readonly min: number;
+  /** A list of plain values of one kind, or of items with fields. */
+  readonly item: ValueKind | ListItem;
+  /** The item field whose values must differ from each other. */
+  readonly unique?: string;
+};
+
+export type ListItem = { readonly title: string; readonly fields: readonly Field[] };
+
+export type Field = ValueField | ObjectField | ListField;
+
+/** `sekcje`: inside "Strona główna – sekcje"; `strony`: the other pages; `dane`: shared data, after a divider. */
+export type Group = 'sekcje' | 'strony' | 'dane';
+
+export type DocumentDef = { readonly type: string; readonly title: string; readonly group: Group; readonly fields: readonly Field[] };
+
+export const groupTitles: Readonly<Record<Group, string>> = {
+  sekcje: 'Strona główna – sekcje',
+  strony: 'Strony',
+  dane: 'Dane',
+};
+
+// ---- Rules shared by the build and the Studio --------------------------------------------
+
+/** What each formatted kind allows. Nothing else (no lists, no other styles or marks) is allowed. */
+export const richRules = {
+  akcent: { single: true, styles: ['normal'], decorators: ['em'], link: false },
+  wiersz: { single: true, styles: ['normal'], decorators: ['strong'], link: true },
+  opis: { single: false, styles: ['normal'], decorators: ['strong'], link: true },
+  dokument: { single: false, styles: ['normal', 'h2'], decorators: ['strong'], link: true },
+} as const satisfies Record<RichKind, { single: boolean; styles: readonly string[]; decorators: readonly string[]; link: boolean }>;
+
+/** The Studio's names for the marks. */
+export const markTitles = { em: 'Akcent', strong: 'Pogrubienie', link: 'Link' } as const;
+
+/** A link address, in text and in `adres` fields. */
+export const addressPattern = /^(https:\/\/|mailto:|tel:|#|\/)/;
+export const httpsPattern = /^https:\/\//;
+/** An `id`: lowercase letters and digits, words joined by single hyphens. */
+export const idPattern = /^[a-z0-9]+(-[a-z0-9]+)*$/;
+/**
+ * The `id`s no questionnaire may take: its PDF is served as `/materialy/<id>.pdf`, and
+ * `punktacja.pdf` is the scoring cards (`scoringCardsHref` in shared.ts).
+ */
+export const reservedIds = ['punktacja'] as const;
+
+export function isReservedId(id: string): boolean {
+  return (reservedIds as readonly string[]).includes(id);
+}
+
+export const pdfMimeType = 'application/pdf';
+/** The largest file a Worker serves as a static asset. */
+export const pdfMaxBytes = 25 * 1024 * 1024;
+/** How every PDF file starts. */
+export const pdfMagic = '%PDF-';
+
+/** The questionnaire topics, in the order of the filters on /dla-pacjenta. */
+export const topics = ['ADHD i autyzm', 'Nastrój i emocje', 'Lęk i stres', 'Substancje i hazard'] as const;
+export type Topic = (typeof topics)[number];
+
+// ---- Stored values -----------------------------------------------------------------------
+
+export type Span = { _type: 'span'; text: string; marks: string[] };
+export type LinkDef = { _type: 'link'; _key: string; href: string };
+/** One Portable Text block. A span's mark is a decorator (`em`, `strong`) or the `_key` of a link. */
+export type Block = { _type: 'block'; style: 'normal' | 'h2'; children: Span[]; markDefs: LinkDef[] };
+
+/**
+ * An uploaded PDF once the build has resolved it: `url` is the Sanity asset's address, or the
+ * seed file's `file:` address. The build checks that its bytes start with `pdfMagic`.
+ */
+export type PdfFile = { url: string; mimeType?: string; size?: number };
+
+// ---- Tokens ------------------------------------------------------------------------------
+
+/**
+ * Facts stored once and put into text as `{name}`. The page fills them in while it is prerendered.
+ * `onlyIn` lists the fields (document type and field names, joined by dots) that may use the token;
+ * `noLink` means the token becomes a link itself, so it may not sit inside one.
+ */
+export const tokens = [
+  { name: 'od roku', title: 'rok, od którego pracuję (Dane kontaktowe › Pracuję od roku)' },
+  { name: 'długość sesji', title: 'długość sesji (Dane kontaktowe › Długość sesji)' },
+  { name: 'adres', title: 'ulica i miasto Gabinetu 1' },
+  { name: 'gabinet 1 przy', title: 'ulica Gabinetu 1 w formie po „przy”' },
+  { name: 'gabinet 2 nazwa', title: 'nazwa Gabinetu 2' },
+  { name: 'gabinet 2 przy', title: 'ulica Gabinetu 2 w formie po „przy”' },
+  { name: 'e-mail', title: 'adres e-mail jako link', noLink: true },
+  { name: 'usługa e-mail', title: 'nazwa usługi wysyłającej wiadomości z formularza', onlyIn: ['prywatnosc.zFormularzem'] },
+] as const satisfies readonly { name: string; title: string; onlyIn?: readonly string[]; noLink?: true }[];
+
+export type TokenName = (typeof tokens)[number]['name'];
+
+/** What `checkTokens` and `isBlankBlocks` read of a block; loose, so that the Studio can pass its own values. */
+export type TokenBlock = {
+  readonly children?: readonly { readonly text?: unknown; readonly marks?: readonly string[] }[];
+  readonly markDefs?: readonly { readonly _key?: string; readonly _type?: string }[];
+};
+
+const tokenPattern = /\{([^{}]*)\}/g;
+
+/**
+ * The first token problem in a field's value, or null. `field` is the document type and field
+ * names joined by dots, without list positions (for example `pytaniaFaq.pytania.odpowiedz`).
+ * Any `{…}` other than a listed token fails, a token used outside its `onlyIn` fields fails, a
+ * `noLink` token inside a link fails, and so does a brace left without its pair (for example a
+ * token split by formatting).
+ */
+export function checkTokens(value: string | readonly TokenBlock[], field: string): string | null {
+  const parts: { text: string; linked: boolean }[] =
+    typeof value === 'string'
+      ? [{ text: value, linked: false }]
+      : value.flatMap((block) =>
+          (block.children ?? []).map((child) => ({
+            text: typeof child.text === 'string' ? child.text : '',
+            linked: (child.marks ?? []).some((mark) => (block.markDefs ?? []).some((def) => def._key === mark && def._type === 'link')),
+          })),
+        );
+  for (const { text, linked } of parts) {
+    for (const [, name] of text.matchAll(tokenPattern)) {
+      const token: { name: string; onlyIn?: readonly string[]; noLink?: true } | undefined = tokens.find((t) => t.name === name);
+      if (!token) return `Nieznany znacznik {${name}}. Dozwolone znaczniki: ${tokens.map((t) => `{${t.name}}`).join(', ')}.`;
+      if (token.onlyIn && !token.onlyIn.includes(field)) return `Znacznika {${name}} nie można użyć w tym polu.`;
+      if (token.noLink && linked) return `Znacznik {${name}} sam staje się linkiem, więc nie może być częścią innego linku.`;
+    }
+    if (/[{}]/.test(text.replace(tokenPattern, ''))) {
+      return 'Nawias klamrowy bez pary. Znacznik ma postać {nazwa} i całe jedno formatowanie.';
+    }
+  }
+  return null;
+}
+
+/** Whether a plain text holds nothing but spaces (or nothing at all). A required text may not. */
+export function isBlankText(value: string): boolean {
+  return value.trim() === '';
+}
+
+/** Whether formatted blocks hold nothing but spaces (or no blocks at all). A formatted field may not. */
+export function isBlankBlocks(blocks: readonly TokenBlock[]): boolean {
+  return blocks.every((block) => (block.children ?? []).every((child) => typeof child.text !== 'string' || isBlankText(child.text)));
+}
+
+/** The ids that occur more than once, each named once, in order of first repetition. Empty ids are skipped. */
+export function findDuplicateIds(ids: readonly (string | undefined | null)[]): string[] {
+  const seen = new Set<string>();
+  const repeated = new Set<string>();
+  for (const id of ids) {
+    if (!id) continue;
+    if (seen.has(id)) repeated.add(id);
+    seen.add(id);
+  }
+  return [...repeated];
+}
+
+/** The problem with an uploaded file's type or size, or null. Unknown values are not judged. */
+export function checkPdfAsset(asset: { mimeType?: unknown; size?: unknown }): string | null {
+  if (asset.mimeType !== undefined && asset.mimeType !== pdfMimeType) return 'To nie jest plik PDF.';
+  if (typeof asset.size === 'number' && asset.size > pdfMaxBytes) return 'Plik jest większy niż 25 MB.';
+  return null;
+}
+
+// ---- Documents, in Studio order ----------------------------------------------------------
+
+const nadtytul = { name: 'nadtytul', title: 'Nadtytuł', kind: 'tekst', hint: 'Mały napis nad nagłówkiem.' } as const;
+const naglowek = { name: 'naglowek', title: 'Nagłówek', kind: 'akcent', hint: 'Zaznacz słowa i wybierz „Akcent”, aby je wyróżnić.' } as const;
+const opisZdjecia = { name: 'opisZdjecia', title: 'Opis zdjęcia', kind: 'tekst', hint: 'Dla osób, które nie widzą zdjęcia.' } as const;
+
+const stat = [
+  { name: 'tekst', title: 'Tekst', kind: 'tekst', hint: 'Na przykład „ponad”. Liczba, jeśli jest, stoi po nim.' },
+  { name: 'liczba', title: 'Liczba', kind: 'liczba', min: 0, max: 1000000, optional: true, hint: 'Liczona w górę po wejściu na sekcję.' },
+  { name: 'podpis', title: 'Podpis', kind: 'tekst' },
+] as const;
+
+const address = [
+  { name: 'ulica', title: 'Ulica', kind: 'tekst', hint: 'Na przykład „ul. Koncertowa 32c”.' },
+  { name: 'ulicaPoPrzy', title: 'Ulica po „przy”', kind: 'tekst', hint: 'Na przykład „ul. Koncertowej 32c”.' },
+  { name: 'miasto', title: 'Miasto', kind: 'tekst' },
+  { name: 'linkDoMapy', title: 'Link do mapy', kind: 'adres', https: true },
+] as const;
+
+export const documents = [
+  // Strona główna – sekcje, in page order.
+  {
+    type: 'powitanie',
+    title: 'Powitanie',
+    group: 'sekcje',
+    fields: [nadtytul, naglowek, { name: 'podtytul', title: 'Podtytuł', kind: 'tekst' }],
+  },
+  {
+    type: 'cytat',
+    title: 'Cytat',
+    group: 'sekcje',
+    fields: [
+      { name: 'tresc', title: 'Treść', kind: 'akcent' },
+      { name: 'podpis', title: 'Podpis', kind: 'tekst' },
+      { name: 'rola', title: 'Rola', kind: 'tekst' },
+    ],
+  },
+  {
+    type: 'oMnie',
+    title: 'O mnie',
+    group: 'sekcje',
+    fields: [
+      nadtytul,
+      naglowek,
+      { name: 'opis', title: 'Opis', kind: 'opis' },
+      { name: 'tytulListy', title: 'Tytuł listy', kind: 'tekst' },
+      { name: 'wyksztalcenie', title: 'Wykształcenie i doświadczenie', kind: 'lista', min: 1, item: 'akapit' },
+      opisZdjecia,
+    ],
+  },
+  {
+    type: 'liczby',
+    title: 'Liczby',
+    group: 'sekcje',
+    fields: [
+      { name: 'liczba1', title: 'Liczba 1', kind: 'obiekt', fields: stat },
+      { name: 'liczba2', title: 'Liczba 2', kind: 'obiekt', fields: stat },
+      { name: 'liczba3', title: 'Liczba 3', kind: 'obiekt', fields: stat },
+    ],
+  },
+  {
+    type: 'jakPomagam',
+    title: 'Jak pomagam',
+    group: 'sekcje',
+    fields: [
+      nadtytul,
+      naglowek,
+      { name: 'wstep', title: 'Wstęp', kind: 'akapit' },
+      {
+        name: 'obszary',
+        title: 'Obszary',
+        kind: 'lista',
+        min: 1,
+        item: {
+          title: 'Obszar',
+          fields: [
+            { name: 'tytul', title: 'Tytuł', kind: 'tekst' },
+            { name: 'opis', title: 'Opis', kind: 'opis' },
+            {
+              name: 'link',
+              title: 'Link',
+              kind: 'obiekt',
+              optional: true,
+              fields: [
+                { name: 'tekst', title: 'Tekst', kind: 'tekst' },
+                { name: 'adres', title: 'Adres', kind: 'adres' },
+              ],
+            },
+          ],
+        },
+      },
+      opisZdjecia,
+    ],
+  },
+  {
+    type: 'diagnozaAdhd',
+    title: 'Diagnoza ADHD',
+    group: 'sekcje',
+    fields: [
+      nadtytul,
+      naglowek,
+      { name: 'cena', title: 'Cena pakietu (zł)', kind: 'liczba', min: 1, max: 100000, hint: 'Pełne złote. Ta sama cena trafia do opisu strony dla wyszukiwarek.' },
+      { name: 'liczbaSpotkan', title: 'Liczba spotkań w pakiecie', kind: 'liczba', min: 2, max: 20, hint: 'Odmiana słowa „spotkanie” dobiera się sama.' },
+      { name: 'opis', title: 'Opis', kind: 'opis' },
+    ],
+  },
+  {
+    type: 'opinieNaglowek',
+    title: 'Opinie – nagłówek',
+    group: 'sekcje',
+    fields: [naglowek],
+  },
+  {
+    type: 'faqNaglowek',
+    title: 'FAQ – nagłówek',
+    group: 'sekcje',
+    fields: [nadtytul, naglowek],
+  },
+  {
+    type: 'terminy',
+    title: 'Terminy',
+    group: 'sekcje',
+    fields: [
+      nadtytul,
+      naglowek,
+      { name: 'opis', title: 'Opis', kind: 'opis' },
+      { name: 'wskazowka', title: 'Wskazówka', kind: 'opis', hint: 'Zdanie w karcie obok opisu.' },
+    ],
+  },
+  {
+    type: 'kontakt',
+    title: 'Kontakt',
+    group: 'sekcje',
+    fields: [
+      nadtytul,
+      naglowek,
+      { name: 'wstep', title: 'Wstęp', kind: 'akapit' },
+      { name: 'naglowekKarty', title: 'Nagłówek karty', kind: 'tekst' },
+      { name: 'uwaga', title: 'Uwaga przy formularzu', kind: 'wiersz', hint: 'Po tym zdaniu strona dodaje link „Jak przetwarzam dane?”.' },
+    ],
+  },
+
+  // The other pages.
+  {
+    type: 'dlaPacjenta',
+    title: 'Dla pacjenta',
+    group: 'strony',
+    fields: [
+      naglowek,
+      { name: 'wstep', title: 'Wstęp', kind: 'akapit' },
+      { name: 'naglowekSekcji', title: 'Nagłówek sekcji', kind: 'akcent' },
+      { name: 'opis', title: 'Opis', kind: 'opis' },
+      { name: 'zakonczenie', title: 'Zakończenie', kind: 'akapit' },
+    ],
+  },
+  {
+    type: 'prywatnosc',
+    title: 'Polityka prywatności',
+    group: 'strony',
+    fields: [
+      { name: 'tytul', title: 'Tytuł', kind: 'tekst' },
+      { name: 'bezFormularza', title: 'Bez formularza', kind: 'dokument', hint: 'Wersja na stronę bez formularza kontaktowego.' },
+      {
+        name: 'zFormularzem',
+        title: 'Z formularzem',
+        kind: 'dokument',
+        hint: 'Wersja na stronę z formularzem kontaktowym. Tylko tu wolno użyć znacznika {usługa e-mail}.',
+      },
+    ],
+  },
+  {
+    type: 'strona404',
+    title: 'Strona 404',
+    group: 'strony',
+    fields: [nadtytul, naglowek, { name: 'opis', title: 'Opis', kind: 'akapit' }],
+  },
+
+  // Shared data.
+  {
+    type: 'daneKontaktowe',
+    title: 'Dane kontaktowe',
+    group: 'dane',
+    fields: [
+      { name: 'telefon', title: 'Telefon', kind: 'tekst', hint: 'Tak, jak ma się wyświetlać. Link do dzwonienia powstaje sam.' },
+      { name: 'email', title: 'E-mail', kind: 'tekst' },
+      {
+        name: 'instagram',
+        title: 'Instagram',
+        kind: 'obiekt',
+        fields: [
+          { name: 'nazwa', title: 'Nazwa', kind: 'tekst', hint: 'Na przykład „@psychologowanko”.' },
+          { name: 'adres', title: 'Adres', kind: 'adres', https: true },
+        ],
+      },
+      {
+        name: 'znanyLekarz',
+        title: 'ZnanyLekarz',
+        kind: 'obiekt',
+        fields: [
+          { name: 'profil', title: 'Profil', kind: 'adres', https: true },
+          { name: 'opinie', title: 'Opinie', kind: 'adres', https: true },
+        ],
+      },
+      {
+        name: 'gabinet1',
+        title: 'Gabinet 1',
+        kind: 'obiekt',
+        hint: 'Główny adres.',
+        fields: [{ name: 'nazwa', title: 'Nazwa', kind: 'tekst', optional: true }, ...address],
+      },
+      {
+        name: 'gabinet2',
+        title: 'Gabinet 2',
+        kind: 'obiekt',
+        fields: [{ name: 'nazwa', title: 'Nazwa', kind: 'tekst' }, ...address],
+      },
+      { name: 'odRoku', title: 'Pracuję od roku', kind: 'liczba', min: 1990, max: 2100, hint: 'Trafia do tekstów w miejsce znacznika {od roku}.' },
+      { name: 'dlugoscSesji', title: 'Długość sesji', kind: 'tekst', hint: 'Na przykład „50 minut”. Trafia w miejsce znacznika {długość sesji}.' },
+    ],
+  },
+  {
+    type: 'opinie',
+    title: 'Opinie',
+    group: 'dane',
+    fields: [
+      {
+        name: 'opinie',
+        title: 'Opinie',
+        kind: 'lista',
+        min: 1,
+        item: {
+          title: 'Opinia',
+          fields: [
+            { name: 'tresc', title: 'Treść', kind: 'akapit', hint: 'Słowo w słowo, w cudzysłowie „…”.' },
+            { name: 'data', title: 'Data', kind: 'data' },
+          ],
+        },
+      },
+    ],
+  },
+  {
+    type: 'kwestionariusze',
+    title: 'Kwestionariusze',
+    group: 'dane',
+    fields: [
+      {
+        name: 'kwestionariusze',
+        title: 'Kwestionariusze',
+        kind: 'lista',
+        min: 1,
+        unique: 'identyfikator',
+        item: {
+          title: 'Kwestionariusz',
+          fields: [
+            { name: 'skrot', title: 'Skrót', kind: 'tekst' },
+            { name: 'identyfikator', title: 'Identyfikator', kind: 'id', from: 'skrot', hint: 'Nazwa pliku PDF i adres karty na stronie, na przykład „asrs”.' },
+            { name: 'pelnaNazwa', title: 'Pełna nazwa', kind: 'tekst' },
+            { name: 'temat', title: 'Temat (filtr na stronie)', kind: 'temat' },
+            { name: 'zakres', title: 'Zakres', kind: 'tekst' },
+            { name: 'opis', title: 'Opis', kind: 'akapit' },
+            { name: 'autorzy', title: 'Autorzy', kind: 'tekst' },
+            { name: 'coZawieraPdf', title: 'Co zawiera PDF', kind: 'tekst', hint: 'Na przykład „Pytania i punktacja”.' },
+            { name: 'plikPdf', title: 'Plik PDF do pobrania', kind: 'pdf', hint: 'Tylko PDF, do 25 MB.' },
+            {
+              name: 'linki',
+              title: 'Linki do źródła (opcjonalnie)',
+              kind: 'lista',
+              min: 0,
+              optional: true,
+              item: {
+                title: 'Link',
+                fields: [
+                  { name: 'tekst', title: 'Tekst', kind: 'tekst' },
+                  { name: 'adres', title: 'Adres', kind: 'adres', https: true },
+                ],
+              },
+            },
+          ],
+        },
+      },
+      { name: 'kartyPunktacji', title: 'Karty punktacji (PDF)', kind: 'pdf', hint: 'Jeden plik ze wszystkimi kartami. Tylko PDF, do 25 MB.' },
+    ],
+  },
+  {
+    type: 'pytaniaFaq',
+    title: 'Pytania FAQ',
+    group: 'dane',
+    fields: [
+      {
+        name: 'pytania',
+        title: 'Pytania',
+        kind: 'lista',
+        min: 1,
+        item: {
+          title: 'Pytanie',
+          fields: [
+            { name: 'pytanie', title: 'Pytanie', kind: 'tekst' },
+            { name: 'odpowiedz', title: 'Odpowiedź', kind: 'opis' },
+          ],
+        },
+      },
+    ],
+  },
+  {
+    type: 'ustawieniaSeo',
+    title: 'Ustawienia SEO',
+    group: 'dane',
+    fields: [
+      {
+        name: 'stronaGlowna',
+        title: 'Strona główna',
+        kind: 'obiekt',
+        fields: [
+          { name: 'tytul', title: 'Tytuł', kind: 'tekst' },
+          { name: 'opis', title: 'Opis', kind: 'akapit' },
+          { name: 'tytulUdostepniania', title: 'Tytuł do udostępniania', kind: 'tekst' },
+          { name: 'opisUdostepniania', title: 'Opis do udostępniania', kind: 'akapit' },
+        ],
+      },
+      {
+        name: 'dlaPacjenta',
+        title: 'Dla pacjenta',
+        kind: 'obiekt',
+        fields: [
+          { name: 'tytul', title: 'Tytuł', kind: 'tekst' },
+          { name: 'opis', title: 'Opis', kind: 'akapit' },
+        ],
+      },
+      { name: 'prywatnosc', title: 'Polityka prywatności', kind: 'obiekt', fields: [{ name: 'tytul', title: 'Tytuł', kind: 'tekst' }] },
+      { name: 'strona404', title: 'Strona 404', kind: 'obiekt', fields: [{ name: 'tytul', title: 'Tytuł', kind: 'tekst' }] },
+      { name: 'opisObrazka', title: 'Opis obrazka do udostępniania', kind: 'tekst' },
+      {
+        name: 'daneWyszukiwarek',
+        title: 'Dane dla wyszukiwarek',
+        kind: 'obiekt',
+        hint: 'Trzecia usługa powstaje sama z nagłówka sekcji Diagnoza ADHD i liczby spotkań.',
+        fields: [
+          { name: 'zawod', title: 'Zawód', kind: 'tekst' },
+          { name: 'uczelnia', title: 'Uczelnia', kind: 'tekst' },
+          { name: 'towarzystwo', title: 'Towarzystwo', kind: 'tekst' },
+          { name: 'usluga1', title: 'Usługa 1', kind: 'tekst' },
+          { name: 'usluga2', title: 'Usługa 2', kind: 'tekst' },
+        ],
+      },
+    ],
+  },
+] as const satisfies readonly DocumentDef[];
+
+export type DocumentType = (typeof documents)[number]['type'];
+
+/** The document types in Studio order; also the webhook's `_type` filter. */
+export const documentTypes: readonly DocumentType[] = documents.map((d) => d.type);

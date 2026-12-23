@@ -33,6 +33,10 @@
     "W8": {
       "old": "Zobacz dostępne terminy",
       "new": "Umów wizytę"
+    },
+    "W9": {
+      "old": "Pobierz zestaw 10 skal (PDF)",
+      "new": ""
     }
   },
   "card": [

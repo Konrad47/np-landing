@@ -1,0 +1,15 @@
+{
+  "id": "2026-12-23-node-run-code-imports-only-what-node-f1b5ea",
+  "label": "Node-run code imports only what Node resolves",
+  "line": "- A module that plain Node loads (a script under `scripts/`, a Playwright spec, and every `src/` module they reach) imports other files by relative path with the `.ts` extension, imports types with `import type`, never uses the `@/` alias and has no path to app-only code (JSX, content loaders); a spec reads build data from the generated file itself — why: the alias, value-imported types and app-only imports pass `tsc`, Next and Vitest and fail only when `node` or Playwright loads the file, far from the change; where: everything under `scripts/` and `tests/e2e*` and the `src/` modules they import, such as the content schema and the scale and review data; shown by: `src/content/schema.ts` loaded by both Vitest and `node scripts/content.ts`, and specs that imported `src/content/scales` and the review data; caught by: `npx playwright test --list` for specs only, nothing for scripts (`erasableSyntaxOnly` does not catch the alias)",
+  "action": "new",
+  "extends": null,
+  "destination": ".maister/docs/standards/global/node-run-code.md",
+  "guards": null,
+  "caught_by": null,
+  "state": "open",
+  "closed": null,
+  "seen_in": [
+    {"run":"development/2026-12-23-sanity-configurable-text","date":"2026-12-23","evidence":"Group 1: `src/content/schema.ts` loaded by Vitest and by `node scripts/content.ts`; the alias and value-imported types fail only under node type stripping, Group 8: `patient.spec.ts` broke loading by importing `src/content/scales`, Group 10: `reviews.spec.ts` met the same failure"}
+  ]
+}

@@ -10,8 +10,9 @@ const config = [
     rules: { '@next/next/no-html-link-for-pages': 'off' },
   },
   {
-    // .maister holds other projects (scratch); the rest is build output.
-    ignores: ['.next/**', '.open-next/**', '.wrangler/**', '.maister/**', 'next-env.d.ts', 'coverage/**', 'playwright-report/**', 'test-results/**'],
+    // .maister holds other projects (scratch); studio/ is the Sanity Studio, a package of its own
+    // with its own typecheck; the rest is build output.
+    ignores: ['.next/**', '.open-next/**', '.wrangler/**', '.maister/**', 'studio/**', 'next-env.d.ts', 'coverage/**', 'playwright-report/**', 'test-results/**'],
   },
 ];
 

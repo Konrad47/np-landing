@@ -1,5 +1,7 @@
 import type { Graph, LocalBusiness, Person, PostalAddress, Thing, WebSite } from 'schema-dts';
 import { contact } from '@/content/contact';
+import { diagnozaAdhd, ustawieniaSeo } from '@/content/content';
+import { packageNoun } from '@/content/shared';
 import photos from '@/lib/photos.generated.json';
 import { currentOrigin } from '@/lib/site';
 
@@ -8,12 +10,17 @@ import { currentOrigin } from '@/lib/site';
 const businessName = 'W drodze do siebie – Natalia Pisarek';
 const personName = 'Natalia Pisarek';
 
-/** The services offered, as the home page lists them. */
-const services = [
-  { name: 'Psychoterapia poznawczo-behawioralna online i w Lublinie' },
-  { name: 'Konsultacje psychologiczne' },
-  { name: 'Diagnoza ADHD u dorosłych – pakiet 5 spotkań', price: '1000.00' },
-];
+/** The services offered, as the home page lists them; the third is the ADHD package, with its price. */
+function services(): { name: string; price?: string }[] {
+  const { usluga1, usluga2 } = ustawieniaSeo.daneWyszukiwarek;
+  const { naglowek, cena, liczbaSpotkan } = diagnozaAdhd;
+  const heading = naglowek[0].children.map((span) => span.text).join('');
+  return [
+    { name: usluga1 },
+    { name: usluga2 },
+    { name: `${heading} – pakiet ${liczbaSpotkan} ${packageNoun(liczbaSpotkan)}`, price: `${cena}.00` },
+  ];
+}
 
 /** One typed graph of the practice and its psychologist; the site as well, with a domain. */
 export function structuredData(): Graph {
@@ -32,16 +39,14 @@ export function structuredData(): Graph {
   );
 
   const portrait = photos['natalia-pisarek'][0]?.file;
+  const { zawod, uczelnia, towarzystwo } = ustawieniaSeo.daneWyszukiwarek;
   const person: Person = {
     '@type': 'Person',
     '@id': personId,
     name: personName,
-    jobTitle: 'Psycholożka, psychoterapeutka CBT w trakcie szkolenia',
-    alumniOf: { '@type': 'CollegeOrUniversity', name: 'Katolicki Uniwersytet Lubelski' },
-    memberOf: {
-      '@type': 'Organization',
-      name: 'Polskie Towarzystwo Terapii Poznawczej i Behawioralnej',
-    },
+    jobTitle: zawod,
+    alumniOf: { '@type': 'CollegeOrUniversity', name: uczelnia },
+    memberOf: { '@type': 'Organization', name: towarzystwo },
     worksFor: { '@id': businessId },
     ...(origin && portrait ? { image: origin + portrait } : {}),
   };
@@ -64,7 +69,7 @@ export function structuredData(): Graph {
     hasOfferCatalog: {
       '@type': 'OfferCatalog',
       name: 'Wsparcie psychologiczne',
-      itemListElement: services.map((s) => ({
+      itemListElement: services().map((s) => ({
         '@type': 'Offer' as const,
         ...(s.price ? { price: s.price, priceCurrency: 'PLN' } : {}),
         itemOffered: { '@type': 'Service' as const, name: s.name },

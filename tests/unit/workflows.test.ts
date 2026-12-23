@@ -17,13 +17,36 @@ const jobs = Object.fromEntries(
 
 describe('workflows', () => {
   it('give the settings only to the last job of the deployment', () => {
-    const settings = /SITE_URL|CONTACT_FORM|TURNSTILE_|FORM_TEST_BUILD/;
+    const settings = /SITE_URL|CONTACT_FORM|TURNSTILE_|FORM_TEST_BUILD|SANITY_/;
     expect(ci).not.toMatch(settings);
     expect(Object.keys(jobs)).toEqual(['guard', 'checks', 'deploy']);
     expect(deploy.split(/^ {2}deploy:/m)[0]).not.toMatch(settings);
     for (const name of ['SITE_URL', 'CONTACT_FORM', 'TURNSTILE_SITE_KEY']) expect(jobs.deploy).toContain(`vars.${name}`);
     expect(jobs.deploy).toContain('secrets.TURNSTILE_SECRET_KEY');
     expect(deploy).not.toContain('FORM_TEST_BUILD');
+    for (const name of ['SANITY_PROJECT_ID', 'SANITY_DATASET']) expect(jobs.deploy).toContain(`vars.${name}`);
+    expect(deploy).not.toContain('secrets.SANITY');
+  });
+
+  it('start by hand or by a Sanity publish, which needs the Sanity variables', () => {
+    const on = [
+      'on:',
+      '  workflow_dispatch:',
+      '    inputs:',
+      '      source:',
+      '        description: Who started the run',
+      '        type: choice',
+      '        options:',
+      '          - hand',
+      '          - sanity',
+      '        default: hand',
+      '',
+      'permissions:',
+    ].join('\n');
+    expect(deploy.replaceAll('\r\n', '\n')).toContain(`\n${on}`);
+    expect(ci + deploy).not.toContain('repository_dispatch');
+    const firstStep = jobs.deploy!.split(/^(?= {6}- )/m)[1];
+    expect(firstStep).toMatch(/^ {8}if: inputs\.source == 'sanity'\r?$/m);
   });
 
   it('run the browser tests in the Playwright image of the installed version', () => {
@@ -35,7 +58,6 @@ describe('workflows', () => {
   });
 
   it('deploy only after the guard, the checks and the search for the stand-in sender', () => {
-    expect(deploy).toMatch(/^on:\r?\n {2}workflow_dispatch:\r?\n\r?\n/m);
     expect(jobs.checks).toMatch(/needs: guard\r?\n {4}uses: \.\/\.github\/workflows\/ci\.yml\s*$/);
     expect(jobs.deploy).toContain('needs: checks');
     expect(deploy).not.toMatch(/always\(\)|continue-on-error|!cancelled\(\)|failure\(\)/);

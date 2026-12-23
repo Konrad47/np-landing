@@ -1,0 +1,26 @@
+{
+  "name": "natalia-pisarek-studio",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=24 <25"
+  },
+  "scripts": {
+    "dev": "sanity dev",
+    "build": "sanity build",
+    "deploy": "sanity deploy",
+    "typecheck": "tsc --noEmit",
+    "import-seed": "node scripts/import-seed.mjs"
+  },
+  "dependencies": {
+    "@sanity/locale-pl-pl": "^1.2.38",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "sanity": "^7.1.0",
+    "styled-components": "^6.7.0"
+  },
+  "devDependencies": {
+    "typescript": "~6.0.3"
+  }
+}

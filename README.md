@@ -25,11 +25,11 @@ The resized photos in `public/img/foto/`, the sharing image `public/udostepniani
 
 ## Where the texts live
 
-- **Phone, email and addresses**: `src/content/contact.ts` is the only place. The pages, the form's messages, the privacy policy and the structured data read it from there.
-- **Reviews, scales, support, FAQ and navigation**: `src/content/`.
-- **Text used once**: stays in the component that shows it, in `src/sections/` or `src/components/`.
-- **Privacy policy**: `src/app/prywatnosc/page.tsx`. It has two versions, one for the form off and one for the form on. The form switch is in `src/contact-form/switch.ts`.
-- **Form messages and limits**: `src/contact-form/`.
+- **Editable texts**: in Sanity. Natalia edits them in the Studio, the editor in `studio/`. Her guide is [docs/edycja-tresci.md](docs/edycja-tresci.md); the developer's setup guide is [docs/sanity.md](docs/sanity.md). The model of every editable field, with its rules, is `src/content/model.ts`.
+- **The seed**: `assets/content/seed.ndjson` holds today's texts, one Sanity document per line, and `assets/content/materialy/` holds their PDFs. The tests, the Checks workflow and any build without the Sanity settings use the seed. It changes only by a deliberate commit.
+- **Build step**: `npm run content` reads the live dataset, or the seed when the Sanity settings are empty, checks it against the model and writes `src/content/content.generated.json` and `public/materialy/`. Both generated paths are git-ignored. The step runs by itself before `dev`, `build`, `typecheck` and `test`.
+- **What stays in code**: the navigation and footer in `src/content/navigation.ts`, every button and link label, the aria labels, the back links, the contact labels, the 5 stars, and the contact-form messages in `src/contact-form/`.
+- **Privacy policy**: its two versions are texts in Sanity. The form switch is in `src/contact-form/switch.ts`.
 - **Expected texts for the tests**: `tests/fixtures/`. `old-texts.json` holds the texts of the old site and is a fixed reference; `new-texts.json` holds the expected texts of the new pages and the changes made to the old ones.
 
 ## Updating `tests/fixtures/` after a wording change

@@ -1,0 +1,15 @@
+{
+  "id": "2026-12-23-folder-scans-skip-installed-dependencies-6d5975",
+  "label": "Folder scans skip installed dependencies",
+  "line": "- A test or script that scans a folder walks it and skips `node_modules`, build output and generated folders, never listing it recursively and filtering afterwards — why: listing a nested package's installed dependencies takes seconds, so the test times out on slower runs; where: any whole-folder check over a folder that holds its own package or build output (`studio/`, `docs/`, the project root); shown by: the Studio model test timing out until it skipped `studio/node_modules`; caught by: only the test timeout, which does not say why",
+  "action": "new",
+  "extends": null,
+  "destination": ".maister/docs/standards/testing/file-scans.md",
+  "guards": null,
+  "caught_by": null,
+  "state": "open",
+  "closed": null,
+  "seen_in": [
+    {"run":"development/2026-12-23-sanity-configurable-text","date":"2026-12-23","evidence":"Group 5: `studio-model.test.ts` timed out at 5 s until it skipped `studio/node_modules`"}
+  ]
+}

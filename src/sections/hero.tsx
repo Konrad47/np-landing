@@ -1,6 +1,8 @@
 import { Icon } from '@/components/icon';
 import { photoProps } from '@/components/photo';
+import { InlineRichText } from '@/components/rich-text';
 import { Wave } from '@/components/wave';
+import { powitanie } from '@/content/content';
 import styles from './hero.module.css';
 
 // A phone loads only the tall photo, a wider window only the wide one. Both are drawn cropped:
@@ -16,11 +18,11 @@ export function Hero() {
         <img className={styles.landscape} {...wide} alt="" />
       </picture>
       <div className={styles.copy}>
-        <p className={`eyebrow ${styles.eyebrow}`}>Online i w Lublinie</p>
+        <p className={`eyebrow ${styles.eyebrow}`}>{powitanie.nadtytul}</p>
         <h1 id="tytul">
-          W drodze <em>do siebie</em>
+          <InlineRichText block={powitanie.naglowek[0]} />
         </h1>
-        <p className={styles.subtitle}>Psychoterapia i&nbsp;wsparcie psychologiczne</p>
+        <p className={styles.subtitle}>{powitanie.podtytul}</p>
         <a className={`button ${styles.primary}`} href="#terminy">
           <Icon name="calendar" /> Umów wizytę
         </a>

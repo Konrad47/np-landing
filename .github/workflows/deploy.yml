@@ -1,8 +1,18 @@
 name: Deploy
 
-# Started by hand: Actions, Deploy, Run workflow.
+# Started by hand (Actions, Deploy, Run workflow), or by a publish in Sanity, whose webhook calls
+# POST https://api.github.com/repos/Konrad47/np-landing/actions/workflows/deploy.yml/dispatches
+# with {"ref":"main","inputs":{"source":"sanity"}}.
 on:
   workflow_dispatch:
+    inputs:
+      source:
+        description: Who started the run
+        type: choice
+        options:
+          - hand
+          - sanity
+        default: hand
 
 permissions:
   contents: read
@@ -54,7 +64,22 @@ jobs:
       SITE_URL: ${{ vars.SITE_URL }}
       CONTACT_FORM: ${{ vars.CONTACT_FORM }}
       TURNSTILE_SITE_KEY: ${{ vars.TURNSTILE_SITE_KEY }}
+      SANITY_PROJECT_ID: ${{ vars.SANITY_PROJECT_ID }}
+      SANITY_DATASET: ${{ vars.SANITY_DATASET }}
     steps:
+      # Without them the build would take the seed and put old texts back over the published ones.
+      - name: Stop if Sanity started the run and its variables are missing
+        if: inputs.source == 'sanity'
+        run: |
+          stop=0
+          for name in SANITY_PROJECT_ID SANITY_DATASET; do
+            if [ -z "${!name}" ]; then
+              echo "::error::The GitHub variable $name is missing. Add it under Settings, Secrets and variables, Actions."
+              stop=1
+            fi
+          done
+          exit "$stop"
+
       - uses: actions/checkout@v6
         with:
           persist-credentials: false
@@ -69,6 +94,15 @@ jobs:
         env:
           TURNSTILE_SECRET_KEY: ${{ secrets.TURNSTILE_SECRET_KEY }}
         run: npm run build:worker
+
+      # The build stops when only one of the two variables is set, so the project id decides.
+      - name: Write where the texts came from to the summary
+        run: |
+          if [ -n "$SANITY_PROJECT_ID" ]; then
+            echo "Treści: live $SANITY_DATASET" >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "Treści: seed" >> "$GITHUB_STEP_SUMMARY"
+          fi
 
       # grep answers 1 only when it read everything and found nothing.
       - name: Stop if the test version's email sender is in the build

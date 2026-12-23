@@ -1,0 +1,15 @@
+{
+  "id": "2026-12-23-format-date-only-values-in-utc-979f7c",
+  "label": "Format date-only values in UTC",
+  "line": "- A date stored without a time (YYYY-MM-DD) is formatted in UTC — why: `new Date('YYYY-MM-DD')` is midnight UTC, so formatting it in a timezone behind UTC shows the day before; where: every date shown as text, in pages and in search or structured data (review dates now, article dates later); shown by: the computed review date text; caught by: a date test, but only on a machine behind UTC, so not in CI",
+  "action": "new",
+  "extends": null,
+  "destination": ".maister/docs/standards/global/dates.md",
+  "guards": null,
+  "caught_by": null,
+  "state": "open",
+  "closed": null,
+  "seen_in": [
+    {"run":"development/2026-12-23-sanity-configurable-text","date":"2026-12-23","evidence":"Group 6: the computed review date text and its '3 grudnia 2025' test"}
+  ]
+}

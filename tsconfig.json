@@ -10,6 +10,7 @@
     "resolveJsonModule": true,
     "isolatedModules": true,
     "allowImportingTsExtensions": true,
+    "erasableSyntaxOnly": true,
     "jsx": "react-jsx",
     "skipLibCheck": true,
     "allowJs": false,
@@ -23,10 +24,11 @@
     "*.ts",
     "src/**/*.ts",
     "src/**/*.tsx",
+    "scripts/**/*.ts",
     "tests/**/*.ts",
     "tests/**/*.tsx",
     ".next/types/**/*.ts",
     ".next/dev/types/**/*.ts"
   ],
-  "exclude": ["node_modules", ".maister", ".open-next", ".wrangler"]
+  "exclude": ["node_modules", ".maister", ".open-next", ".wrangler", "studio"]
 }

@@ -1,0 +1,15 @@
+{
+  "id": "2026-12-23-empty-workflow-variable-means-unset-8230db",
+  "label": "Empty workflow variable means unset",
+  "line": "- Code that reads a setting fed from a GitHub Actions `vars` or `secrets` expression treats an empty value as unset — why: `${{ vars.X }}` passes an empty string when the variable is not defined, so an \"is it set?\" check takes the wrong branch in Deploy; where: every script or config fed by a workflow step's `env` (the Sanity settings, `SITE_URL`, `CONTACT_FORM`, the Turnstile keys in `next.config.ts` and `src/lib/origin.ts`); shown by: the content source choice in `scripts/content.ts`, which treats an empty value as unset; caught by: nothing yet",
+  "action": "new",
+  "extends": null,
+  "destination": ".maister/docs/standards/global/configuration.md",
+  "guards": null,
+  "caught_by": null,
+  "state": "open",
+  "closed": null,
+  "seen_in": [
+    {"run":"development/2026-12-23-sanity-configurable-text","date":"2026-12-23","evidence":"Group 3: `chooseSource` treats an empty value as unset"}
+  ]
+}

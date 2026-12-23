@@ -37,11 +37,11 @@ function Counting({ final }: { final: number }) {
   );
 }
 
-/** With `number`, that number stands after the text and is counted up to. */
-type StatProps = { label: string; text: string; number?: number };
+/** One figure. With `number`, that number stands after the text and is counted up to. */
+export type StatItem = { label: string; text: string; number?: number };
 
 /** One figure: it runs when a quarter of it is in view and is ready to run again once it has left the view completely. */
-function Stat({ label, text, number }: StatProps) {
+function Stat({ label, text, number }: StatItem) {
   const item = useRef<HTMLDivElement>(null);
   const quarterInView = useInView(item, { amount: 0.25 });
   const inView = useInView(item);
@@ -70,12 +70,13 @@ function Stat({ label, text, number }: StatProps) {
   );
 }
 
-export function Stats() {
+/** The figures come from the server as props, with their tokens filled (`statItems` in content.ts). */
+export function Stats({ items }: { items: readonly StatItem[] }) {
   return (
     <dl className={`wrap ${styles.stats}`} aria-label="Moje doświadczenie">
-      <Stat label="sesji psychoterapii i poradnictwa" text="ponad" number={3000} />
-      <Stat label="godzin szkoleń" text="ponad" number={1000} />
-      <Stat label="w zawodzie psychologa" text="od 2022 r." />
+      {items.map((item) => (
+        <Stat key={item.label} {...item} />
+      ))}
     </dl>
   );
 }
