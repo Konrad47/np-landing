@@ -1,0 +1,15 @@
+{
+  "id": "2026-12-21-keyframes-declared-in-the-css-module-479a50",
+  "label": "Keyframes declared in the CSS Module",
+  "line": "- A CSS Module declares the @keyframes it animates with; it never references a global one through :global(name) — why: Turbopack leaves :global(name) literally in the output and the animation silently does not run; where: every CSS Module with an animation (hero, cards, reveals); shown by: the hero text block's computed animation-name was none",
+  "action": "new",
+  "extends": null,
+  "destination": ".maister/docs/standards/frontend/css.md",
+  "guards": null,
+  "caught_by": null,
+  "state": "open",
+  "closed": null,
+  "seen_in": [
+    {"run":"development/2026-12-21-nextjs-landing-rewrite","date":"2026-12-21","evidence":"Group 3"}
+  ]
+}

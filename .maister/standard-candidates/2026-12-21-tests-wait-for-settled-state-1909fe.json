@@ -1,0 +1,15 @@
+{
+  "id": "2026-12-21-tests-wait-for-settled-state-1909fe",
+  "label": "Tests wait for settled state",
+  "line": "- Tests that measure animations, smooth scrolls or print layout wait for the settled state, never a fixed timeout, and a wait for animations to end ignores finished fill: both animations and infinite ones — why: fixed waits fail only under parallel load, and counting those animations never settles; where: every browser test that measures layout or motion (reviews, patient page, accessibility checks); shown by: reviews and patient spec failures under parallel workers and the accessibility test timing out",
+  "action": "new",
+  "extends": null,
+  "destination": ".maister/docs/standards/testing/browser-tests.md",
+  "guards": null,
+  "caught_by": null,
+  "state": "open",
+  "closed": null,
+  "seen_in": [
+    {"run":"development/2026-12-21-nextjs-landing-rewrite","date":"2026-12-21","evidence":"Group 11, Group 13"}
+  ]
+}

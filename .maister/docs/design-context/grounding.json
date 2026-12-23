@@ -1,0 +1,41 @@
+{
+  "schema_version": 1,
+  "built": "2026-12-21T10:21:13Z",
+  "sources": [
+    {
+      "path": ".maister/tasks/development/2026-12-21-nextjs-landing-rewrite/analysis/reference-site/style.css",
+      "hash": "46e2d928d9c6125e0d3996ba676fabf205360edb",
+      "kind": "tokens"
+    },
+    {
+      "path": ".maister/tasks/development/2026-12-21-nextjs-landing-rewrite/analysis/reference-site/index.html",
+      "hash": "46df26a9e17b9062811cc0e7479b592507ccafeb",
+      "kind": "shell"
+    }
+  ],
+  "images": [
+    {
+      "path": ".maister/tasks/development/2026-12-21-nextjs-landing-rewrite/analysis/reference-site/symbol.svg",
+      "hash": "060e8324ae4d647b80f9f701ac7c5bfab0e3543d"
+    }
+  ],
+  "references": [
+    {
+      "slug": "kontakt",
+      "title": "Kontakt",
+      "sources": [
+        ".maister/tasks/development/2026-12-21-nextjs-landing-rewrite/analysis/reference-site/index.html",
+        ".maister/tasks/development/2026-12-21-nextjs-landing-rewrite/analysis/reference-site/style.css"
+      ]
+    },
+    {
+      "slug": "terminy",
+      "title": "Terminy",
+      "sources": [
+        ".maister/tasks/development/2026-12-21-nextjs-landing-rewrite/analysis/reference-site/index.html",
+        ".maister/tasks/development/2026-12-21-nextjs-landing-rewrite/analysis/reference-site/style.css"
+      ]
+    }
+  ],
+  "digest": "cc0b043d1078eea91fe749a2b9f4c208569f3703"
+}

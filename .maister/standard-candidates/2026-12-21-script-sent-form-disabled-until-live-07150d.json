@@ -1,0 +1,15 @@
+{
+  "id": "2026-12-21-script-sent-form-disabled-until-live-07150d",
+  "label": "Script-sent form disabled until live",
+  "line": "- A form submitted by JavaScript keeps its submit button disabled until the page is hydrated — why: before hydration the browser submits it natively and puts the typed fields in the URL (history, server logs); where: any form with onSubmit in a prerendered page (contact form, future booking form); shown by: the contact form's pre-hydration submit",
+  "action": "new",
+  "extends": null,
+  "destination": ".maister/docs/standards/frontend/forms.md",
+  "guards": "security",
+  "caught_by": null,
+  "state": "applied",
+  "closed": {"file":".maister/docs/standards/frontend/forms.md","rule":"Keep a script-sent form's submit button disabled until hydration","by":"kplichta","date":"2026-12-23"},
+  "seen_in": [
+    {"run":"development/2026-12-21-nextjs-landing-rewrite","date":"2026-12-21","evidence":"Group 10"}
+  ]
+}

@@ -26,6 +26,14 @@ describe('workflows', () => {
     expect(deploy).not.toContain('FORM_TEST_BUILD');
   });
 
+  it('run the browser tests in the Playwright image of the installed version', () => {
+    const lock = JSON.parse(readFileSync(new URL('../../package-lock.json', import.meta.url), 'utf8'));
+    const version: string = lock.packages['node_modules/@playwright/test'].version;
+    const images = [...ci.matchAll(/image: mcr\.microsoft\.com\/playwright:v([\d.]+)-/g)].map((match) => match[1]);
+    expect(images).toEqual([version, version]);
+    expect(ci).not.toContain('playwright install');
+  });
+
   it('deploy only after the guard, the checks and the search for the stand-in sender', () => {
     expect(deploy).toMatch(/^on:\r?\n {2}workflow_dispatch:\r?\n\r?\n/m);
     expect(jobs.checks).toMatch(/needs: guard\r?\n {4}uses: \.\/\.github\/workflows\/ci\.yml\s*$/);

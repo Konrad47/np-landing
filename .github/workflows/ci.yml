@@ -1,12 +1,20 @@
 name: Checks
 
+# A branch is checked through its pull request; main is checked on every push.
 on:
   push:
+    branches: [main]
   pull_request:
   workflow_call:
 
 permissions:
   contents: read
+
+# A newer commit on a pull request replaces the run still going for the older one.
+# Pushes to main and the checks inside a deployment are never cancelled.
+concurrency:
+  group: checks-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   static:
@@ -26,10 +34,16 @@ jobs:
       - run: npm run typecheck
       - run: npm test
 
+  # The browser jobs run in Playwright's image, which already holds the browsers and their
+  # system packages: downloading them on the runner hung for half an hour at times.
+  # The tag must match @playwright/test in package-lock.json (a unit test checks it).
   site:
     name: Normal build and its browser tests
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 20
+    container:
+      image: mcr.microsoft.com/playwright:v1.66.1-noble
+      options: --user 1001
     steps:
       - uses: actions/checkout@v6
         with:
@@ -39,14 +53,19 @@ jobs:
           node-version-file: .nvmrc
           cache: npm
       - run: npm ci
-      - run: npx playwright install --with-deps chromium webkit
+        timeout-minutes: 10
       - run: npm run build:worker
+        timeout-minutes: 10
       - run: npm run test:e2e
+        timeout-minutes: 15
 
   form:
     name: Form test build and its browser tests
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 20
+    container:
+      image: mcr.microsoft.com/playwright:v1.66.1-noble
+      options: --user 1001
     steps:
       - uses: actions/checkout@v6
         with:
@@ -56,6 +75,7 @@ jobs:
           node-version-file: .nvmrc
           cache: npm
       - run: npm ci
-      - run: npx playwright install --with-deps chromium webkit
+        timeout-minutes: 10
       # Builds the test version itself, with its own settings.
       - run: npm run test:e2e:form
+        timeout-minutes: 15
