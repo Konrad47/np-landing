@@ -6,7 +6,8 @@ Natalia's own guide is [docs/edycja-tresci.md](edycja-tresci.md).
 
 ## How it fits together
 
-- Natalia edits the texts in the Studio (the editor, in the `studio/` folder). She clicks Opublikuj.
+- Natalia edits the texts in the Studio (the editor, in the `studio/` folder) and clicks Opublikuj in each section or article she changed. That saves the change but starts nothing.
+- When she is done, she opens **Opublikuj zmiany na stronie**, the first item in the Studio's list, and presses its button. The press publishes one small document, `publikacjaStrony`, and that publish is the only one the webhook passes on. So her changes go out together, in one Deploy.
 - Sanity calls a webhook. The webhook starts the Deploy workflow on `main` through GitHub's `workflow_dispatch`, with the input `source: sanity`.
 - Deploy reads the live dataset, checks the content, builds the pages and deploys them. The change is on the site in about 5–6 minutes.
 - Checks, pull requests and local work do not read Sanity. They use the committed copy of today's content, `assets/content/seed.ndjson`.
@@ -33,7 +34,7 @@ The import copies today's texts, PDFs and the example articles into the `product
 
 Run it at the first setup, and again before the articles change is merged. Set the new webhook filter in step 7 before the merge too. Until the dataset holds the new types, Deploy from `main` fails once the change is merged. Importing early is harmless, because the current `main` ignores the new types.
 
-The import skips every document that is already in the dataset, so it never overwrites what Natalia has published. It adds only documents that are missing. That has one consequence to check first: an example article that Natalia deleted comes back, already published, when you run the import again. If she has deleted one, delete it again in the Studio and publish, which starts a Deploy.
+The import skips every document that is already in the dataset, so it never overwrites what Natalia has published. It adds only documents that are missing. That has one consequence to check first: an example article that Natalia deleted comes back, already published, when you run the import again. If she has deleted one, delete it again in the Studio and press **Opublikuj zmiany na stronie**.
 
 ## 3. Deploy the Studio
 
@@ -67,7 +68,7 @@ Both are public. They are set only for the Deploy workflow, and the checks never
 
 With this token, the webhook can start, cancel or re-run workflows on this repository. It cannot write code, and it cannot read or change the repository's contents.
 
-Natalia, as an Administrator, can still see the token in the webhook's header. With it she could start a Deploy, which a publish does anyway. She could also delete or break the webhook, which would stop her publishes reaching the site. Tell her to ask you before she changes the webhook.
+Natalia, as an Administrator, can still see the token in the webhook's header. With it she could start a Deploy, which the publish button does anyway. She could also delete or break the webhook, which would stop her publishes reaching the site. Tell her to ask you before she changes the webhook.
 
 Never put the token in a file, in the repository, in a `.env` file or in a chat. It lives only in the webhook's header.
 
@@ -81,10 +82,10 @@ In the Sanity project, open API, then Webhooks, and create a webhook with these 
 - **Filter**:
 
   ```
-  _type in ["powitanie", "cytat", "oMnie", "liczby", "jakPomagam", "diagnozaAdhd", "opinieNaglowek", "faqNaglowek", "terminy", "kontakt", "dlaPacjenta", "artykulyStrona", "prywatnosc", "strona404", "daneKontaktowe", "opinie", "kwestionariusze", "pytaniaFaq", "ustawieniaSeo", "artykul", "tematArtykulu"]
+  _type in ["publikacjaStrony"]
   ```
 
-  The list is every document type in the model: the fixed documents and the repeating ones, articles and topics. An asset upload or a system document therefore does not start a deploy.
+  The filter names only the document behind the **Opublikuj zmiany na stronie** button. A publish of a section or an article, an asset upload or a system document therefore starts no Deploy; one press of the button starts one. The document exists from the first press.
 - **Projection**:
 
   ```
@@ -101,21 +102,23 @@ In the Sanity project, open API, then Webhooks, and create a webhook with these 
 
 ## 8. Test the chain
 
-1. Publish a small, harmless edit in the Studio, for example a space added to a text and then removed again.
-2. In the Sanity webhook's attempts log, check the response. A `204` means GitHub accepted the call. A `403` means the User-Agent header is missing. A `401` or `404` means the token or the URL is wrong.
-3. In GitHub, open the Actions tab. A Deploy run must have started, with the input `source: sanity`. Its job summary says `Treści: live production`.
-4. When the run is green, open the site and check that the edit is there. Then undo the edit in the Studio and publish again.
-5. Test the articles too: publish a change to an article, for example a space added to its intro and then removed again. The same Deploy run must start, as in step 3. An article change that starts no Deploy means the new types are missing from the filter in step 7.
+1. Publish a small, harmless edit in the Studio, for example a space added to a text. In GitHub's Actions tab, no Deploy run may start: a publish alone starts nothing.
+2. Open **Opublikuj zmiany na stronie** in the Studio. The edit is listed under "Opublikowane od tego czasu" (after the first press; before it, the page says the button has not been used yet). Press the button.
+3. In the Sanity webhook's attempts log, check the response. A `204` means GitHub accepted the call. A `403` means the User-Agent header is missing. A `401` or `404` means the token or the URL is wrong.
+4. In GitHub, open the Actions tab. One Deploy run must have started, with the input `source: sanity`. Its job summary says `Treści: live production`.
+5. When the run is green, open the site and check that the edit is there. Then undo the edit, publish it and press the button again.
+
+A press that starts no Deploy means the filter in step 7 does not name `publikacjaStrony`. A section publish that does start one means the filter still lists the old types.
 
 The first live Deploy after the import must give the same text as the seed build. Check that on the site.
 
 ## 9. Actions minutes
 
-Each publish starts a full Deploy. It runs the same checks as the Checks workflow, including two browser builds and the browser tests, and then builds and deploys. Measure the minutes of your first runs: each job's page in Actions shows them.
+Each press of **Opublikuj zmiany na stronie** starts a full Deploy. It runs the same checks as the Checks workflow, including two browser builds and the browser tests, and then builds and deploys. Measure the minutes of your first runs: each job's page in Actions shows them.
 
-If the repository is private, GitHub's free plan includes a monthly number of Actions minutes. Look up the current figure on the billing page. A publish that uses many minutes uses that allowance.
+If the repository is private, GitHub's free plan includes a monthly number of Actions minutes. Look up the current figure on the billing page. Every press uses part of that allowance.
 
-A flaky browser test stops the publish, and Natalia's change does not reach the site. The remedy is to open the failed run and choose "Re-run failed jobs". The re-run keeps the `source: sanity` input.
+A flaky browser test stops the Deploy, and Natalia's changes do not reach the site. The remedy is to open the failed run and choose "Re-run failed jobs". The re-run keeps the `source: sanity` input.
 
 ## 10. Renewing and revoking the token, and the fallback
 

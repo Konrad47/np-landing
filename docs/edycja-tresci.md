@@ -4,11 +4,18 @@ Teksty strony zmienia Pani w edytorze Sanity, pod adresem, który dostała od pr
 
 ## Jak to działa
 
-Po kliknięciu **Opublikuj** zmiana jest na stronie po około 5–6 minutach. Jeśli po 10 minutach jej nie widać, napisz do programisty. Nie musi Pani nic więcej robić.
+Zmiana trafia na stronę w dwóch krokach:
+
+1. W sekcji albo artykule kliknij **Opublikuj**. To zapisuje zmianę, ale jeszcze nie wysyła jej na stronę. Można tak opublikować kilka sekcji i artykułów po kolei.
+2. Gdy skończysz, otwórz pierwszą pozycję na liście, **Opublikuj zmiany na stronie**, i kliknij przycisk o tej samej nazwie. Wszystkie opublikowane zmiany trafiają na stronę razem, po około 5–6 minutach.
+
+Na tej samej stronie widać, kiedy ostatnio wysłano zmiany, co opublikowano od tego czasu i które dokumenty mają jeszcze nieopublikowaną wersję roboczą. Wersja robocza nie trafia na stronę, dopóki jej nie opublikujesz.
+
+Jeśli po 10 minutach od kliknięcia przycisku zmiany nie widać, napisz do programisty.
 
 ## Kolejność dokumentów
 
-Na liście **Treści** pierwsza pozycja to **Strona główna – sekcje**. W niej sekcje strony głównej są ułożone tak, jak na stronie, od góry do dołu: Powitanie, Cytat, O mnie, Liczby, Jak pomagam, Diagnoza ADHD, Opinie (nagłówek), FAQ (nagłówek), Terminy, Kontakt. Pod nią są strony: Dla pacjenta, Artykuły – strona, Polityka prywatności, Strona 404, po kresce Artykuły i Tematy artykułów, a po drugiej kresce Dane kontaktowe, Opinie, Kwestionariusze, Pytania FAQ i Ustawienia SEO.
+Na liście **Treści** pierwsza pozycja to **Opublikuj zmiany na stronie** (patrz wyżej). Pod kreską jest **Strona główna – sekcje**. W niej sekcje strony głównej są ułożone tak, jak na stronie, od góry do dołu: Powitanie, Cytat, O mnie, Liczby, Jak pomagam, Diagnoza ADHD, Opinie (nagłówek), FAQ (nagłówek), Terminy, Kontakt. Pod nią są strony: Dla pacjenta, Artykuły – strona, Polityka prywatności, Strona 404, po kresce Artykuły i Tematy artykułów, a po drugiej kresce Dane kontaktowe, Opinie, Kwestionariusze, Pytania FAQ i Ustawienia SEO.
 
 Każda pozycja to jeden dokument. Nie tworzy się nowych dokumentów i nie usuwa się ich. Wyjątkiem są artykuły i tematy artykułów, które dodaje się i usuwa w ich własnych listach (patrz sekcja Artykuły). Dokument **Artykuły – strona** jest jednym z dokumentów stron i nie jest tworzony ani usuwany.
 
@@ -57,7 +64,7 @@ Na liście **Artykuły** wybierz **+ Nowy artykuł**. Wszystkie pola są wymagan
 
 - **Tytuł**: nagłówek artykułu.
 - **Adres strony**: część adresu po `/artykuly/`. Edytor tworzy go z tytułu, przyciskiem **Utwórz z tytułu**. Dwa artykuły nie mogą mieć tego samego adresu.
-- **Data**: pokazuje się przy artykule i ustala kolejność na liście, od najnowszego. Data nie jest terminarzem: artykuł pojawia się na stronie przy najbliższym wdrożeniu po opublikowaniu, a nie w dniu podanym w dacie.
+- **Data**: pokazuje się przy artykule i ustala kolejność na liście, od najnowszego. Data nie jest terminarzem: artykuł pojawia się na stronie po kliknięciu **Opublikuj zmiany na stronie**, a nie w dniu podanym w dacie.
 - **Tematy**: co najmniej jeden. Artykuł może mieć kilka tematów. Temat wybiera się z listy **Tematy artykułów**, więc nowy temat najpierw dodaj i opublikuj tam.
 - **Okładka** i **Opis okładki**: patrz niżej.
 - **Wstęp**: 2–3 zdania. Pokazują się na liście artykułów i w wynikach wyszukiwania.
@@ -65,7 +72,7 @@ Na liście **Artykuły** wybierz **+ Nowy artykuł**. Wszystkie pola są wymagan
 
 **Uwaga: adres.** Po publikacji lepiej go nie zmieniać. Stare linki do artykułu przestaną działać. Edytor tylko ostrzega przed zmianą; nie blokuje jej.
 
-Po kliknięciu **Opublikuj** artykuł jest na stronie po około 5–6 minutach, tak jak każda zmiana.
+Po kliknięciu **Opublikuj** kliknij jeszcze **Opublikuj zmiany na stronie**, tak jak przy każdej zmianie. Artykuł jest na stronie po około 5–6 minutach.
 
 ### Okładka i jej opis
 
@@ -100,8 +107,8 @@ Temat, którego żaden opublikowany artykuł nie używa, nie ma przycisku na str
 
 ### Cofnięcie publikacji i usuwanie
 
-- **Cofnij publikację** (menu przy przycisku Opublikuj): artykuł znika ze strony po następnym wdrożeniu. Wersja robocza zostaje w edytorze, więc można ją później opublikować ponownie.
-- **Usuń**: artykuł znika ze strony po następnym wdrożeniu. Jeśli usuniesz artykuł omyłkowo, napisz do programisty, zanim zrobisz kolejną zmianę.
+- **Cofnij publikację** (menu przy przycisku Opublikuj): artykuł znika ze strony po kliknięciu **Opublikuj zmiany na stronie**. Wersja robocza zostaje w edytorze, więc można ją później opublikować ponownie.
+- **Usuń**: artykuł znika ze strony po kliknięciu **Opublikuj zmiany na stronie**. Jeśli usuniesz artykuł omyłkowo, napisz do programisty, zanim zrobisz kolejną zmianę.
 
 ### Kiedy sekcja Artykuły znika
 
@@ -129,4 +136,4 @@ Jeśli chcesz zmienić coś z tej listy, napisz do programisty.
 
 ## Historia zmian
 
-Każdy dokument ma historię zmian. Można z niej przywrócić wcześniejszą wersję, jeśli coś poszło nie tak. Po przywróceniu opublikuj ponownie.
+Każdy dokument ma historię zmian. Można z niej przywrócić wcześniejszą wersję, jeśli coś poszło nie tak. Po przywróceniu opublikuj ponownie i kliknij **Opublikuj zmiany na stronie**.

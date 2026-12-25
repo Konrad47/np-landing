@@ -11,6 +11,7 @@ import {
   isReservedId,
   topics,
   webhookTypes,
+  contentTypes,
   type Block,
   type Field,
 } from '@/content/model';
@@ -267,7 +268,7 @@ describe('articles in the content model', () => {
     expect(problem(topicless)).toMatch(/topic no\. 1, field "nazwa" \(Nazwa\).*empty/);
   });
 
-  it('adds Artykuły – strona to the Strony group after Dla pacjenta, keeps collections out of documentTypes and lists both in the webhook types', () => {
+  it('adds Artykuły – strona to the Strony group after Dla pacjenta, keeps collections out of documentTypes, lists both as edited types and gives the webhook the publish document alone', () => {
     const pages = documents.filter((d) => d.group === 'strony').map((d) => d.type);
     expect(pages).toEqual(['dlaPacjenta', 'artykulyStrona', 'prywatnosc', 'strona404']);
     const page = documents.find((d) => d.type === 'artykulyStrona')!;
@@ -283,7 +284,8 @@ describe('articles in the content model', () => {
     expect(collectionTypes).toEqual(['artykul', 'tematArtykulu']);
     expect(documentTypes).toContain('artykulyStrona');
     expect(documentTypes.some((type) => (collectionTypes as readonly string[]).includes(type))).toBe(false);
-    expect(webhookTypes).toEqual([...documentTypes, ...collectionTypes]);
+    expect(contentTypes).toEqual([...documentTypes, ...collectionTypes]);
+    expect(webhookTypes).toEqual(['publikacjaStrony']);
   });
 });
 

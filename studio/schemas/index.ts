@@ -33,6 +33,7 @@ import {
   listTitles,
   markTitles,
   pdfMimeType,
+  publishType,
   richRules,
   topics,
   type CollectionType,
@@ -401,4 +402,12 @@ const collectionSchemas = collections.map((collection) =>
   }),
 );
 
-export const schemaTypes = [...fixedTypes, ...collectionSchemas];
+/** The document behind "Opublikuj zmiany na stronie": written only by its pane, never edited as a form. */
+const publishSchema = defineType({
+  name: publishType,
+  title: 'Publikacja strony',
+  type: 'document',
+  fields: [defineField({ name: 'ostatniaPublikacja', title: 'Ostatnia publikacja strony', type: 'datetime', readOnly: true })],
+});
+
+export const schemaTypes = [...fixedTypes, ...collectionSchemas, publishSchema];

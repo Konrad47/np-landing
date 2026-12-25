@@ -42,7 +42,7 @@ Do not write the token or the ID into any file in the repository, and do not put
 
 ## 3. Start the first deployment, open the address, and look up processor time per request in Cloudflare
 
-1. In GitHub, open the Actions tab, choose the workflow named Deploy, and press Run workflow. It is started by hand, or by a publish in Sanity once the steps in [docs/sanity.md](sanity.md) are done. Run it by hand with the input `source` set to `hand`, the default.
+1. In GitHub, open the Actions tab, choose the workflow named Deploy, and press Run workflow. It is started by hand, or by the Studio's "Opublikuj zmiany na stronie" button once the steps in [docs/sanity.md](sanity.md) are done. Run it by hand with the input `source` set to `hand`, the default.
 2. The workflow runs the same checks as on every push (the workflow named Checks), builds the normal version, looks for the test marker, deploys, and then runs the live check. The address of the site is written to the run's summary.
 3. Open the address in a browser. Check that the home page and the other pages load.
 4. In the Cloudflare dashboard, find the Worker for this site and look up its processor time per request. Write the figure down. This is the first time it can be measured.
