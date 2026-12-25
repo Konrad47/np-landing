@@ -204,3 +204,18 @@ test('no label of the seven-link menu wraps, just above each width where the hea
     expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth), `${width} px`).toBeLessThanOrEqual(0);
   }
 });
+
+test('on a phone the list title stays one word, while a separate accent word still gets its own line', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  const lines = () =>
+    page.locator('h1').evaluate((heading) => {
+      const range = document.createRange();
+      range.selectNodeContents(heading);
+      return new Set([...range.getClientRects()].map((rect) => Math.round(rect.top))).size;
+    });
+  await page.goto('/artykuly');
+  await expect(page.locator('h1')).toHaveText('Artykuły');
+  expect(await lines()).toBe(1);
+  await page.goto('/dla-pacjenta');
+  expect(await page.locator('h1 em').evaluate((em) => getComputedStyle(em).display)).toBe('block');
+});

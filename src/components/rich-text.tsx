@@ -88,7 +88,31 @@ export function RichText({ blocks, className, classNames }: RichTextProps) {
   );
 }
 
+const joinedAccent = 'em-joined';
+
+/**
+ * An accent that starts or ends inside a word, as in "Arty*kuły*", gets its own mark. On phones a
+ * page title puts its accent on a line of its own (globals.css); this accent stays in its word.
+ */
+function markJoinedAccents(block: Block): Block {
+  const inWord = (left: Span | undefined, right: Span | undefined) =>
+    left !== undefined && right !== undefined && /[\p{L}\p{N}]$/u.test(left.text) && /^[\p{L}\p{N}]/u.test(right.text);
+  const children = block.children.map((span, index, all) => {
+    if (!span.marks.includes('em')) return span;
+    const before = all[index - 1];
+    const after = all[index + 1];
+    const joined = (!before?.marks.includes('em') && inWord(before, span)) || (!after?.marks.includes('em') && inWord(span, after));
+    return joined ? { ...span, marks: span.marks.map((mark) => (mark === 'em' ? joinedAccent : mark)) } : span;
+  });
+  return { ...block, children };
+}
+
+const inlineMarks: PortableTextComponents['marks'] = {
+  ...marks,
+  [joinedAccent]: ({ children }) => <em data-joined="">{children}</em>,
+};
+
 /** One block's words without a `<p>`, for a heading or a `<small>`. */
 export function InlineRichText({ block }: { readonly block: Block }) {
-  return <PortableText value={block} components={{ marks, block: { normal: Plain } }} />;
+  return <PortableText value={markJoinedAccents(block)} components={{ marks: inlineMarks, block: { normal: Plain } }} />;
 }

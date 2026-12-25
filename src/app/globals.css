@@ -44,7 +44,8 @@
   summary::-webkit-details-marker { display: none }
   summary::after { content: ''; width: 18px; height: 18px; flex: none; background: linear-gradient(currentColor, currentColor) center / 100% 1.5px no-repeat, linear-gradient(currentColor, currentColor) center / 1.5px 100% no-repeat; transition: transform .25s }
   summary:hover { color: var(--rose) }
-  details[open] summary::after { transform: rotate(45deg) }
+  /* The cross turns back as soon as a list starts to close (disclosures.tsx). */
+  details[open]:not([data-closing]) summary::after { transform: rotate(45deg) }
   details[open] { padding-bottom: 22px }
   details[open] > :not(summary) { animation: appear .35s ease-out }
   details ul { margin: 0; padding-left: 1.1em }
@@ -85,7 +86,8 @@
     html { scroll-padding-top: 74px }
     body { font-size: 16px; line-height: 1.65 }
     h1 { font-size: clamp(60px, 17.2vw, 88px); line-height: .96; margin: 26px 0 16px }
-    h1 em { display: block }
+    /* The accent on a line of its own, unless it starts or ends inside a word (rich-text.tsx). */
+    h1 em:not([data-joined]) { display: block }
     h2 { font-size: clamp(40px, 11vw, 54px); margin-block: 18px }
     summary { font-size: 17px; padding-block: 18px }
     .section { padding-block: 64px }
