@@ -14,6 +14,9 @@ The site is built and tested on this computer, but some things can only be prove
 - That a real message from the contact form arrives in the practice's mailbox. Until an email service is chosen (step 6), the form stays off. When it is switched on, a real test message proves delivery.
 - The form on Cloudflare itself, with real Turnstile keys and a real email service. On this computer the form's browser tests passed in Chromium and WebKit with JavaScript on, against the local Cloudflare runtime, Turnstile's test keys and a stand-in sender. They cover a sent message, wrong fields, a failed sending, a lost connection, a page older than the published version and a blocked Turnstile script.
 - That Natalia approves the texts ("Wording") and the right to quote the 15 reviews. The site must not go live with the texts unapproved.
+- A1, for the booking calendar (step 7): that Cal.com's `/v2/slots` answers the visitor's browser without an API key. No test here calls the real Cal.com; the browser tests answer in its place.
+- A2: that a link to a chosen hour opens the Cal.com booking page on that hour, in Polish time. Cal.com does not document the link's parameters.
+- A3: that the booking form of Cal.com's free plan can hold the two required consent checkboxes.
 
 ## 1. Create a private GitHub repository and push to it
 
@@ -97,18 +100,100 @@ The form is off in the first version. Switch it on only after the steps below ar
 
 To switch the form off again, set `CONTACT_FORM` to empty or to `off`, and run the Deploy workflow.
 
-## 7. Open questions for the calendar
+## 7. To switch the booking calendar on
 
-No booking calendar is built, and the site shows and promises no hours or availability. The "Terminy" section is a contact card that points to the contact section. The questions below must be answered before a booking calendar is planned:
+The calendar is built and switched off. While it is off, the "Terminy" section is the contact card, and the site calls nothing at Cal.com. When it is on, the section shows the free hours of the online consultation from Cal.com, and the visitor books and pays on Cal.com. Do the steps below in this order.
 
-- Who manages the hours?
-- Who confirms a visit?
-- How is a visit cancelled?
-- How long is one session?
-- Are visits online or in person?
-- How long is the data about bookings kept?
+### 1. Set up Cal.com (the Free plan)
 
-Until these are answered, the privacy policy says only what it says now: correspondence is kept for as long as needed to handle the enquiry and arrange a visit, and, where needed to pursue or defend claims, until the limitation period ends. The policy does not yet give a period for booking data, because no booking exists.
+1. Create the account and connect Google Calendar to it, so that busy hours are not offered.
+2. Create one event type for the online consultation: its length (the same as "Długość sesji" in Dane kontaktowe), breaks, minimum notice, booking window, Google Meet as the place, and Polish as the language.
+3. Limit the booking form to name and e-mail.
+4. Add two required checkboxes to the form:
+   - acceptance of the terms, with the address of the `/regulamin` page;
+   - the consent, under art. 38 of the consumer rights act, to start the service before the withdrawal period ends, and the acknowledgement that the right to withdraw is then lost.
+5. Set reminders 24 hours and 1 hour before the meeting.
+6. Leave the confirmation page as Cal.com's own. Do not set a redirect to the site.
+
+### 2. Set up Stripe
+
+1. Open a Stripe account for the sole proprietorship.
+2. Enable BLIK and P24 (Przelewy24).
+3. Connect the account in Cal.com's Stripe app. On the event type, set the price in PLN and the refund rules written in the terms.
+
+### 3. The four checks before launch
+
+Do not switch the calendar on until all four pass.
+
+| Check | It passes when |
+|---|---|
+| Stripe accepts a psychologist | The account is accepted, and BLIK and P24 are shown as active |
+| Payment methods in the checkout | A test booking, with Stripe in test mode, offers BLIK and P24 in Cal.com's checkout |
+| The lawyer's review | The lawyer accepts that the data is hosted in the USA, and approves the drafts of the terms (Regulamin) and of the privacy addition (Kalendarz rezerwacji). Ask for two points of the addition by name: while the calendar is on, every view of the home page connects the visitor's browser to Cal.com (IP address and browser data, USA, art. 6(1)(f) RODO); and how long booking and payment data are kept |
+| Consents in the booking form | The Cal.com form does not let a booking through without both checkboxes, and saves the answers with the booking |
+
+If BLIK or P24 are not offered, the terms and the privacy addition, which name the payment methods, must not be published as drafted. If the form cannot hold the checkboxes, the calendar stays off.
+
+### 4. The two technical checks
+
+**A1: the browser may read the free hours.** Run both commands in Git Bash, on the real event type. In them, `<user>` and `<event>` are the two parts of the booking link `https://cal.com/<user>/<event>`, and `<site>` is the address of the site, for example `https://example.com`, with nothing after it. Change the two dates to a month that has free hours.
+
+The request the calendar makes, without any API key:
+
+```sh
+curl -i "https://api.cal.com/v2/slots?username=<user>&eventTypeSlug=<event>&start=2027-01-01&end=2027-01-31&timeZone=Europe/Warsaw" \
+  -H "cal-api-version: 2024-09-04" \
+  -H "Origin: <site>"
+```
+
+It passes when the status is 200, the headers include `Access-Control-Allow-Origin` with `*` or the site's address, and the body has `"status":"success"` with free hours under `data`.
+
+The question a browser asks first (the preflight):
+
+```sh
+curl -i -X OPTIONS "https://api.cal.com/v2/slots?username=<user>&eventTypeSlug=<event>&start=2027-01-01&end=2027-01-31&timeZone=Europe/Warsaw" \
+  -H "Origin: <site>" \
+  -H "Access-Control-Request-Method: GET" \
+  -H "Access-Control-Request-Headers: cal-api-version"
+```
+
+It passes when the status is 200 or 204, `Access-Control-Allow-Origin` is there, and `Access-Control-Allow-Headers` allows `cal-api-version`.
+
+**If either fails, stop and order the Worker endpoint.** It is a small address on the site itself that asks Cal.com in the browser's place. It is not built. It is a separate change, and without it visitors would see only the contact card instead of the calendar.
+
+**A2: a chosen hour opens on Cal.com.** The calendar's "Zarezerwuj" link has this form:
+
+```text
+https://cal.com/<user>/<event>?month=2027-01&date=2027-01-07&slot=2027-01-07T09%3A00%3A00.000Z&cal.tz=Europe%2FWarsaw
+```
+
+Put in your user and event, and one free hour from the answer above, in all three places. `slot` is in UTC: one hour earlier than Polish time in winter, two in summer (the example is 10:00 in Poland). Open the link. It passes when Cal.com opens on that hour and shows it in Polish time. The booking-on test build (`npm run test:e2e:booking`) makes links of this form, but for an invented event, so it cannot prove this check. If only this check fails, the parameters are changed in one file, `src/booking/booking-link.ts`.
+
+### 5. Import the new documents, before the change is merged
+
+The change adds the documents Kalendarz rezerwacji and Regulamin. Until they are in the dataset, Deploy from `main` fails once the change is merged. From the branch with the change, run `npm run import-seed` ([docs/sanity.md](sanity.md), step 2). Then, after the merge, deploy the Studio again ([docs/sanity.md](sanity.md), step 3).
+
+### 6. For Natalia: switch on in the Studio
+
+In this order. Publish each document before going on to the next, because the Studio checks a switch against what is already published.
+
+1. Dane kontaktowe › Dane firmy: Nazwa firmy, Adres, NIP, and REGON if there is one.
+2. Regulamin: the approved text, then switch on "Regulamin na stronie".
+3. Kalendarz rezerwacji: the approved privacy addition, then paste "Link do rezerwacji".
+4. Kalendarz rezerwacji: switch on "Kalendarz na stronie".
+5. Rewrite the texts below, then press **Opublikuj zmiany na stronie** once.
+
+Checklist of texts to rewrite in the same publish, because today they tell the visitor to ask for a term by phone or e-mail:
+
+- [ ] Terminy › Opis
+- [ ] Terminy › Wskazówka
+- [ ] Pytania FAQ: the answer to "Jak umówić wizytę?"
+
+To switch off, go in the reverse order: "Kalendarz na stronie" off, then "Regulamin na stronie" off if the terms should go too, and rewrite the same three texts back before pressing **Opublikuj zmiany na stronie**. The Studio does not let the terms be switched off while the calendar is on.
+
+### 7. Cancellation and refund rules live in three places
+
+The terms (Regulamin › Treść), the settings in Cal.com and the settings in Stripe each hold them. Change all three together. Nothing in the project compares them.
 
 ## Build and check commands
 
@@ -119,6 +204,7 @@ Until these are answered, the privacy policy says only what it says now: corresp
 | `npm run build:worker`, `npm run preview` | Cloudflare build, and that build served locally |
 | `npm run test:e2e` | Browser tests against the preview |
 | `npm run test:e2e:form` | Test build with the form on, a check that the marker is in it, then its browser tests |
+| `npm run test:e2e:booking` | Test build with the booking calendar on, then its browser tests |
 | `npm run verify -- <address>` | Check of a live address |
 
 The workflow named Checks runs on every push and pull request. It runs everything in the table except `dev` and `verify`.

@@ -1,5 +1,6 @@
+import { regulamin } from '@/content/content';
 import { contact } from '@/content/contact';
-import { articlesLink, contactLink, patientLink, privacyLink } from '@/content/navigation';
+import { articlesLink, contactLink, patientLink, privacyLink, termsLink } from '@/content/navigation';
 import { Icon } from './icon';
 import styles from './site-footer.module.css';
 
@@ -7,6 +8,7 @@ import styles from './site-footer.module.css';
 export function SiteFooter({ variant = 'full', hasArticles }: { variant?: 'full' | 'short'; hasArticles: boolean }) {
   const full = variant === 'full';
   const articles = hasArticles && <a href={articlesLink.href}>{articlesLink.text}</a>;
+  const { firm } = contact;
   return (
     <footer className={styles.footer}>
       <div className={`wrap ${styles.wrap}`}>
@@ -24,12 +26,18 @@ export function SiteFooter({ variant = 'full', hasArticles }: { variant?: 'full'
         </a>
         {!full && articles}
         <a href={privacyLink.href}>{privacyLink.text}</a>
+        {regulamin.wlaczony && <a href={termsLink.href}>{termsLink.text}</a>}
         {full ? (
           <a className={styles.back} href="#start">
             Wróć na górę <Icon name="down" />
           </a>
         ) : (
           <a href={contactLink.href}>{contactLink.text}</a>
+        )}
+        {firm && (
+          <p className={styles.legal}>
+            {`${firm.name} · ${firm.address} · NIP ${firm.nip}${firm.regon ? ` · REGON ${firm.regon}` : ''}`}
+          </p>
         )}
       </div>
     </footer>

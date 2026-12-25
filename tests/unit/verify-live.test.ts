@@ -8,7 +8,18 @@ const domain = 'https://example.pl';
 // A fixed list: the check must not depend on which questionnaires the content holds today.
 const pdfs = ['gad-7.pdf', 'punktacja.pdf'];
 
-type Fault = 'none' | 'no-hsts' | 'wrong-status' | 'foreign-script' | 'indexed-without-domain' | 'lost-article' | 'foreign-cover';
+type Fault =
+  | 'none'
+  | 'no-hsts'
+  | 'wrong-status'
+  | 'foreign-script'
+  | 'indexed-without-domain'
+  | 'lost-article'
+  | 'foreign-cover'
+  | 'terms-indexed'
+  | 'terms-in-sitemap'
+  | 'terms-linked-while-off'
+  | 'terms-wrong-status';
 // The article the fake list links first.
 const article = '/artykuly/pierwszy-tekst';
 const cover = '/img/artykuly/pierwszy-tekst-0a1b2c3d-1600.webp';
@@ -22,8 +33,8 @@ const pageHeaders: Record<string, string> = {
   'content-security-policy': "default-src 'self'; frame-ancestors 'none'",
 };
 
-/** A small server that answers like the finished site, with or without a domain and articles, and one fault on demand. */
-function fakeSite(withDomain: boolean, fault: Fault, files: string[], articles: boolean): Promise<Server> {
+/** A small server that answers like the finished site, with or without a domain, articles and the terms page, and one fault on demand. */
+function fakeSite(withDomain: boolean, fault: Fault, files: string[], articles: boolean, terms: boolean): Promise<Server> {
   const noindex = !withDomain;
   function page(res: ServerResponse, path: string, status: number, body: string) {
     const headers = { ...pageHeaders, 'content-type': 'text/html' };
@@ -37,7 +48,8 @@ function fakeSite(withDomain: boolean, fault: Fault, files: string[], articles: 
     const extra = fault === 'foreign-script' ? '<script src="https://static.cloudflareinsights.com/beacon.min.js"></script>' : '';
     const pdfLinks = files.map((f) => `<a href="/materialy/${f}">${f}</a>`).join('');
     const articleLinks = articles ? '<a href="/artykuly">Artykuły</a>' : '';
-    return `<html><head>${robots}${canonical}<script src="/_next/static/chunks/app-abc123.js"></script>${extra}</head><body><a href="${contact.email.href}">mail</a>${articleLinks}${pdfLinks}</body></html>`;
+    const termsLink = terms || fault === 'terms-linked-while-off' ? '<footer><a href="/regulamin">Regulamin</a></footer>' : '';
+    return `<html><head>${robots}${canonical}<script src="/_next/static/chunks/app-abc123.js"></script>${extra}</head><body><a href="${contact.email.href}">mail</a>${articleLinks}${pdfLinks}${termsLink}</body></html>`;
   }
   const articlePaths = articles ? ['/artykuly', article] : [];
   const server = createServer((req, res) => {
@@ -45,6 +57,9 @@ function fakeSite(withDomain: boolean, fault: Fault, files: string[], articles: 
     if (path === '/') return page(res, path, fault === 'wrong-status' ? 500 : 200, html(path, true));
     if (path === '/dla-pacjenta') return page(res, path, 200, html(path, true));
     if (path === '/prywatnosc') return page(res, path, 200, html(path, false));
+    if (path === '/regulamin' && (terms || fault === 'terms-wrong-status')) {
+      return page(res, path, fault === 'terms-wrong-status' ? 500 : 200, html(path, fault === 'terms-indexed'));
+    }
     if (articles && path === '/artykuly') {
       const first = fault === 'lost-article' ? '/artykuly/zgubiony' : article;
       return page(res, path, 200, html(path, true).replace('</body>', `<a href="${first}">Czytaj</a><a href="/artykuly/drugi">Czytaj</a></body>`));
@@ -67,7 +82,7 @@ function fakeSite(withDomain: boolean, fault: Fault, files: string[], articles: 
       return void res.writeHead(200, { 'content-type': 'text/plain' }).end(`User-Agent: *\nAllow: /\n${withDomain ? `\nSitemap: ${domain}/sitemap.xml\n` : ''}`);
     }
     if (path === '/sitemap.xml' && withDomain) {
-      const urls = ['/', '/dla-pacjenta', ...articlePaths].map((p) => `<url><loc>${domain}${p}</loc></url>`).join('');
+      const urls = ['/', '/dla-pacjenta', ...articlePaths, ...(fault === 'terms-in-sitemap' ? ['/regulamin'] : [])].map((p) => `<url><loc>${domain}${p}</loc></url>`).join('');
       return void res.writeHead(200, { 'content-type': 'application/xml' }).end(`<urlset>${urls}</urlset>`);
     }
     page(res, path, 404, '<html><head><meta name="robots" content="noindex"/></head></html>');
@@ -88,8 +103,8 @@ function verify(server: Server, siteUrl: string): Promise<{ code: number; out: s
 }
 
 const servers: Server[] = [];
-async function start(withDomain: boolean, fault: Fault = 'none', files = pdfs, articles = false) {
-  const server = await fakeSite(withDomain, fault, files, articles);
+async function start(withDomain: boolean, fault: Fault = 'none', files = pdfs, articles = false, terms = false) {
+  const server = await fakeSite(withDomain, fault, files, articles, terms);
   servers.push(server);
   return server;
 }
@@ -161,5 +176,31 @@ describe('scripts/verify-live.mjs', () => {
     const foreign = await verify(await start(false, 'foreign-cover', pdfs, true), '');
     expect(foreign.code).toBe(1);
     expect(foreign.err).toMatch(/no cover under \/img\/artykuly\//);
+  });
+
+  it('checks /regulamin as a noindex page outside the sitemap while it answers 200, and as unlinked while it answers 404', async () => {
+    for (const withDomain of [false, true]) {
+      const result = await verify(await start(withDomain, 'none', pdfs, false, true), withDomain ? domain : '');
+      expect(result.err).toBe('');
+      expect(result.code).toBe(0);
+      expect(result.out).toContain('200 /regulamin\n');
+    }
+    const off = await verify(await start(false), '');
+    expect(off.code).toBe(0);
+    expect(off.out).toContain('404 /regulamin: the terms page is switched off');
+  });
+
+  it('fails when /regulamin is indexed, listed in the sitemap, linked while it is missing, or answers neither 200 nor 404', async () => {
+    const cases: [Fault, boolean, boolean, RegExp][] = [
+      ['terms-indexed', true, true, /\/regulamin: the page has no noindex meta tag/],
+      ['terms-in-sitemap', true, true, /\/sitemap\.xml: lists \/regulamin/],
+      ['terms-linked-while-off', false, false, /\/: links to \/regulamin, which answers 404/],
+      ['terms-wrong-status', false, false, /\/regulamin: expected status 200 or 404, got 500/],
+    ];
+    for (const [fault, withDomain, terms, message] of cases) {
+      const result = await verify(await start(withDomain, fault, pdfs, false, terms), withDomain ? domain : '');
+      expect(result.code, fault).toBe(1);
+      expect(result.err, fault).toMatch(message);
+    }
   });
 });

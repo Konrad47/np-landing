@@ -1,5 +1,7 @@
 import { readFileSync } from 'node:fs';
 import type { NextConfig } from 'next';
+import type { BookingSettings } from './src/booking/switch.ts';
+import { bookingConnectSources, bookingSwitch } from './src/booking/switch.ts';
 import { isFormOn } from './src/contact-form/switch.ts';
 import { siteOrigin } from './src/lib/origin.ts';
 
@@ -27,15 +29,31 @@ function deviceSizes(): number[] {
   return [...widths].sort((a, b) => a - b);
 }
 
+/** The booking calendar's settings, from the content the content step wrote before the build. */
+function bookingSettings(): BookingSettings {
+  let content: { kalendarzRezerwacji: BookingSettings };
+  try {
+    content = JSON.parse(readFileSync(new URL('./src/content/content.generated.json', import.meta.url), 'utf8'));
+  } catch {
+    throw new Error('src/content/content.generated.json is missing. Run "npm run content" first.');
+  }
+  return content.kalendarzRezerwacji;
+}
+
+// A calendar that is on without a Cal.com link stops the build here, with a message.
+const booking = bookingSettings();
+const calendarOn = bookingSwitch(booking).on;
+
 /**
  * Content-Security-Policy. To allow one more source (for example Turnstile, whose
  * script and frame come from challenges.cloudflare.com), add it to `extra`:
- * `extra.script` goes to `script-src`, `extra.frame` to `frame-src`.
+ * `extra.script` goes to `script-src`, `extra.frame` to `frame-src` and
+ * `extra.connect` to `connect-src` (Cal.com's API, while the booking calendar is on).
  * `frame-src` is written only when a frame source is added; otherwise `default-src` applies.
  */
-export function contentSecurityPolicy(extra: { script?: string[]; frame?: string[] } = {}): string {
+export function contentSecurityPolicy(extra: { script?: string[]; frame?: string[]; connect?: string[] } = {}): string {
   const script = ["'self'", "'unsafe-inline'", ...(isDev ? ["'unsafe-eval'"] : []), ...(extra.script ?? [])];
-  const connect = ["'self'", ...(isDev ? ['ws:', 'wss:'] : [])];
+  const connect = ["'self'", ...(isDev ? ['ws:', 'wss:'] : []), ...(extra.connect ?? [])];
   const directives: [string, string[]][] = [
     ['default-src', ["'self'"]],
     ['script-src', script],
@@ -64,6 +82,8 @@ const config: NextConfig = {
     CONTACT_FORM: process.env.CONTACT_FORM ?? '',
     FORM_TEST_BUILD: process.env.FORM_TEST_BUILD ?? '',
     TURNSTILE_SITE_KEY: process.env.TURNSTILE_SITE_KEY ?? '',
+    // From the content, not the environment: the booking section loads the calendar only when "on".
+    BOOKING_CALENDAR: calendarOn ? 'on' : '',
   },
   images: {
     loader: 'custom',
@@ -81,7 +101,7 @@ const config: NextConfig = {
           { key: 'Referrer-Policy', value: 'same-origin' },
           { key: 'Permissions-Policy', value: 'camera=(), microphone=(), geolocation=()' },
           { key: 'Strict-Transport-Security', value: 'max-age=31536000' },
-          { key: 'Content-Security-Policy', value: contentSecurityPolicy({ script: turnstile, frame: turnstile }) },
+          { key: 'Content-Security-Policy', value: contentSecurityPolicy({ script: turnstile, frame: turnstile, connect: bookingConnectSources(booking) }) },
           // Without a domain search engines stay out; with one, the header is dropped.
           ...(origin ? [] : [{ key: 'X-Robots-Tag', value: 'noindex, nofollow' }]),
         ],

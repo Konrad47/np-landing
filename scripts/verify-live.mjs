@@ -140,6 +140,19 @@ async function run(address, siteUrl) {
     await picture.body?.cancel();
   }
 
+  // The terms page exists only while it is switched on: then it is a noindex page, never in the sitemap.
+  // Switched off, /regulamin answers 404 and no page links to it.
+  const terms = await request('/regulamin');
+  if (terms.status === 404) {
+    await terms.body?.cancel();
+    console.log('404 /regulamin: the terms page is switched off');
+    for (const [path, html] of Object.entries(htmlOf)) check(!html.includes('href="/regulamin"'), `${path}: links to /regulamin, which answers 404`);
+  } else {
+    check(terms.status === 200, `/regulamin: expected status 200 or 404, got ${terms.status}`);
+    console.log(200, '/regulamin');
+    checkPage({ path: '/regulamin', indexed: false }, terms, await terms.text());
+  }
+
   const missing = await get('/takiej-strony-nie-ma', 404);
   securityHeaders(missing, '/takiej-strony-nie-ma');
   await missing.body?.cancel();
@@ -177,6 +190,7 @@ async function run(address, siteUrl) {
     const sitemap = await (await get('/sitemap.xml')).text();
     check(sitemap.includes(`<loc>${site}/</loc>`) && sitemap.includes(`<loc>${site}/dla-pacjenta</loc>`), '/sitemap.xml: lacks the home page or /dla-pacjenta');
     check(!sitemap.includes('/prywatnosc'), '/sitemap.xml: lists /prywatnosc');
+    check(!sitemap.includes('/regulamin'), '/sitemap.xml: lists /regulamin');
     for (const path of articlePaths) check(sitemap.includes(`<loc>${site}${path}</loc>`), `/sitemap.xml: lacks ${path}`);
   } else {
     check(!/sitemap:/i.test(robots), '/robots.txt: names a sitemap although SITE_URL is not set');

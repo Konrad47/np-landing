@@ -17,13 +17,14 @@ const jobs = Object.fromEntries(
 
 describe('workflows', () => {
   it('give the settings only to the last job of the deployment', () => {
-    const settings = /SITE_URL|CONTACT_FORM|TURNSTILE_|FORM_TEST_BUILD|SANITY_/;
+    const settings = /SITE_URL|CONTACT_FORM|TURNSTILE_|FORM_TEST_BUILD|BOOKING_TEST_BUILD|SANITY_/;
     expect(ci).not.toMatch(settings);
     expect(Object.keys(jobs)).toEqual(['guard', 'checks', 'deploy']);
     expect(deploy.split(/^ {2}deploy:/m)[0]).not.toMatch(settings);
     for (const name of ['SITE_URL', 'CONTACT_FORM', 'TURNSTILE_SITE_KEY']) expect(jobs.deploy).toContain(`vars.${name}`);
     expect(jobs.deploy).toContain('secrets.TURNSTILE_SECRET_KEY');
     expect(deploy).not.toContain('FORM_TEST_BUILD');
+    expect(deploy).not.toContain('BOOKING_TEST_BUILD');
     for (const name of ['SANITY_PROJECT_ID', 'SANITY_DATASET']) expect(jobs.deploy).toContain(`vars.${name}`);
     expect(deploy).not.toContain('secrets.SANITY');
   });
@@ -53,7 +54,8 @@ describe('workflows', () => {
     const lock = JSON.parse(readFileSync(new URL('../../package-lock.json', import.meta.url), 'utf8'));
     const version: string = lock.packages['node_modules/@playwright/test'].version;
     const images = [...ci.matchAll(/image: mcr\.microsoft\.com\/playwright:v([\d.]+)-/g)].map((match) => match[1]);
-    expect(images).toEqual([version, version]);
+    // The site, the form test build and the booking test build.
+    expect(images).toEqual([version, version, version]);
     expect(ci).not.toContain('playwright install');
   });
 

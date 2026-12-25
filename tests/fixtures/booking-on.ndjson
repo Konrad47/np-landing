@@ -1,0 +1,3 @@
+{"_id":"kalendarzRezerwacji","_type":"kalendarzRezerwacji","wlaczony":true,"linkDoRezerwacji":"https://cal.com/test-gabinet/konsultacja-online"}
+{"_id":"regulamin","_type":"regulamin","wlaczony":true}
+{"_id":"daneKontaktowe","_type":"daneKontaktowe","daneFirmy":{"nazwa":"Gabinet Testowy","adres":"ul. Przykładowa 1/2, 00-001 Testowo","nip":"000-000-00-00","regon":"000000000"}}

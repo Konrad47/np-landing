@@ -1,7 +1,8 @@
-// The phone number, email and addresses from Dane kontaktowe, with the links made from them. The
-// pages, the privacy policy and the structured data read them here; the contact form gets them as props.
+// The phone number, email, addresses and business details from Dane kontaktowe, with the links made
+// from them. The pages, the privacy policy and the structured data read them here; the contact form gets them as props.
 
 import { daneKontaktowe } from './content';
+import { hasFirmDetails } from './model';
 
 export type Address = {
   /** The practice's own name, when the place has one. */
@@ -20,9 +21,11 @@ type Contact = {
   znanyLekarz: { profileHref: string; reviewsHref: string };
   /** The first is the practice's main address. */
   addresses: readonly [Address, Address];
+  /** The business details, once the name, address and NIP are filled in. */
+  firm?: { name: string; address: string; nip: string; regon?: string };
 };
 
-const { telefon, email, instagram, znanyLekarz, gabinet1, gabinet2 } = daneKontaktowe;
+const { telefon, email, instagram, znanyLekarz, gabinet1, gabinet2, daneFirmy } = daneKontaktowe;
 
 function address(place: { nazwa?: string; ulica: string; ulicaPoPrzy: string; miasto: string; linkDoMapy: string }): Address {
   return {
@@ -43,4 +46,7 @@ export const contact: Contact = {
   instagram: { text: instagram.nazwa, label: `Instagram ${instagram.nazwa}`, href: instagram.adres },
   znanyLekarz: { profileHref: znanyLekarz.profil, reviewsHref: znanyLekarz.opinie },
   addresses: [address(gabinet1), address(gabinet2)],
+  ...(daneFirmy && hasFirmDetails(daneFirmy)
+    ? { firm: { name: daneFirmy.nazwa, address: daneFirmy.adres, nip: daneFirmy.nip, ...(daneFirmy.regon ? { regon: daneFirmy.regon } : {}) } }
+    : {}),
 };

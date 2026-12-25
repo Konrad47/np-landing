@@ -1,0 +1,15 @@
+{
+  "id": "2026-12-25-faked-cross-origin-routes-answer-cors-decf78",
+  "label": "Faked cross-origin routes answer CORS",
+  "line": "- A Playwright route that fakes a cross-origin API the page calls with fetch answers the preflight and adds `Access-Control-Allow-Origin` to every fulfilled response — why: otherwise the browser drops the fake as a network error, and the test passes on the fallback path while the feature never runs; where: any browser test that fakes a third-party origin; shown by: the Cal.com route helper in the booking spec",
+  "action": "new",
+  "extends": null,
+  "destination": ".maister/docs/standards/testing/test-writing.md",
+  "guards": null,
+  "caught_by": null,
+  "state": "open",
+  "closed": null,
+  "seen_in": [
+    {"run":"development/2026-12-25-booking-calendar-calcom","date":"2026-12-25","evidence":"group 8"}
+  ]
+}

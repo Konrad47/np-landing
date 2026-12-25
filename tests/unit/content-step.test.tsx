@@ -21,17 +21,24 @@ afterEach(() => {
   for (const dir of temporary.splice(0)) rmSync(dir, { recursive: true, force: true });
 });
 
+/** What a run of the step is given besides the seed: its arguments, its settings and a booking overlay. */
+type StepOptions = { argv?: string[]; env?: Record<string, string>; overlay?: string };
+
 /**
- * Runs `scripts/content.ts` on a copy of the seed changed by `edit`, writing into a temporary folder.
- * The copy's PDFs and covers point at the committed ones, so nothing is copied but the seed itself.
+ * Runs `scripts/content.ts` on a copy of the seed changed by `edit` (unchanged when `edit` is null),
+ * writing into a temporary folder. The copy's PDFs and covers point at the committed ones, so nothing
+ * is copied but the seed itself. `overlay`, when given, is written there as the booking overlay file.
  */
-function runContentStep(edit: (seed: string) => string): { status: number; stderr: string; jsonFile: string; pdfDir: string } {
+function runContentStep(
+  edit: ((seed: string) => string) | null,
+  { argv = ['--snapshot'], env = {}, overlay }: StepOptions = {},
+): { status: number; stderr: string; jsonFile: string; pdfDir: string } {
   const dir = mkdtempSync(path.join(tmpdir(), 'content-step-'));
   temporary.push(dir);
   const pdfs = path.join(root, 'assets', 'content', 'materialy').replaceAll('\\', '/');
   const original = readFileSync(path.join(root, 'assets', 'content', 'seed.ndjson'), 'utf8');
-  const changed = edit(original);
-  expect(changed, 'the edit changes the copy of the seed').not.toBe(original);
+  const changed = edit ? edit(original) : original;
+  if (edit) expect(changed, 'the edit changes the copy of the seed').not.toBe(original);
   const covers = path.join(root, 'assets', 'content', 'okladki').replaceAll('\\', '/');
   const seedFile = path.join(dir, 'seed.ndjson');
   writeFileSync(seedFile, changed.replaceAll('file@file://./materialy/', `file@file://${pdfs}/`).replaceAll('image@file://./okladki/', `image@file://${covers}/`));
@@ -44,7 +51,9 @@ function runContentStep(edit: (seed: string) => string): { status: number; stder
   // (about a second, more under load). Writing covers is tested in articles-build and content-source.
   const coverDir = path.join(dir, 'okladki');
   if (existsSync(generatedCovers)) cpSync(generatedCovers, coverDir, { recursive: true });
-  const options = JSON.stringify({ argv: ['--snapshot'], env: {}, seedFile, jsonFile, pdfDir, coverDir });
+  const bookingOverlayFile = path.join(dir, 'booking-on.ndjson');
+  if (overlay !== undefined) writeFileSync(bookingOverlayFile, overlay);
+  const options = JSON.stringify({ argv, env, seedFile, jsonFile, pdfDir, coverDir, bookingOverlayFile });
   const code = `const m = await import(${JSON.stringify(script)}); await m.run(${options});`;
   try {
     execFileSync(process.execPath, ['--input-type=module', '-e', code], { cwd: root, stdio: 'pipe' });
@@ -85,6 +94,54 @@ describe('the content step on an edited copy of the seed', { timeout: stepTimeou
     expect(step.stderr).toContain('document "diagnozaAdhd", field "cena" (Cena pakietu (zł)): must be a number');
     expect(existsSync(step.jsonFile)).toBe(false);
     expect(existsSync(step.pdfDir)).toBe(false);
+  });
+});
+
+const bookingOverlay = readFileSync(path.join(root, 'tests', 'fixtures', 'booking-on.ndjson'), 'utf8');
+
+type BookingContent = {
+  kalendarzRezerwacji: { wlaczony: boolean; linkDoRezerwacji?: string; prywatnosc: unknown[] };
+  regulamin: { wlaczony: boolean; tytul: string; tresc: unknown[] };
+  daneKontaktowe: { telefon: string; daneFirmy?: { nazwa: string; adres: string; nip: string; regon?: string } };
+};
+
+describe('the booking test build', { timeout: stepTimeout }, () => {
+  it('merges the overlay into the seed documents by _id, top-level fields only, only with BOOKING_TEST_BUILD=1', () => {
+    const on = runContentStep(null, { env: { BOOKING_TEST_BUILD: '1' }, overlay: bookingOverlay });
+    expect(on.status, on.stderr).toBe(0);
+    const generated = JSON.parse(readFileSync(on.jsonFile, 'utf8')) as BookingContent;
+    expect(generated.kalendarzRezerwacji.wlaczony).toBe(true);
+    expect(generated.kalendarzRezerwacji.linkDoRezerwacji).toBe('https://cal.com/test-gabinet/konsultacja-online');
+    expect(generated.regulamin.wlaczony).toBe(true);
+    expect(generated.daneKontaktowe.daneFirmy).toMatchObject({ nip: '000-000-00-00', regon: '000000000' });
+    // The fields the overlay does not name come from the seed.
+    expect(generated.kalendarzRezerwacji.prywatnosc.length).toBeGreaterThan(0);
+    expect(generated.regulamin.tytul).toBe('Regulamin');
+    expect(generated.regulamin.tresc.length).toBeGreaterThan(0);
+    expect(generated.daneKontaktowe.telefon).toBe('+48 731 003 886');
+
+    // Without the setting, the overlay is not read: the seed keeps everything off.
+    const off = runContentStep(null, { env: { BOOKING_TEST_BUILD: '' }, overlay: bookingOverlay });
+    expect(off.status, off.stderr).toBe(0);
+    const seedOnly = JSON.parse(readFileSync(off.jsonFile, 'utf8')) as BookingContent;
+    expect(seedOnly.kalendarzRezerwacji.wlaczony).toBe(false);
+    expect(seedOnly.regulamin.wlaczony).toBe(false);
+    expect(seedOnly.daneKontaktowe).not.toHaveProperty('daneFirmy');
+  });
+
+  it('stops on an overlay document the seed does not have, and writes nothing', () => {
+    const step = runContentStep(null, { env: { BOOKING_TEST_BUILD: '1' }, overlay: `${bookingOverlay}{"_id":"kalendarz","_type":"kalendarz","wlaczony":true}\n` });
+    expect(step.status).not.toBe(0);
+    expect(step.stderr).toContain('booking-on.ndjson: the seed has no document with _id "kalendarz"');
+    expect(existsSync(step.jsonFile)).toBe(false);
+  });
+
+  it('cannot be used with Sanity', () => {
+    const env = { BOOKING_TEST_BUILD: '1', SANITY_PROJECT_ID: 'abc123', SANITY_DATASET: 'production' };
+    const step = runContentStep(null, { argv: [], env, overlay: bookingOverlay });
+    expect(step.status).not.toBe(0);
+    expect(step.stderr).toContain('BOOKING_TEST_BUILD=1 cannot be used with Sanity. Leave SANITY_PROJECT_ID and SANITY_DATASET empty.');
+    expect(existsSync(step.jsonFile)).toBe(false);
   });
 });
 

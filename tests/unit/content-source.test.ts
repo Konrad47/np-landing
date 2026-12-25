@@ -46,14 +46,14 @@ describe('content source', () => {
     expect(content.kwestionariusze.kartyPunktacji.url).toMatch(/^file:.*\/assets\/content\/materialy\/punktacja\.pdf$/);
   });
 
-  it('reads 4 articles, 5 topics and the 19 fixed documents from the seed, with every cover file present', () => {
+  it('reads 4 articles, 5 topics and the 21 fixed documents from the seed, with every cover file present', () => {
     const documents = readSeed();
     const content = parseContent(toContentInput(documents));
 
     expect(content.articles).toHaveLength(4);
     expect(content.articleTopics.map((t) => t.nazwa)).toEqual(['Lęk i stres', 'ADHD', 'Diagnoza', 'Sen', 'Pierwsza wizyta']);
-    expect(documentTypes).toHaveLength(19);
-    expect(documents.filter((d) => d._id === d._type)).toHaveLength(19);
+    expect(documentTypes).toHaveLength(21);
+    expect(documents.filter((d) => d._id === d._type)).toHaveLength(21);
     for (const { adres, okladka } of content.articles) expect(existsSync(new URL(okladka.url)), adres).toBe(true);
   });
 

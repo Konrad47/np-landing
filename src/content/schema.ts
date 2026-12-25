@@ -13,6 +13,7 @@ import {
   collections,
   documents,
   findDuplicateIds,
+  hasFirmDetails,
   httpsPattern,
   idPattern,
   isBlankBlocks,
@@ -20,6 +21,7 @@ import {
   isReservedId,
   reservedIds,
   richRules,
+  switchProblems,
   textKinds,
   topics,
 } from './model.ts';
@@ -43,6 +45,7 @@ type KindValue = {
   obraz: ImageFile;
   /** Topic names, in the order the article lists them. */
   tematy: string[];
+  przelacznik: boolean;
 };
 
 type FieldValue<F> = F extends { kind: 'obiekt'; fields: infer Fs extends readonly Field[] }
@@ -180,6 +183,8 @@ function valueRule(field: ValueField): z.ZodType {
           const repeated = findDuplicateIds(names);
           if (repeated.length > 0) ctx.addIssue({ code: 'custom', message: `topic repeated: ${repeated.join(', ')}` });
         });
+    case 'przelacznik':
+      return z.boolean({ error: expected('on or off (true or false)') });
   }
 }
 
@@ -324,10 +329,26 @@ export function collectionProblems(content: Pick<Content, 'articles' | 'articleT
   return problems;
 }
 
+/**
+ * The booking chain's problems (Regulamin, Kalendarz and its link), each named by its document and
+ * field, with the Polish message the Studio shows on that field.
+ */
+function bookingChainProblems(content: Pick<Content, 'kalendarzRezerwacji' | 'regulamin' | 'daneKontaktowe'>): string[] {
+  const state = {
+    kalendarzOn: content.kalendarzRezerwacji.wlaczony,
+    regulaminOn: content.regulamin.wlaczony,
+    firmDetails: hasFirmDetails(content.daneKontaktowe.daneFirmy),
+    ...(content.kalendarzRezerwacji.linkDoRezerwacji === undefined ? {} : { link: content.kalendarzRezerwacji.linkDoRezerwacji }),
+  };
+  return switchProblems(state).map(({ document, field, message }) => describeIssue({ path: [document, field], message }));
+}
+
 /** The content, checked; otherwise throws an error that names the first problem. */
 export function parseContent(data: unknown): Content {
   const result = contentSchema.safeParse(data);
-  const problems = result.success ? collectionProblems(result.data) : result.error.issues.map((issue) => describeIssue(issue, data));
+  const problems = result.success
+    ? [...collectionProblems(result.data), ...bookingChainProblems(result.data)]
+    : result.error.issues.map((issue) => describeIssue(issue, data));
   if (result.success && problems.length === 0) return result.data;
   const more = problems.length - 1;
   throw new Error(`Content check failed: ${problems[0] ?? 'unknown problem'}${more > 0 ? ` (and ${more} more)` : ''}`);
