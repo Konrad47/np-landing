@@ -662,5 +662,15 @@ export type CollectionType = (typeof collections)[number]['type'];
 /** The collection types in Studio order. */
 export const collectionTypes: readonly CollectionType[] = collections.map((c) => c.type);
 
-/** Every type the webhook's `_type` filter lists: the fixed documents, then the collections. */
-export const webhookTypes: readonly (DocumentType | CollectionType)[] = [...documentTypes, ...collectionTypes];
+/** Every type Natalia edits: the fixed documents, then the collections. */
+export const contentTypes: readonly (DocumentType | CollectionType)[] = [...documentTypes, ...collectionTypes];
+
+/**
+ * The Studio's own document behind the "Opublikuj zmiany na stronie" button. A press writes it, and
+ * its publish is the only one the webhook passes on, so one press starts one Deploy with every
+ * change published before it. The build never reads it.
+ */
+export const publishType = 'publikacjaStrony';
+
+/** Every type the webhook's `_type` filter lists: only the publish button's document. */
+export const webhookTypes: readonly string[] = [publishType];

@@ -1,4 +1,5 @@
-// The Studio's list, "Treści": the home page sections in page order, the other pages, a divider,
+// The Studio's list, "Treści": the "Opublikuj zmiany na stronie" pane and a divider, then the home
+// page sections in page order, the other pages, a divider,
 // the articles and their topics, a divider, then the shared data. The pages and the data are fixed
 // documents whose id equals their type, so an item opens that one document; Natalia can edit and
 // publish it, never delete, duplicate or unpublish it. Articles and topics keep Sanity's actions.
@@ -7,10 +8,16 @@ import { OrderableDocumentList, orderableDocumentListDeskItem } from '@sanity/or
 import { createElement, type ComponentProps } from 'react';
 import type { ConfigContext, DocumentActionsResolver } from 'sanity';
 import type { Component, ListItem, StructureBuilder, StructureResolver } from 'sanity/structure';
-import { documents, documentTypes, groupTitles, type DocumentDef } from '../src/content/model.ts';
+import { documents, documentTypes, groupTitles, publishType, type DocumentDef } from '../src/content/model.ts';
+import { PublishPane } from './publish-pane.tsx';
 
-/** The fixed documents: each type has exactly one document, with the type as its id. */
-export const singletons = documentTypes.map((type) => ({ documentId: type, schemaType: type }));
+/** The fixed documents and the publish document: each type has exactly one document, with the type as its id. */
+export const singletons = [...documentTypes, publishType].map((type) => ({ documentId: type, schemaType: type }));
+
+const publishTitle = 'Opublikuj zmiany na stronie';
+
+const publishItem = (S: StructureBuilder) =>
+  S.listItem().id(publishType).title(publishTitle).child(S.component(PublishPane).id(publishType).title(publishTitle));
 
 const item = (S: StructureBuilder, document: DocumentDef) =>
   S.listItem()
@@ -61,6 +68,8 @@ export const structure: StructureResolver = (S, context) => {
     .id('tresci')
     .title('Treści')
     .items([
+      publishItem(S),
+      S.divider(),
       S.listItem()
         .id('sekcje')
         .title(groupTitles.sekcje)
@@ -78,5 +87,8 @@ export const structure: StructureResolver = (S, context) => {
 const keptActions = new Set(['publish', 'discardChanges', 'restore']);
 const fixedTypes = new Set<string>(documentTypes);
 
-export const fixedDocumentActions: DocumentActionsResolver = (actions, { schemaType }) =>
-  fixedTypes.has(schemaType) ? actions.filter(({ action }) => action !== undefined && action !== null && keptActions.has(action)) : actions;
+/** Fixed documents keep the actions above; the publish document has none, since only its pane writes it. */
+export const fixedDocumentActions: DocumentActionsResolver = (actions, { schemaType }) => {
+  if (schemaType === publishType) return [];
+  return fixedTypes.has(schemaType) ? actions.filter(({ action }) => action !== undefined && action !== null && keptActions.has(action)) : actions;
+};

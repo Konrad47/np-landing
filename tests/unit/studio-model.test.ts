@@ -1,7 +1,7 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { collections, documents, documentTypes, groupTitles, imageMimeTypes, webhookTypes } from '@/content/model';
+import { collections, contentTypes, documents, documentTypes, groupTitles, imageMimeTypes, publishType, webhookTypes } from '@/content/model';
 
 // The Studio (studio/) builds its schema and its list from src/content/model.ts. Root tests cannot
 // load the Studio itself (its packages live in studio/node_modules, which CI does not install), so
@@ -33,8 +33,8 @@ const studioOrder = [
   ['ustawieniaSeo', 'dane'],
 ] as const;
 
-/** The `_type` list that docs/sanity.md copies into the webhook filter. */
-const webhookFilterTypes =
+/** Every type Natalia edits, in Studio order: what the publish pane lists as changed. */
+const editedTypes =
   '"powitanie", "cytat", "oMnie", "liczby", "jakPomagam", "diagnozaAdhd", "opinieNaglowek", "faqNaglowek", "terminy", "kontakt", ' +
   '"dlaPacjenta", "artykulyStrona", "prywatnosc", "strona404", "daneKontaktowe", "opinie", "kwestionariusze", "pytaniaFaq", "ustawieniaSeo", ' +
   '"artykul", "tematArtykulu"';
@@ -68,8 +68,10 @@ describe('the model the Studio reads', () => {
     expect(schema).toMatch(/rule\.custom\(idRule\)/);
   });
 
-  it('gives the webhook filter the fixed documents, then the collections', () => {
-    expect(webhookTypes.map((t) => `"${t}"`).join(', ')).toBe(webhookFilterTypes);
+  it('lists every edited type for the publish pane, and only the publish document for the webhook', () => {
+    expect(contentTypes.map((t) => `"${t}"`).join(', ')).toBe(editedTypes);
+    expect(webhookTypes).toEqual(['publikacjaStrony']);
+    expect(contentTypes).not.toContain(publishType);
   });
 
   it('keeps the project id and every token out of the Studio’s files', () => {
@@ -143,5 +145,35 @@ describe('the articles in the Studio', () => {
     expect(schema).toMatch(/accept: imageMimeTypes\.join\(','\)/);
     expect(schema).toMatch(/\{mimeType\}[\s\S]*?checkImageAsset\(asset\)/);
     expect(schema).toMatch(/rule\.custom\(imageRule\)/);
+  });
+});
+
+describe('the publish button in the Studio', () => {
+  const structure = read('structure.ts');
+  const pane = read('publish-pane.tsx');
+  const schema = read('schemas/index.ts');
+
+  it('puts the pane first in the list, before a divider and the home page sections', () => {
+    const items = structure.slice(structure.indexOf('.items([', structure.indexOf("id('tresci')")));
+    expect(items).toMatch(/^\.items\(\[\s*publishItem\(S\),\s*S\.divider\(\),\s*S\.listItem\(\)\s*\.id\('sekcje'\)/);
+    expect(structure).toContain("const publishTitle = 'Opublikuj zmiany na stronie';");
+    expect(structure).toMatch(/S\.component\(PublishPane\)/);
+  });
+
+  it('makes the publish document a singleton with no actions, written only by the pane', () => {
+    expect(structure).toMatch(/\[\.\.\.documentTypes, publishType\]\.map/);
+    expect(structure).toMatch(/if \(schemaType === publishType\) return \[\];/);
+    expect(schema).toMatch(/name: publishType,[\s\S]*?name: 'ostatniaPublikacja'[\s\S]*?readOnly: true/);
+    expect(schema).toMatch(/schemaTypes = \[\.\.\.fixedTypes, \.\.\.collectionSchemas, publishSchema\]/);
+  });
+
+  it('publishes the publish document by its published id, and lists changes and drafts of the edited types', () => {
+    expect(pane).toMatch(/createOrReplace\(\{ _id: publishType, _type: publishType, ostatniaPublikacja: new Date\(\)\.toISOString\(\) \}\)/);
+    // Drafts are seen only in the raw perspective.
+    expect(pane).toMatch(/withConfig\(\{ perspective: 'raw' \}\)/);
+    expect(pane).toMatch(/types: contentTypes/);
+    expect(pane).toContain('!(_id in path("drafts.**")) && _updatedAt > $since');
+    expect(pane).toContain('_id in path("drafts.**")');
+    expect(pane).toContain('text="Opublikuj zmiany na stronie"');
   });
 });

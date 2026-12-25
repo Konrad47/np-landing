@@ -6,7 +6,7 @@ The website of a psychologist's practice (Natalia Pisarek, Lublin): Next.js 16.5
 
 - `main` is protected by a ruleset. Work on a branch (`feature/…`, `fix/…`, `chore/…`), push it and open a pull request with `gh pr create`. Never push to `main` and never merge: the owner reviews and merges.
 - The **Checks** workflow (`.github/workflows/ci.yml`) runs on every pull request. Read its result with `gh pr checks` and fix failures before handing over.
-- The **Deploy** workflow runs from `main` only: by hand, or by itself when Natalia publishes in Sanity (the webhook calls `workflow_dispatch` with `source: sanity`). Do not start it unless asked.
+- The **Deploy** workflow runs from `main` only: by hand, or by itself when Natalia presses "Opublikuj zmiany na stronie" in the Studio (the webhook calls `workflow_dispatch` with `source: sanity`). Do not start it unless asked.
 - The repository is `Konrad47/np-landing`. `gh` is installed at `C:\Program Files\GitHub CLI\gh.exe`. A shell started before it was installed may not find it on `PATH`, so call it by that path.
 
 ## Rules of the project
