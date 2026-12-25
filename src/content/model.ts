@@ -5,9 +5,9 @@
 // This module has no imports, so that the Studio, the build script (run by Node's type stripping)
 // and client components can all load it. Keep it that way: erasable syntax only.
 //
-// Every document is a fixed one (a singleton) whose id equals its type. Every field is required
-// unless it says `optional: true`. Field names are what Sanity stores; titles and hints are what
-// Natalia sees.
+// Most documents are fixed ones (singletons) whose id equals their type. The collections (articles
+// and their topics) hold many documents each. Every field is required unless it says
+// `optional: true`. Field names are what Sanity stores; titles and hints are what Natalia sees.
 
 // ---- Field kinds -------------------------------------------------------------------------
 
@@ -15,19 +15,36 @@
  * - `tekst`: one line of plain text. `akapit`: plain text over several lines.
  * - `akcent`: one block whose words may carry the accent (`em`). `wiersz`: one block with bold and
  *   links, rendered without `<p>`. `opis`: blocks with bold and links. `dokument`: as `opis`, plus
- *   `h2` headings.
+ *   `h2` headings. `tresc`: as `dokument`, plus bullet and numbered lists of one level.
  * - `liczba`: a whole number within `min`–`max`. `adres`: a link address (`https: true` allows
  *   https only). `pdf`: an uploaded PDF. `id`: a slug made from the field named in `from`,
  *   unique in its list. `data`: a date. `temat`: one of `topics`.
+ * - `obraz`: an uploaded JPEG, PNG or WebP image. `tematy`: one or more article topics, each once;
+ *   the Studio stores references, the build reads them as topic names.
  */
-export type ValueKind = 'tekst' | 'akapit' | 'akcent' | 'opis' | 'wiersz' | 'dokument' | 'liczba' | 'adres' | 'pdf' | 'id' | 'data' | 'temat';
+export type ValueKind =
+  | 'tekst'
+  | 'akapit'
+  | 'akcent'
+  | 'opis'
+  | 'wiersz'
+  | 'dokument'
+  | 'tresc'
+  | 'liczba'
+  | 'adres'
+  | 'pdf'
+  | 'id'
+  | 'data'
+  | 'temat'
+  | 'obraz'
+  | 'tematy';
 
 /** The kinds that hold text, and so may hold tokens. */
-export type TextKind = 'tekst' | 'akapit' | 'akcent' | 'opis' | 'wiersz' | 'dokument';
-export const textKinds: readonly TextKind[] = ['tekst', 'akapit', 'akcent', 'opis', 'wiersz', 'dokument'];
+export type TextKind = 'tekst' | 'akapit' | 'akcent' | 'opis' | 'wiersz' | 'dokument' | 'tresc';
+export const textKinds: readonly TextKind[] = ['tekst', 'akapit', 'akcent', 'opis', 'wiersz', 'dokument', 'tresc'];
 
 /** The kinds stored as Portable Text. */
-export type RichKind = 'akcent' | 'opis' | 'wiersz' | 'dokument';
+export type RichKind = 'akcent' | 'opis' | 'wiersz' | 'dokument' | 'tresc';
 
 type FieldBase = {
   readonly name: string;
@@ -70,6 +87,9 @@ export type Group = 'sekcje' | 'strony' | 'dane';
 
 export type DocumentDef = { readonly type: string; readonly title: string; readonly group: Group; readonly fields: readonly Field[] };
 
+/** A type with many documents, each with its own id; listed in the Studio after the pages. */
+export type CollectionDef = { readonly type: string; readonly title: string; readonly fields: readonly Field[] };
+
 export const groupTitles: Readonly<Record<Group, string>> = {
   sekcje: 'Strona główna – sekcje',
   strony: 'Strony',
@@ -78,16 +98,22 @@ export const groupTitles: Readonly<Record<Group, string>> = {
 
 // ---- Rules shared by the build and the Studio --------------------------------------------
 
-/** What each formatted kind allows. Nothing else (no lists, no other styles or marks) is allowed. */
+/** What each formatted kind allows. Nothing else (no other styles, marks or lists) is allowed. Lists have one level. */
 export const richRules = {
-  akcent: { single: true, styles: ['normal'], decorators: ['em'], link: false },
-  wiersz: { single: true, styles: ['normal'], decorators: ['strong'], link: true },
-  opis: { single: false, styles: ['normal'], decorators: ['strong'], link: true },
-  dokument: { single: false, styles: ['normal', 'h2'], decorators: ['strong'], link: true },
-} as const satisfies Record<RichKind, { single: boolean; styles: readonly string[]; decorators: readonly string[]; link: boolean }>;
+  akcent: { single: true, styles: ['normal'], decorators: ['em'], link: false, lists: [] },
+  wiersz: { single: true, styles: ['normal'], decorators: ['strong'], link: true, lists: [] },
+  opis: { single: false, styles: ['normal'], decorators: ['strong'], link: true, lists: [] },
+  dokument: { single: false, styles: ['normal', 'h2'], decorators: ['strong'], link: true, lists: [] },
+  tresc: { single: false, styles: ['normal', 'h2'], decorators: ['strong'], link: true, lists: ['bullet', 'number'] },
+} as const satisfies Record<
+  RichKind,
+  { single: boolean; styles: readonly string[]; decorators: readonly string[]; link: boolean; lists: readonly ('bullet' | 'number')[] }
+>;
 
 /** The Studio's names for the marks. */
 export const markTitles = { em: 'Akcent', strong: 'Pogrubienie', link: 'Link' } as const;
+/** The Studio's names for the lists. */
+export const listTitles = { bullet: 'Lista', number: 'Lista numerowana' } as const;
 
 /** A link address, in text and in `adres` fields. */
 export const addressPattern = /^(https:\/\/|mailto:|tel:|#|\/)/;
@@ -110,6 +136,15 @@ export const pdfMaxBytes = 25 * 1024 * 1024;
 /** How every PDF file starts. */
 export const pdfMagic = '%PDF-';
 
+/** The cover formats the build can resize; anything else is refused. */
+export const imageMimeTypes = ['image/jpeg', 'image/png', 'image/webp'] as const;
+
+/** The problem with an uploaded image's type, or null. An unknown type is not judged. */
+export function checkImageAsset(asset: { mimeType?: unknown }): string | null {
+  if (asset.mimeType !== undefined && !(imageMimeTypes as readonly unknown[]).includes(asset.mimeType)) return 'Okładka musi być plikiem JPG, PNG lub WebP.';
+  return null;
+}
+
 /** The questionnaire topics, in the order of the filters on /dla-pacjenta. */
 export const topics = ['ADHD i autyzm', 'Nastrój i emocje', 'Lęk i stres', 'Substancje i hazard'] as const;
 export type Topic = (typeof topics)[number];
@@ -118,14 +153,20 @@ export type Topic = (typeof topics)[number];
 
 export type Span = { _type: 'span'; text: string; marks: string[] };
 export type LinkDef = { _type: 'link'; _key: string; href: string };
-/** One Portable Text block. A span's mark is a decorator (`em`, `strong`) or the `_key` of a link. */
-export type Block = { _type: 'block'; style: 'normal' | 'h2'; children: Span[]; markDefs: LinkDef[] };
+/**
+ * One Portable Text block. A span's mark is a decorator (`em`, `strong`) or the `_key` of a link.
+ * A list item (`tresc` only) has `listItem` and `level`, which is always 1.
+ */
+export type Block = { _type: 'block'; style: 'normal' | 'h2'; children: Span[]; markDefs: LinkDef[]; listItem?: 'bullet' | 'number'; level?: number };
 
 /**
  * An uploaded PDF once the build has resolved it: `url` is the Sanity asset's address, or the
  * seed file's `file:` address. The build checks that its bytes start with `pdfMagic`.
  */
 export type PdfFile = { url: string; mimeType?: string; size?: number };
+
+/** An uploaded image once the build has resolved it: the Sanity asset's address, or the seed file's `file:` address. */
+export type ImageFile = { url: string; mimeType?: string };
 
 // ---- Tokens ------------------------------------------------------------------------------
 
@@ -371,6 +412,24 @@ export const documents = [
     ],
   },
   {
+    type: 'artykulyStrona',
+    title: 'Artykuły – strona',
+    group: 'strony',
+    fields: [
+      naglowek,
+      { name: 'wstep', title: 'Wstęp', kind: 'akapit' },
+      {
+        name: 'naglowekZajawki',
+        title: 'Nagłówek na stronie głównej',
+        kind: 'akcent',
+        hint: 'Nad trzema najnowszymi artykułami na stronie głównej. Zaznacz słowa i wybierz „Akcent”, aby je wyróżnić.',
+      },
+      { name: 'zakonczenie', title: 'Zakończenie', kind: 'akapit' },
+      { name: 'seoTytul', title: 'Tytuł dla wyszukiwarek', kind: 'tekst' },
+      { name: 'seoOpis', title: 'Opis dla wyszukiwarek', kind: 'akapit' },
+    ],
+  },
+  {
     type: 'prywatnosc',
     title: 'Polityka prywatności',
     group: 'strony',
@@ -565,5 +624,43 @@ export const documents = [
 
 export type DocumentType = (typeof documents)[number]['type'];
 
-/** The document types in Studio order; also the webhook's `_type` filter. */
+/** The fixed document types in Studio order. */
 export const documentTypes: readonly DocumentType[] = documents.map((d) => d.type);
+
+// ---- Collections, in Studio order --------------------------------------------------------
+
+export const collections = [
+  {
+    type: 'artykul',
+    title: 'Artykuły',
+    fields: [
+      { name: 'tytul', title: 'Tytuł', kind: 'tekst' },
+      {
+        name: 'adres',
+        title: 'Adres strony',
+        kind: 'id',
+        from: 'tytul',
+        hint: 'Część adresu po /artykuly/. Po publikacji lepiej go nie zmieniać – stare linki przestaną działać.',
+      },
+      { name: 'data', title: 'Data', kind: 'data', hint: 'Pokazuje się przy artykule i ustala kolejność na liście.' },
+      { name: 'tematy', title: 'Tematy', kind: 'tematy', hint: 'Wybierz z listy „Tematy artykułów”. Artykuł może mieć kilka tematów.' },
+      { name: 'okladka', title: 'Okładka', kind: 'obraz', hint: 'Zdjęcie JPG lub PNG, najlepiej poziome. Strona sama je przytnie i zmniejszy.' },
+      { name: 'opisOkladki', title: 'Opis okładki', kind: 'tekst', hint: 'Jedno zdanie o tym, co widać na zdjęciu – dla osób korzystających z czytników ekranu.' },
+      { name: 'wstep', title: 'Wstęp', kind: 'akapit', hint: '2–3 zdania. Pokazują się na liście artykułów i w wynikach wyszukiwania.' },
+      { name: 'tresc', title: 'Treść', kind: 'tresc' },
+    ],
+  },
+  {
+    type: 'tematArtykulu',
+    title: 'Tematy artykułów',
+    fields: [{ name: 'nazwa', title: 'Nazwa', kind: 'tekst' }],
+  },
+] as const satisfies readonly CollectionDef[];
+
+export type CollectionType = (typeof collections)[number]['type'];
+
+/** The collection types in Studio order. */
+export const collectionTypes: readonly CollectionType[] = collections.map((c) => c.type);
+
+/** Every type the webhook's `_type` filter lists: the fixed documents, then the collections. */
+export const webhookTypes: readonly (DocumentType | CollectionType)[] = [...documentTypes, ...collectionTypes];

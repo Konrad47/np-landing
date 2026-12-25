@@ -1,11 +1,11 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { documentTypes } from '@/content/model';
+import { webhookTypes } from '@/content/model';
 
 // The guides under docs/ and the Studio's files must match the code: the webhook filter names the
-// model's document types, .env.example never sets a SANITY_* value, and no token is written into
-// the repository.
+// model's webhook types, the editing guide has its Artykuły section, .env.example never sets a
+// SANITY_* value, and no token is written into the repository.
 
 const root = process.cwd();
 const read = (path: string) => readFileSync(join(root, path), 'utf8');
@@ -19,10 +19,14 @@ const filesUnder = (folder: string): string[] =>
   });
 
 describe('the guides', () => {
-  it('gives the webhook filter exactly the model’s document types', () => {
+  it('gives the webhook filter exactly the model’s webhook types', () => {
     const filter = read('docs/sanity.md').match(/_type in \[([^\]]*)\]/);
     expect(filter, 'docs/sanity.md holds a `_type in [...]` filter').not.toBeNull();
-    expect(filter?.[1]).toBe(documentTypes.map((type) => `"${type}"`).join(', '));
+    expect(filter?.[1]).toBe(webhookTypes.map((type) => `"${type}"`).join(', '));
+  });
+
+  it('has an Artykuły section in the editing guide', () => {
+    expect(read('docs/edycja-tresci.md')).toMatch(/^## Artykuły$/m);
   });
 
   it('sets no value for SANITY_* in .env.example, and says what they are for', () => {

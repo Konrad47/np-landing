@@ -5,7 +5,7 @@ import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { afterEach, describe, expect, it } from 'vitest';
 import { chooseSource, checkPdf, readSeed, toContentInput, type SanityDocument } from '../../scripts/content.ts';
-import { pdfMaxBytes } from '@/content/model';
+import { documentTypes, pdfMaxBytes } from '@/content/model';
 import { parseContent } from '@/content/schema';
 
 const root = fileURLToPath(new URL('../../', import.meta.url));
@@ -25,7 +25,7 @@ afterEach(() => {
 function asLive(documents: SanityDocument[]): { documents: SanityDocument[]; files: { _id: string; url: string; mimeType: string; size: number }[] } {
   const files: { _id: string; url: string; mimeType: string; size: number }[] = [];
   const documentsLive = JSON.parse(JSON.stringify(documents), (_key, value: unknown) => {
-    if (value && typeof value === 'object' && '_sanityAsset' in value) {
+    if (value && typeof value === 'object' && '_sanityAsset' in value && (value as { _type?: unknown })._type === 'file') {
       const id = `file-${files.length}-pdf`;
       files.push({ _id: id, url: `https://cdn.sanity.io/files/p/production/${id}.pdf`, mimeType: 'application/pdf', size: 1234 });
       return { _type: 'file', asset: { _type: 'reference', _ref: id } };
@@ -44,6 +44,17 @@ describe('content source', () => {
     expect(content.pytaniaFaq.pytania).toHaveLength(5);
     expect(content.diagnozaAdhd.cena).toBe(1000);
     expect(content.kwestionariusze.kartyPunktacji.url).toMatch(/^file:.*\/assets\/content\/materialy\/punktacja\.pdf$/);
+  });
+
+  it('reads 4 articles, 5 topics and the 19 fixed documents from the seed, with every cover file present', () => {
+    const documents = readSeed();
+    const content = parseContent(toContentInput(documents));
+
+    expect(content.articles).toHaveLength(4);
+    expect(content.articleTopics.map((t) => t.nazwa)).toEqual(['Lęk i stres', 'ADHD', 'Diagnoza', 'Sen', 'Pierwsza wizyta']);
+    expect(documentTypes).toHaveLength(19);
+    expect(documents.filter((d) => d._id === d._type)).toHaveLength(19);
+    for (const { adres, okladka } of content.articles) expect(existsSync(new URL(okladka.url)), adres).toBe(true);
   });
 
   it('chooses the seed without settings, live with both, and names the one setting that is missing', () => {
@@ -92,11 +103,12 @@ describe('content source', () => {
     const out = tempDir();
     const jsonFile = path.join(out, 'content.generated.json');
     const pdfDir = path.join(out, 'materialy');
+    const coverDir = path.join(out, 'okladki');
     const stale = path.join(pdfDir, 'kwestionariusze.pdf');
     mkdirSync(pdfDir, { recursive: true });
     writeFileSync(stale, '%PDF-old');
     const script = pathToFileURL(path.join(root, 'scripts', 'content.ts')).href;
-    const code = `const m = await import(${JSON.stringify(script)}); await m.run({ argv: ['--snapshot'], env: { SANITY_PROJECT_ID: 'x' }, jsonFile: ${JSON.stringify(jsonFile)}, pdfDir: ${JSON.stringify(pdfDir)} });`;
+    const code = `const m = await import(${JSON.stringify(script)}); await m.run({ argv: ['--snapshot'], env: { SANITY_PROJECT_ID: 'x' }, jsonFile: ${JSON.stringify(jsonFile)}, pdfDir: ${JSON.stringify(pdfDir)}, coverDir: ${JSON.stringify(coverDir)} });`;
     execFileSync(process.execPath, ['--input-type=module', '-e', code], { cwd: root, stdio: 'pipe' });
 
     const written = JSON.parse(readFileSync(jsonFile, 'utf8')) as { source: string; kwestionariusze: { kartyPunktacji: { url: string } } };

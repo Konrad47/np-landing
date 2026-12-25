@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import robots from '@/app/robots';
 import sitemap from '@/app/sitemap';
 import { contact } from '@/content/contact';
-import { ustawieniaSeo } from '@/content/content';
+import { articles, ustawieniaSeo } from '@/content/content';
 import { pageMetadata, pages, sharingImage } from '@/lib/site';
 import { structuredData, structuredDataJson } from '@/lib/structured-data';
 
@@ -79,11 +79,30 @@ describe('robots.txt and sitemap', () => {
     expect(robots()).toMatchObject({ rules: { userAgent: '*', allow: '/' }, sitemap: `${domain}/sitemap.xml` });
   });
 
-  it('lists the two indexed pages with a domain and answers 404 without one', () => {
+  it('lists the indexed pages, the articles list and every article with a domain, and answers 404 without one', () => {
     withDomain();
-    expect(sitemap().map((entry) => entry.url)).toEqual([`${domain}/`, `${domain}/dla-pacjenta`]);
+    expect(sitemap().map((entry) => entry.url)).toEqual([
+      `${domain}/`,
+      `${domain}/dla-pacjenta`,
+      `${domain}/artykuly`,
+      ...articles.map((article) => `${domain}/artykuly/${article.adres}`),
+    ]);
+    expect(articles).toHaveLength(4);
     withoutDomain();
     expect(() => sitemap()).toThrow(/NEXT_HTTP_ERROR_FALLBACK;404/);
+  });
+
+  it('leaves the articles out of the sitemap when none is published', async () => {
+    withDomain();
+    vi.resetModules();
+    vi.doMock('@/content/content', async (importOriginal) => ({ ...(await importOriginal<typeof import('@/content/content')>()), articles: [] }));
+    try {
+      const fresh = (await import('@/app/sitemap')).default;
+      expect(fresh().map((entry) => entry.url)).toEqual([`${domain}/`, `${domain}/dla-pacjenta`]);
+    } finally {
+      vi.doUnmock('@/content/content');
+      vi.resetModules();
+    }
   });
 });
 

@@ -29,9 +29,11 @@ Run these from the `studio/` folder, in a terminal:
 3. Set `SANITY_STUDIO_PROJECT_ID` to the project ID from step 1. Either set it in the terminal, or put it in `studio/.env`. That file is git-ignored; never commit it.
 4. `npm run import-seed`
 
-The import copies today's texts and PDFs into the `production` dataset. It uses your `sanity login`, so no write token is needed.
+The import copies today's texts, PDFs and the example articles into the `production` dataset. It uses your `sanity login`, so no write token is needed.
 
-This step is for the first setup only. Running it again is safe but does nothing useful: the import skips every document that is already in the dataset, so it never overwrites what Natalia has published. It adds only documents that are missing, for example one she deleted.
+Run it at the first setup, and again before the articles change is merged. Set the new webhook filter in step 7 before the merge too. Until the dataset holds the new types, Deploy from `main` fails once the change is merged. Importing early is harmless, because the current `main` ignores the new types.
+
+The import skips every document that is already in the dataset, so it never overwrites what Natalia has published. It adds only documents that are missing. That has one consequence to check first: an example article that Natalia deleted comes back, already published, when you run the import again. If she has deleted one, delete it again in the Studio and publish, which starts a Deploy.
 
 ## 3. Deploy the Studio
 
@@ -79,10 +81,10 @@ In the Sanity project, open API, then Webhooks, and create a webhook with these 
 - **Filter**:
 
   ```
-  _type in ["powitanie", "cytat", "oMnie", "liczby", "jakPomagam", "diagnozaAdhd", "opinieNaglowek", "faqNaglowek", "terminy", "kontakt", "dlaPacjenta", "prywatnosc", "strona404", "daneKontaktowe", "opinie", "kwestionariusze", "pytaniaFaq", "ustawieniaSeo"]
+  _type in ["powitanie", "cytat", "oMnie", "liczby", "jakPomagam", "diagnozaAdhd", "opinieNaglowek", "faqNaglowek", "terminy", "kontakt", "dlaPacjenta", "artykulyStrona", "prywatnosc", "strona404", "daneKontaktowe", "opinie", "kwestionariusze", "pytaniaFaq", "ustawieniaSeo", "artykul", "tematArtykulu"]
   ```
 
-  The list is every document type in the model. An asset upload or a system document therefore does not start a deploy.
+  The list is every document type in the model: the fixed documents and the repeating ones, articles and topics. An asset upload or a system document therefore does not start a deploy.
 - **Projection**:
 
   ```
@@ -103,6 +105,7 @@ In the Sanity project, open API, then Webhooks, and create a webhook with these 
 2. In the Sanity webhook's attempts log, check the response. A `204` means GitHub accepted the call. A `403` means the User-Agent header is missing. A `401` or `404` means the token or the URL is wrong.
 3. In GitHub, open the Actions tab. A Deploy run must have started, with the input `source: sanity`. Its job summary says `Treści: live production`.
 4. When the run is green, open the site and check that the edit is there. Then undo the edit in the Studio and publish again.
+5. Test the articles too: publish a change to an article, for example a space added to its intro and then removed again. The same Deploy run must start, as in step 3. An article change that starts no Deploy means the new types are missing from the filter in step 7.
 
 The first live Deploy after the import must give the same text as the seed build. Check that on the site.
 

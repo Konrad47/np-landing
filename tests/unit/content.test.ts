@@ -5,7 +5,7 @@ import generated from '@/content/content.generated.json';
 import { documentTypes } from '@/content/model';
 import { reviews } from '@/content/reviews';
 import { scales, topics } from '@/content/scales';
-import { pdfHref, scoringCardsHref } from '@/content/shared';
+import { pdfHref, polishDate, scoringCardsHref } from '@/content/shared';
 import oldTexts from '../fixtures/old-texts.json';
 
 describe('content data', () => {
@@ -14,8 +14,8 @@ describe('content data', () => {
     expect(reviews).toHaveLength(15);
     expect(shown).toEqual(oldTexts.home.opinie.slice(1, -1));
 
-    const inWords = new Intl.DateTimeFormat('pl-PL', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
-    expect(reviews.map(({ date }) => inWords.format(new Date(date)))).toEqual(reviews.map(({ dateText }) => dateText));
+    expect(polishDate('2025-12-03')).toBe('3 grudnia 2025');
+    expect(reviews.map(({ date }) => polishDate(date))).toEqual(reviews.map(({ dateText }) => dateText));
   });
 
   it('holds the ten old scales, word for word, in the old order and with their old ids', () => {
@@ -48,7 +48,8 @@ describe('content data', () => {
           : value && typeof value === 'object'
             ? Object.entries(value).flatMap(([key, item]) => strings(item, `${path}.${key}`))
             : [];
-    const docs = Object.fromEntries(documentTypes.map((type) => [type, content[type]]));
+    const docs = Object.fromEntries(documentTypes.map((type) => [type, (content as Record<string, unknown>)[type === 'artykulyStrona' ? 'articlesPage' : type]]));
+    expect(Object.values(docs)).not.toContain(undefined);
     // Without an email service the policy with the form keeps `{usługa e-mail}`: the page never shows it then.
     const left = strings(docs, '').filter(([path, text]) => /[{}]/.test(text) && !path.startsWith('.prywatnosc.zFormularzem'));
     expect(left).toEqual([]);
@@ -69,5 +70,34 @@ describe('content data', () => {
     expect(content.daneKontaktowe.gabinet1.linkDoMapy).toBe(generated.daneKontaktowe.gabinet1.linkDoMapy);
     expect([content.diagnozaAdhd.cena, content.diagnozaAdhd.liczbaSpotkan]).toEqual([generated.diagnozaAdhd.cena, generated.diagnozaAdhd.liczbaSpotkan]);
     expect(content.opinie.opinie.map(({ data }) => data)).toEqual(generated.opinie.opinie.map(({ data }) => data));
+  });
+
+  it('leaves no token in any article', () => {
+    expect(content.articles).toHaveLength(4);
+    const texts: string[] = [];
+    JSON.stringify(content.articles, (_key, value: unknown) => {
+      if (typeof value === 'string') texts.push(value);
+      return value;
+    });
+    expect(texts.filter((text) => /[{}]/.test(text))).toEqual([]);
+  });
+
+  it('gives every article only topics from the topic list', () => {
+    expect(content.articles).toHaveLength(4);
+    const names = generated.articleTopics.map((t) => t.nazwa);
+    for (const { adres, tematy } of content.articles) {
+      expect(tematy.length, adres).toBeGreaterThan(0);
+      expect(names, adres).toEqual(expect.arrayContaining([...tematy]));
+    }
+  });
+
+  it('has the cover files of every article, as the snapshot step wrote them', () => {
+    expect(content.articles).toHaveLength(4);
+    for (const { adres, okladka } of content.articles) {
+      for (const href of [...okladka.files.map(({ file }) => file), okladka.sharing.file]) {
+        expect(href, adres).toMatch(/^\/img\/artykuly\/[a-z0-9-]+\.(webp|jpg)$/);
+        expect(existsSync(new URL(`../../public${href}`, import.meta.url)), href).toBe(true);
+      }
+    }
   });
 });

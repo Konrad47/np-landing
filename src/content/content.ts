@@ -10,10 +10,16 @@ import { emailSender } from '@/contact-form/email-sender';
 import { fillText, fillTokens, type TokenValues } from '@/components/rich-text';
 import type { StatItem } from '@/sections/stats';
 import generated from './content.generated.json';
-import { documents, textKinds, tokens, type Field, type ValueKind } from './model';
+import { collections, documents, textKinds, tokens, type Field, type ValueKind } from './model';
+import type { Cover } from './schema';
 import type { Block, Content } from './shared';
 
-const raw = generated as unknown as Content & { source: 'snapshot' | 'live' };
+export type { Cover } from './schema';
+
+/** One article as the pages show it: tokens filled, topic names in the order they were picked, the cover as the site's own files. */
+export type Article = Omit<Content['articles'][number], 'okladka'> & { okladka: Cover };
+
+const raw = generated as unknown as Omit<Content, 'articles'> & { articles: Article[]; source: 'snapshot' | 'live' };
 
 /** Where this build's content came from: the committed seed, or the published Sanity dataset. */
 export const source = raw.source;
@@ -21,7 +27,7 @@ export const source = raw.source;
 // ---- Tokens, filled once here --------------------------------------------------------------
 
 /** The values of the `{tokens}`, read from the unfilled Dane kontaktowe, and the form's email service. */
-function tokenValuesOf({ daneKontaktowe }: Content): TokenValues {
+function tokenValuesOf({ daneKontaktowe }: Pick<Content, 'daneKontaktowe'>): TokenValues {
   const { gabinet1, gabinet2 } = daneKontaktowe;
   return {
     'od roku': String(daneKontaktowe.odRoku),
@@ -72,6 +78,26 @@ const content = Object.fromEntries(
   documents.map((d) => [d.type, fillFields(d.fields, (raw as unknown as Record<string, Record<string, unknown>>)[d.type] ?? {}, d.type)]),
 ) as unknown as Content;
 
+// ---- Articles ------------------------------------------------------------------------------
+
+/** Newest first by date; articles of the same day by title. */
+export function sortArticles<A extends { data: string; tytul: string }>(list: readonly A[]): A[] {
+  return [...list].sort((a, b) => (a.data === b.data ? a.tytul.localeCompare(b.tytul, 'pl') : a.data < b.data ? 1 : -1));
+}
+
+/** The topic names that at least one article uses, in the order of the topic list. */
+export function usedTopicsOf(list: readonly { tematy: readonly string[] }[], topicList: readonly { nazwa: string }[]): string[] {
+  return topicList.map((t) => t.nazwa).filter((name) => list.some((article) => article.tematy.includes(name)));
+}
+
+const articleFields: readonly Field[] = collections.find((c) => c.type === 'artykul')?.fields ?? [];
+
+/** The published articles, newest first, with every `{token}` filled in. Empty when none is published. */
+export const articles: Article[] = sortArticles(raw.articles.map((article) => fillFields(articleFields, article, 'artykul') as unknown as Article));
+
+/** The topics the filter on /artykuly offers: those some article uses, in the order Natalia set. */
+export const usedTopics: string[] = usedTopicsOf(articles, raw.articleTopics);
+
 export const {
   powitanie,
   cytat,
@@ -92,6 +118,9 @@ export const {
   pytaniaFaq,
   ustawieniaSeo,
 } = content;
+
+/** The texts of the Artykuły section: heading, intro, teaser heading, closing line and the list page's SEO. */
+export const articlesPage = content.artykulyStrona;
 
 /** The three figures of the Liczby section, as the client component `Stats` takes them. */
 export function statItems(numbers: Content['liczby']): StatItem[] {

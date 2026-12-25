@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Reference — Artykuł</title>
+<!--
+  One article's page, "/artykuly/<adres>" (src/app/artykuly/[slug]/page.tsx), drawn with the newest
+  article, "lek-ktory-nie-mija": short header over the wine title band, which has room below for
+  the cover (padding-bottom 120px, no wave); in the band "Artykuły" back link, the title as h1
+  (clamp(44px, 5.4vw, 84px), max 18ch) and the meta row (date, topic tags in outline pills);
+  the cover (12:5, radius 18px) pulled 40px up over the band; the article column (760px): lead in
+  the display face, the body from RichText (paragraphs, h2, bullet or numbered lists, links, bold),
+  "Wszystkie artykuły" back link; the blush end block; the short footer.
+  An address that is no article's answers with the prerendered 404 page.
+-->
+<style>
+@font-face { font-family: 'Newsreader'; src: url('../../../../src/app/fonts/newsreader-latin-wght-normal.woff2') format('woff2'); font-weight: 200 800 }
+@font-face { font-family: 'Newsreader'; src: url('../../../../src/app/fonts/newsreader-latin-ext-wght-normal.woff2') format('woff2'); font-weight: 200 800; unicode-range: U+0100-02BA, U+1E00-1E9F }
+@font-face { font-family: 'DM Sans'; src: url('../../../../src/app/fonts/dm-sans-latin-wght-normal.woff2') format('woff2'); font-weight: 100 1000 }
+@font-face { font-family: 'DM Sans'; src: url('../../../../src/app/fonts/dm-sans-latin-ext-wght-normal.woff2') format('woff2'); font-weight: 100 1000; unicode-range: U+0100-02BA, U+1E00-1E9F }
+:root { --paper: #fffbf5; --blush: #f7eee8; --rose: #875b5c; --wine: #654145; --ink: #513c3b; --text: #614f4b; --line: #d9c7bf;
+  --display: 'Newsreader', Georgia, serif; --sans: 'DM Sans', Arial, sans-serif }
+* { box-sizing: border-box }
+body, h1, h2, p, figure { margin: 0 }
+body { color: var(--text); background: var(--paper); font: 400 17px/1.7 var(--sans) }
+a { color: inherit; text-underline-offset: .22em; text-decoration-thickness: 1px }
+h1, h2 { font-family: var(--display); font-weight: 400; color: var(--wine) }
+h1 { line-height: 1; letter-spacing: -.05em; font-weight: 350; color: inherit }
+h2 { letter-spacing: -.042em; line-height: 1.04; text-wrap: balance }
+p + p { margin-top: 1em }
+.wrap { width: min(1120px, 85%); margin: auto }
+.button { display: inline-flex; gap: 12px; align-items: center; justify-content: center; font-weight: 500; text-decoration: none; background: var(--wine); color: var(--paper); font-size: 16px; padding: 0 30px; min-height: 56px; border-radius: 40px }
+.icon { fill: none; stroke: currentColor; stroke-width: 1.55; stroke-linecap: round; stroke-linejoin: round; width: 1.25em; height: 1.25em; flex: none }
+@media (max-width: 1220px) { .wrap { width: 88% } }
+@media (max-width: 960px) { .wrap { max-width: 660px } }
+@media (max-width: 620px) { body { font-size: 16px; line-height: 1.65 } }
+
+/* header (short) */
+.header { position: absolute; inset: 0 0 auto; color: var(--paper); z-index: 10 }
+.topbar { display: flex; align-items: center; justify-content: space-between; gap: 24px; width: min(89%, 1530px); height: clamp(88px, 7.8vw, 120px); margin: auto }
+.brand { display: inline-flex; align-items: center; gap: 12px; font: 400 29px/1 var(--display); letter-spacing: -.035em; text-decoration: none; white-space: nowrap }
+.brand img { width: 44px; height: auto; margin-top: -6px }
+.brand span { padding-block: .12em; background-image: linear-gradient(135deg, #F6C8C5 0%, #FFEAE3 27%, #FFFBF5 42%, #FBDCD4 66%, #F5C3C2 100%); -webkit-background-clip: text; background-clip: text; color: transparent }
+.outline { background: transparent; border: 1px solid #fff9; min-height: 47px; font-size: 15px; padding-inline: 25px; gap: 16px }
+@media (max-width: 1220px) { .topbar { width: 92% } .brand { font-size: 25px; gap: 8px } .brand img { width: 38px } .outline { padding-inline: 20px; min-height: 44px } }
+@media (max-width: 960px) { .outline { margin-left: auto } }
+@media (max-width: 620px) { .topbar { width: 90%; height: 78px } .brand { font-size: 23px; gap: 7px } .brand img { width: 32px } .outline { font-size: 14px; padding-inline: 16px; min-height: 39px } .outline svg { display: none } }
+
+/* title band + article-page.module.css */
+.band { position: relative; background: var(--wine); text-align: center; padding: 119px 6% 120px; color: var(--paper) }
+.band .back { font-size: 15px; display: inline-flex; gap: 8px; align-items: center }
+.band h1 { font-size: clamp(44px, 5.4vw, 84px); max-width: 18ch; margin: 23px auto 14px; overflow-wrap: break-word }
+@media (max-width: 960px) { .band { padding-top: 100px } }
+.meta { display: flex; justify-content: center; align-items: center; flex-wrap: wrap; gap: 14px; margin-top: 6px }
+.meta time { font-size: 14px; color: #f0dfd6 }
+.meta ul { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; list-style: none; padding: 0; margin: 0 }
+.meta li { font-size: 12px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--paper); border: 1px solid #fff9; border-radius: 30px; padding: 3px 10px }
+.cover { position: relative; width: min(1120px, 85%); margin: -40px auto 0 }
+.cover img { display: block; width: 100%; height: auto; aspect-ratio: 12 / 5; object-fit: cover; border-radius: 18px }
+.article { width: min(760px, 85%); margin: 0 auto; padding-block: clamp(36px, 5vw, 70px) }
+.lead { font: 400 clamp(23px, 2vw, 28px) / 1.4 var(--display); color: var(--wine); letter-spacing: -.015em; margin: 0 0 28px; text-wrap: pretty }
+.body { overflow-wrap: break-word }
+.body h2 { font-size: clamp(32px, 3vw, 44px); margin: 40px 0 14px }
+.body a { color: var(--wine) }
+.body ul, .body ol { padding-left: 22px }
+.body li { margin-bottom: 8px }
+.body li::marker { color: var(--rose) }
+.article .back { display: inline-flex; gap: 10px; align-items: center; color: var(--wine); font-weight: 500; text-decoration: none; margin-top: 36px }
+.end { text-align: center; padding: 60px 6%; background: var(--blush) }
+.end p { max-width: 600px; margin-inline: auto; text-wrap: balance }
+.end .button { margin-top: 24px }
+@media (max-width: 620px) { .cover { width: 90%; margin-top: -24px } }
+
+/* footer (short) */
+.footer { background: var(--wine); color: var(--paper); padding-block: 44px; font-size: 15px }
+.footer a { text-decoration: none }
+.footer .row { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 24px }
+.footer .instagram { display: inline-flex; gap: 8px; align-items: center }
+@media (max-width: 620px) { .footer .row { font-size: 14px } .footer .brand { width: 100% } }
+</style>
+</head>
+<body id="start">
+<header class="header">
+  <div class="topbar">
+    <a class="brand" href="/"><img src="../../../../public/img/symbol.svg" alt="" width="44" height="44"><span>Natalia Pisarek</span></a>
+    <a class="button outline" href="/#kontakt">Kontakt <svg class="icon" viewBox="0 0 24 24"><path d="M5 19 19 5M5 5h14v14"/></svg></a>
+  </div>
+</header>
+
+<main>
+  <div class="band">
+    <a class="back" href="/artykuly"><svg class="icon" viewBox="0 0 24 24"><path d="M21 12H3M10 5l-7 7 7 7"/></svg> Artykuły</a>
+    <h1>Lęk, który nie mija. Kiedy warto poszukać pomocy?</h1>
+    <div class="meta"><time datetime="2026-12-12">12 grudnia 2026</time><ul><li>Lęk i stres</li></ul></div>
+  </div>
+  <figure class="cover">
+    <img src="../../../../assets/content/okladki/lek-ktory-nie-mija.png" width="1200" height="750" alt="Okładka w kolorze jasnego różu z dwoma kołami.">
+  </figure>
+  <article class="article">
+    <p class="lead">Lęk to naturalna reakcja organizmu. Gdy jednak zaczyna decydować o tym, gdzie chodzisz i z kim się spotykasz, warto przyjrzeć mu się bliżej.</p>
+    <div class="body">
+      <p>Każdy z nas czasem się boi. Lęk pomaga zauważyć zagrożenie i przygotować się do działania. <strong>Kłopot zaczyna się wtedy, gdy lęk pojawia się bez wyraźnego powodu albo nie mija przez wiele tygodni.</strong></p>
+      <h2>Sygnały, które warto zauważyć</h2>
+      <ul>
+        <li>unikasz miejsc lub sytuacji, które wcześniej były dla Ciebie zwyczajne,</li>
+        <li>martwisz się przez większość dnia i trudno Ci przestać,</li>
+        <li>masz kłopot ze snem, czujesz kołatanie serca lub napięcie w ciele.</li>
+      </ul>
+      <p>Takie sygnały mogą mieć różne przyczyny, także związane ze zdrowiem fizycznym, dlatego warto porozmawiać o nich również z lekarzem. W zakładce <a href="/dla-pacjenta">Dla pacjenta</a> znajdziesz krótkie kwestionariusze. Ich wynik nie jest diagnozą, ale może być dobrym początkiem rozmowy.</p>
+      <h2>Co możesz zrobić już dziś</h2>
+      <p>Zacznij od obserwacji: kiedy lęk jest silniejszy, a kiedy słabnie. Takie notatki bardzo pomagają na pierwszym spotkaniu.</p>
+      <p>Jeśli czujesz, że Twoje bezpieczeństwo jest zagrożone, nie czekaj na umówiony termin – zadzwoń pod numer 112.</p>
+    </div>
+    <a class="back" href="/artykuly"><svg class="icon" viewBox="0 0 24 24"><path d="M21 12H3M10 5l-7 7 7 7"/></svg> Wszystkie artykuły</a>
+  </article>
+  <div class="end">
+    <p>Chcesz porozmawiać o tym, co przeczytałaś lub przeczytałeś? Zapraszam na konsultację.</p>
+    <a class="button" href="/#terminy">Umów wizytę <svg class="icon" viewBox="0 0 24 24"><path d="M5 19 19 5M5 5h14v14"/></svg></a>
+  </div>
+</main>
+
+<footer class="footer">
+  <div class="wrap row">
+    <a class="brand" href="/"><img src="../../../../public/img/symbol.svg" alt="" width="44" height="44"><span>Natalia Pisarek</span></a>
+    <a class="instagram" href="https://www.instagram.com/psychologowanko/" aria-label="Instagram @psychologowanko"><svg class="icon" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4.25"/><circle cx="17.4" cy="6.8" r="0.6"/></svg>@psychologowanko</a>
+    <a href="/artykuly">Artykuły</a>
+    <a href="/prywatnosc">Polityka prywatności</a>
+    <a href="/#kontakt">Kontakt</a>
+  </div>
+</footer>
+</body>
+</html>

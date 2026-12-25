@@ -11,5 +11,6 @@
   "closed": null,
   "seen_in": [
     {"run":"development/2026-12-23-sanity-configurable-text","date":"2026-12-23","evidence":"Verification fix loop: code-risk warning, fixed so the Studio refuses what the build refuses, Verification minor note: the editor accepts questionnaire ids such as 'punktacja' or 'menu' that clash with the page"}
+  , {"run":"development/2026-12-25-articles-page-sanity","date":"2026-12-25","evidence":"Verification fix cycle 1: draft-only topics and duplicate topic names passed the Studio and failed the build; fixed so the Studio refuses an article whose topic is unpublished and a duplicate topic name"}
   ]
 }

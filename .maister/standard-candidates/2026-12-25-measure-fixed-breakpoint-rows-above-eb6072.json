@@ -1,0 +1,15 @@
+{
+  "id": "2026-12-25-measure-fixed-breakpoint-rows-above-eb6072",
+  "label": "Measure fixed-breakpoint rows above each breakpoint",
+  "line": "- An item added to a horizontal row with fixed breakpoints (header menu, footer, filter rows) is measured at widths just above each breakpoint — why: labels wrap there with no overflow and no failing test, so the row breaks silently; where: `src/components/site-header.module.css`, `site-footer.module.css` and any other fixed-breakpoint row; shown by: an added menu link wrapped several labels in the bands just above two breakpoints",
+  "action": "new",
+  "extends": null,
+  "destination": ".maister/docs/standards/frontend/responsive-layout.md",
+  "guards": null,
+  "caught_by": null,
+  "state": "open",
+  "closed": null,
+  "seen_in": [
+    {"run":"development/2026-12-25-articles-page-sanity","date":"2026-12-25","evidence":"Group 5: the added header menu link wrapped labels just above two breakpoints; no check caught it"}
+  ]
+}

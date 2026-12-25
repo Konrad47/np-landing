@@ -5,7 +5,7 @@ import { SiteFooter } from '@/components/site-footer';
 import { SiteHeader } from '@/components/site-header';
 import bandStyles from '@/components/title-band.module.css';
 import { Wave } from '@/components/wave';
-import { dlaPacjenta } from '@/content/content';
+import { articles, dlaPacjenta } from '@/content/content';
 import { scales, topics } from '@/content/scales';
 import { scoringCardsHref } from '@/content/shared';
 import { pageMetadata, pages } from '@/lib/site';
@@ -15,9 +15,10 @@ import styles from './patient-page.module.css';
 export const metadata = pageMetadata(pages.patient);
 
 export default function PatientPage() {
+  const hasArticles = articles.length > 0;
   return (
     <>
-      <SiteHeader variant="short" />
+      <SiteHeader variant="short" hasArticles={hasArticles} />
       <main>
         <div className={bandStyles.band}>
           <a className={bandStyles.back} href="/">
@@ -51,7 +52,7 @@ export default function PatientPage() {
           </a>
         </div>
       </main>
-      <SiteFooter variant="short" />
+      <SiteFooter variant="short" hasArticles={hasArticles} />
       <Reveals />
     </>
   );

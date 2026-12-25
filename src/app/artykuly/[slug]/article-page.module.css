@@ -1,0 +1,39 @@
+/* One article's page (mockup artykul-okladka-pelna): the title band, a wide cover over its lower edge,
+   the lead, the body column and the end block. */
+
+/* The band from title-band.module.css with room below for the cover. The class is doubled so these
+   rules win over that file's, whichever of the two is loaded first. */
+.band.band { padding-bottom: 120px }
+.band.band h1 { font-size: clamp(44px, 5.4vw, 84px); max-width: 18ch; margin-inline: auto; overflow-wrap: break-word }
+
+/* The date and the topics (ArticleMeta) under the title. */
+.meta { display: flex; justify-content: center; align-items: center; flex-wrap: wrap; gap: 14px; margin-top: 6px }
+.meta time { font-size: 14px; color: #f0dfd6 }
+.meta ul { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; list-style: none; padding: 0; margin: 0 }
+.meta li { font-size: 12px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--paper); border: 1px solid #fff9; border-radius: 30px; padding: 3px 10px }
+
+/* The cover, as wide as the page's content, pulled up over the band. Cropped from the centre. */
+.cover { position: relative; width: min(1120px, 85%); margin: -40px auto 0 }
+.cover img { display: block; width: 100%; height: auto; aspect-ratio: 12 / 5; object-fit: cover; border-radius: 18px }
+
+.article { width: min(760px, 85%); margin: 0 auto; padding-block: clamp(36px, 5vw, 70px) }
+.lead { font: 400 clamp(23px, 2vw, 28px) / 1.4 var(--display); color: var(--wine); letter-spacing: -.015em; margin: 0 0 28px; text-wrap: pretty }
+
+/* The text from RichText: paragraphs, h2, bullet and numbered lists, links. */
+.body { overflow-wrap: break-word }
+.body h2 { font-size: clamp(32px, 3vw, 44px); margin: 40px 0 14px }
+.body a { color: var(--wine) }
+.body ul, .body ol { padding-left: 22px }
+.body li { margin-bottom: 8px }
+.body li::marker { color: var(--rose) }
+
+.back { display: inline-flex; gap: 10px; align-items: center; color: var(--wine); font-weight: 500; text-decoration: none; margin-top: 36px }
+
+/* The end block, as on /dla-pacjenta (patient-page.module.css). */
+.end { text-align: center; padding: 60px 6%; background: var(--blush) }
+.end p { max-width: 600px; margin-inline: auto; text-wrap: balance }
+.end .call { margin-top: 24px }
+
+@media (max-width: 620px) {
+  .cover { width: 90%; margin-top: -24px }
+}

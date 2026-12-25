@@ -1,7 +1,7 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { documents, documentTypes, groupTitles } from '@/content/model';
+import { collections, documents, documentTypes, groupTitles, imageMimeTypes, webhookTypes } from '@/content/model';
 
 // The Studio (studio/) builds its schema and its list from src/content/model.ts. Root tests cannot
 // load the Studio itself (its packages live in studio/node_modules, which CI does not install), so
@@ -23,6 +23,7 @@ const studioOrder = [
   ['terminy', 'sekcje'],
   ['kontakt', 'sekcje'],
   ['dlaPacjenta', 'strony'],
+  ['artykulyStrona', 'strony'],
   ['prywatnosc', 'strony'],
   ['strona404', 'strony'],
   ['daneKontaktowe', 'dane'],
@@ -33,9 +34,10 @@ const studioOrder = [
 ] as const;
 
 /** The `_type` list that docs/sanity.md copies into the webhook filter. */
-const webhookTypes =
+const webhookFilterTypes =
   '"powitanie", "cytat", "oMnie", "liczby", "jakPomagam", "diagnozaAdhd", "opinieNaglowek", "faqNaglowek", "terminy", "kontakt", ' +
-  '"dlaPacjenta", "prywatnosc", "strona404", "daneKontaktowe", "opinie", "kwestionariusze", "pytaniaFaq", "ustawieniaSeo"';
+  '"dlaPacjenta", "artykulyStrona", "prywatnosc", "strona404", "daneKontaktowe", "opinie", "kwestionariusze", "pytaniaFaq", "ustawieniaSeo", ' +
+  '"artykul", "tematArtykulu"';
 
 describe('the model the Studio reads', () => {
   it('orders and groups the documents as the Studio shows them', () => {
@@ -66,8 +68,8 @@ describe('the model the Studio reads', () => {
     expect(schema).toMatch(/rule\.custom\(idRule\)/);
   });
 
-  it('gives the webhook filter exactly the model’s document types', () => {
-    expect(`_type in [${documentTypes.map((t) => `"${t}"`).join(', ')}]`).toBe(`_type in [${webhookTypes}]`);
+  it('gives the webhook filter the fixed documents, then the collections', () => {
+    expect(webhookTypes.map((t) => `"${t}"`).join(', ')).toBe(webhookFilterTypes);
   });
 
   it('keeps the project id and every token out of the Studio’s files', () => {
@@ -87,5 +89,59 @@ describe('the model the Studio reads', () => {
       expect(text, path).not.toMatch(/projectId:\s*['"][a-z0-9]{8}['"]/);
       expect(text, path).not.toMatch(/\bsk[A-Za-z0-9]{40,}|github_pat_|ghp_/);
     }
+  });
+});
+
+describe('the articles in the Studio', () => {
+  const schema = read('schemas/index.ts');
+  const structure = read('structure.ts');
+  const field = (type: string, name: string) => collections.find((c) => c.type === type)?.fields.find((f) => f.name === name);
+
+  it('lists the articles and their topics between the pages and the data', () => {
+    const items = structure.slice(structure.indexOf('.items([', structure.indexOf("id('tresci')")));
+    expect(items).toMatch(
+      /title\(groupTitles\.sekcje\)[\s\S]*inGroup\('strony'\),\s*S\.divider\(\),\s*articlesItem\(S\),\s*topicsItem\(S, context\),\s*S\.divider\(\),\s*\.\.\.inGroup\('dane'\)/,
+    );
+    expect(documents.filter((d) => d.group === 'strony').map((d) => d.title)).toContain('Artykuły – strona');
+    expect(structure).toMatch(/documentTypeList\('artykul'\)[\s\S]*?defaultOrdering\(\[\{ field: 'data', direction: 'desc' \}\]\)/);
+    expect(structure).toMatch(/orderableDocumentListDeskItem\(\{\s*type: 'tematArtykulu',\s*title: 'Tematy artykułów'/);
+    expect(structure).toContain('Te tematy są przyciskami filtrów na stronie Artykuły, w tej kolejności.');
+    expect(structure).toContain('Temat, którego używa artykuł, nie da się usunąć. Najpierw zdejmij go z artykułów. Zmiana nazwy zmienia ją wszędzie.');
+  });
+
+  it('makes the address from the title and keeps it unique across articles', () => {
+    expect(field('artykul', 'adres')).toMatchObject({ kind: 'id', from: 'tytul' });
+    // A document's address keeps Sanity's own uniqueness check; only list items switch it off.
+    expect(schema).toMatch(/documentAddress\s*\?\s*\{ source: field\.from, slugify \}/);
+    expect(schema.match(/isUnique:/g)).toHaveLength(1);
+  });
+
+  it('holds the topics as strong references and ranks them for dragging', () => {
+    expect(schema).toMatch(/type: 'reference', to: \[\{ type: 'tematArtykulu' \}\]/);
+    expect(schema).not.toMatch(/weak:/);
+    expect(schema).toMatch(/\.min\(1\)\.unique\(\)/);
+    expect(schema).toMatch(/orderRankField\(\{ type: 'tematArtykulu' \}\)/);
+  });
+
+  it('refuses a topic the build reads as missing: one not published, or one made from the field', () => {
+    // The build reads published documents only, so a draft-only topic fails every Deploy.
+    expect(schema).toMatch(/to: \[\{ type: 'tematArtykulu' \}\], options: \{ disableNew: true \}/);
+    expect(schema).toMatch(/rule\.custom\(publishedTopicsRule\)/);
+    expect(schema).toContain('nie jest jeszcze opublikowany. Najpierw opublikuj temat.');
+  });
+
+  it('refuses a topic name another topic has, compared as the build compares it', () => {
+    expect(field('tematArtykulu', 'nazwa')).toMatchObject({ kind: 'tekst' });
+    // The build trims a text and then compares names exactly (collectionProblems).
+    expect(schema).toMatch(/path === 'tematArtykulu\.nazwa' \? \[rule\.custom\(uniqueTopicNameRule\)\]/);
+    expect(schema).toMatch(/\.trim\(\) === name/);
+    expect(schema).toContain('Temat o tej nazwie już istnieje.');
+  });
+
+  it('accepts only the cover formats the build can resize', () => {
+    expect(imageMimeTypes.join(',')).toBe('image/jpeg,image/png,image/webp');
+    expect(schema).toMatch(/accept: imageMimeTypes\.join\(','\)/);
+    expect(schema).toMatch(/\{mimeType\}[\s\S]*?checkImageAsset\(asset\)/);
+    expect(schema).toMatch(/rule\.custom\(imageRule\)/);
   });
 });

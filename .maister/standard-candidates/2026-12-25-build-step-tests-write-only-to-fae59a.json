@@ -1,0 +1,15 @@
+{
+  "id": "2026-12-25-build-step-tests-write-only-to-fae59a",
+  "label": "Build-step tests write only to temporary folders",
+  "line": "- A test that runs a build step passes a temporary path for every folder the step writes or prunes, and a step that gains an output folder updates every caller to pass it — why: the step deletes files it does not know and defaults to the real `public/` folders, so a test on edited content deletes or adds files in the working tree; where: any test that calls a generator such as `scripts/content.ts` or `scripts/images.mjs`, and any new step with an output folder; shown by: the content step gained a cover folder and two existing tests still called it without one",
+  "action": "new",
+  "extends": null,
+  "destination": ".maister/docs/standards/testing/build-step-tests.md",
+  "guards": "data-loss",
+  "caught_by": null,
+  "state": "open",
+  "closed": null,
+  "seen_in": [
+    {"run":"development/2026-12-25-articles-page-sanity","date":"2026-12-25","evidence":"Group 4: two existing tests called the content step's run() without the new cover folder; nothing caught it"}
+  ]
+}

@@ -1,6 +1,19 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { documents, findDuplicateIds, isBlankBlocks, isBlankText, isReservedId, topics, type Block, type Field } from '@/content/model';
+import {
+  collections,
+  collectionTypes,
+  documents,
+  documentTypes,
+  findDuplicateIds,
+  isBlankBlocks,
+  isBlankText,
+  isReservedId,
+  topics,
+  webhookTypes,
+  type Block,
+  type Field,
+} from '@/content/model';
 import { contentSchema, parseContent } from '@/content/schema';
 import { packageNoun, scoringCardsHref } from '@/content/shared';
 
@@ -24,6 +37,7 @@ function sample(field: Field, index = 0): unknown {
       return [block('Tekst')];
     case 'opis':
     case 'dokument':
+    case 'tresc':
       return [block('Akapit')];
     case 'liczba':
       return field.min ?? 1;
@@ -37,6 +51,10 @@ function sample(field: Field, index = 0): unknown {
       return '2025-12-03';
     case 'temat':
       return topics[0];
+    case 'obraz':
+      return { url: 'file:///okladki/okladka.png', mimeType: 'image/png' };
+    case 'tematy':
+      return ['Lęk i stres', 'Sen'];
   }
 }
 
@@ -47,6 +65,17 @@ function sampleObject(fields: readonly Field[], index = 0): Record<string, unkno
 /** Content made from the model, as plain data the tests may change. */
 function content(): Record<string, Record<string, unknown>> {
   return Object.fromEntries(documents.map((d) => [d.type, sampleObject(d.fields)]));
+}
+
+const collection = (type: string): { type: string; title: string; fields: readonly Field[] } => collections.find((c) => c.type === type)!;
+
+/** Content with two articles and two topics, made from the collections. */
+function withArticles(): Record<string, unknown> & { articles: Record<string, unknown>[]; articleTopics: Record<string, unknown>[] } {
+  return {
+    ...content(),
+    articles: [0, 1].map((i) => sampleObject(collection('artykul').fields, i)),
+    articleTopics: ['Lęk i stres', 'Sen'].map((nazwa) => ({ nazwa })),
+  };
 }
 
 function problem(data: unknown): string {
@@ -163,6 +192,98 @@ describe('content schema', () => {
     // An optional text too may not be only spaces.
     (data.daneKontaktowe!.gabinet1 as Record<string, unknown>).nazwa = '  ';
     expect(problem(data)).toMatch(/"gabinet1\.nazwa".*empty/);
+  });
+});
+
+describe('articles in the content model', () => {
+  it('samples the kinds obraz, tematy and tresc, and parses articles and topics beside the documents', () => {
+    const parsed = parseContent(withArticles());
+    expect(parsed.articles).toHaveLength(2);
+    expect(parsed.articles[0]).toMatchObject({ adres: 'id-0', okladka: { url: 'file:///okladki/okladka.png', mimeType: 'image/png' }, tematy: ['Lęk i stres', 'Sen'] });
+    expect(parsed.articleTopics.map(({ nazwa }) => nazwa)).toEqual(['Lęk i stres', 'Sen']);
+    // Content without the collections still parses, with empty lists.
+    const bare = parseContent(content());
+    expect([bare.articles, bare.articleTopics]).toEqual([[], []]);
+  });
+
+  it('defines the collections artykul and tematArtykulu with the fields, kinds and hints Natalia sees', () => {
+    expect(collections.map((c) => [c.type, c.title])).toEqual([
+      ['artykul', 'Artykuły'],
+      ['tematArtykulu', 'Tematy artykułów'],
+    ]);
+    expect(collection('tematArtykulu').fields.map((f) => [f.name, f.title, f.kind])).toEqual([['nazwa', 'Nazwa', 'tekst']]);
+    expect(collection('artykul').fields.map((f) => [f.name, f.title, f.kind, f.hint])).toEqual([
+      ['tytul', 'Tytuł', 'tekst', undefined],
+      ['adres', 'Adres strony', 'id', 'Część adresu po /artykuly/. Po publikacji lepiej go nie zmieniać – stare linki przestaną działać.'],
+      ['data', 'Data', 'data', 'Pokazuje się przy artykule i ustala kolejność na liście.'],
+      ['tematy', 'Tematy', 'tematy', 'Wybierz z listy „Tematy artykułów”. Artykuł może mieć kilka tematów.'],
+      ['okladka', 'Okładka', 'obraz', 'Zdjęcie JPG lub PNG, najlepiej poziome. Strona sama je przytnie i zmniejszy.'],
+      ['opisOkladki', 'Opis okładki', 'tekst', 'Jedno zdanie o tym, co widać na zdjęciu – dla osób korzystających z czytników ekranu.'],
+      ['wstep', 'Wstęp', 'akapit', '2–3 zdania. Pokazują się na liście artykułów i w wynikach wyszukiwania.'],
+      ['tresc', 'Treść', 'tresc', undefined],
+    ]);
+    expect(collection('artykul').fields.find((f) => f.name === 'adres')).toMatchObject({ from: 'tytul' });
+    expect(collection('artykul').fields.every((f) => !f.optional)).toBe(true);
+  });
+
+  it('lets an article body hold bullet and numbered lists of one level, while dokument still refuses lists', () => {
+    const data = withArticles();
+    data.articles[0]!.tresc = [
+      { ...block('Śródtytuł'), style: 'h2' },
+      { ...block('Punkt'), listItem: 'bullet', level: 1 },
+      { ...block('Krok'), listItem: 'number', level: 1 },
+      { ...block('Link', ['k1']), markDefs: [{ _type: 'link', _key: 'k1', href: '/dla-pacjenta' }] },
+    ];
+    expect(parseContent(data).articles[0]!.tresc.map((b) => b.listItem)).toEqual([undefined, 'bullet', 'number', undefined]);
+
+    data.articles[0]!.tresc = [{ ...block('Głębiej'), listItem: 'bullet', level: 2 }];
+    expect(problem(data)).toMatch(/article "id-0", field "tresc.*Treść.*level/);
+    data.articles[0]!.tresc = [{ ...block('Kwadrat'), listItem: 'square', level: 1 }];
+    expect(problem(data)).toMatch(/tresc.*list/);
+    data.articles[0]!.tresc = [block('Pogrubienie', ['em'])];
+    expect(problem(data)).toMatch(/tresc.*mark "em"/);
+
+    const policy = content();
+    policy.prywatnosc!.bezFormularza = [{ ...block('Punkt'), listItem: 'bullet', level: 1 }];
+    expect(problem(policy)).toMatch(/"bezFormularza.*list/);
+  });
+
+  it('refuses an article without a cover, with a blank cover description, a cover that is no JPEG, PNG or WebP, or repeated or missing topics', () => {
+    const refused = (change: (article: Record<string, unknown>) => void) => {
+      const data = withArticles();
+      change(data.articles[1]!);
+      return problem(data);
+    };
+    expect(refused((a) => delete a.okladka)).toMatch(/okladka.*Okładka.*missing/);
+    expect(refused((a) => (a.opisOkladki = '  '))).toMatch(/opisOkladki.*Opis okładki.*empty/);
+    expect(refused((a) => (a.okladka = { url: 'https://cdn.sanity.io/x.gif', mimeType: 'image/gif' }))).toMatch(/okladka.*JPG, PNG lub WebP/);
+    expect(refused((a) => (a.tematy = []))).toMatch(/tematy.*Tematy.*at least 1/);
+    expect(refused((a) => (a.tematy = ['Sen', 'Sen']))).toMatch(/tematy.*repeated: Sen/);
+    expect(refused((a) => (a.tresc = [block('Od {od roku} roku, {usługa e-mail}.')]))).toMatch(/tresc.*\{usługa e-mail\}/);
+    expect(refused((a) => (a.data = '12 grudnia 2026'))).toMatch(/data.*date/);
+    const topicless = withArticles();
+    topicless.articleTopics[0]!.nazwa = ' ';
+    // A topic with a blank name is named by its place in the list.
+    expect(problem(topicless)).toMatch(/topic no\. 1, field "nazwa" \(Nazwa\).*empty/);
+  });
+
+  it('adds Artykuły – strona to the Strony group after Dla pacjenta, keeps collections out of documentTypes and lists both in the webhook types', () => {
+    const pages = documents.filter((d) => d.group === 'strony').map((d) => d.type);
+    expect(pages).toEqual(['dlaPacjenta', 'artykulyStrona', 'prywatnosc', 'strona404']);
+    const page = documents.find((d) => d.type === 'artykulyStrona')!;
+    expect(page.title).toBe('Artykuły – strona');
+    expect(page.fields.map((f) => [f.name, f.kind])).toEqual([
+      ['naglowek', 'akcent'],
+      ['wstep', 'akapit'],
+      ['naglowekZajawki', 'akcent'],
+      ['zakonczenie', 'akapit'],
+      ['seoTytul', 'tekst'],
+      ['seoOpis', 'akapit'],
+    ]);
+    expect(collectionTypes).toEqual(['artykul', 'tematArtykulu']);
+    expect(documentTypes).toContain('artykulyStrona');
+    expect(documentTypes.some((type) => (collectionTypes as readonly string[]).includes(type))).toBe(false);
+    expect(webhookTypes).toEqual([...documentTypes, ...collectionTypes]);
   });
 });
 

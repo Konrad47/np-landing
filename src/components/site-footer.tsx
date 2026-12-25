@@ -1,11 +1,12 @@
 import { contact } from '@/content/contact';
-import { contactLink, patientLink, privacyLink } from '@/content/navigation';
+import { articlesLink, contactLink, patientLink, privacyLink } from '@/content/navigation';
 import { Icon } from './icon';
 import styles from './site-footer.module.css';
 
 /** Full: the home page, with the link to the patient page and "Wróć na górę". Short: the other pages, ending on "Kontakt". */
-export function SiteFooter({ variant = 'full' }: { variant?: 'full' | 'short' }) {
+export function SiteFooter({ variant = 'full', hasArticles }: { variant?: 'full' | 'short'; hasArticles: boolean }) {
   const full = variant === 'full';
+  const articles = hasArticles && <a href={articlesLink.href}>{articlesLink.text}</a>;
   return (
     <footer className={styles.footer}>
       <div className={`wrap ${styles.wrap}`}>
@@ -16,10 +17,12 @@ export function SiteFooter({ variant = 'full' }: { variant?: 'full' | 'short' })
           <span>Natalia Pisarek</span>
         </a>
         {full && <a href={patientLink.href}>{patientLink.text}</a>}
+        {full && articles}
         <a className={styles.instagram} href={contact.instagram.href} target="_blank" rel="noopener noreferrer" aria-label={contact.instagram.label}>
           <Icon name="instagram" />
           {contact.instagram.text}
         </a>
+        {!full && articles}
         <a href={privacyLink.href}>{privacyLink.text}</a>
         {full ? (
           <a className={styles.back} href="#start">

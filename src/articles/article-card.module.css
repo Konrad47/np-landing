@@ -1,0 +1,28 @@
+/* Values come from the mockup artykuly-siatka (.ar-grid, .ar-card, .ar-meta). The grid is here because
+   the list page and the home teaser share it. */
+.grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 28px; margin: 0 0 clamp(56px, 6vw, 92px) }
+/* One card's place in the filtered list; `hidden` takes it out. */
+.cell:not([hidden]) { display: grid }
+@media (max-width: 960px) {
+  .grid { grid-template-columns: repeat(2, minmax(0, 1fr)) }
+}
+@media (max-width: 620px) {
+  .grid { grid-template-columns: 1fr; gap: 36px }
+}
+
+.card { position: relative; display: flex; flex-direction: column; gap: 12px }
+/* The card title is an h2 on the list and an h3 in the teaser; `text-wrap` undoes the global h2's
+   balance, so both levels look the same. */
+.heading { font: 400 clamp(25px, 2vw, 31px)/1.18 var(--display); letter-spacing: -.025em; color: var(--wine); margin: 4px 0 0; text-wrap: wrap }
+.card p { margin: 0; font-size: 16px }
+.cover { display: block; width: 100%; height: auto; aspect-ratio: 8 / 5; object-fit: cover; border-radius: 18px }
+
+.meta { display: flex; flex-wrap: wrap; gap: 10px 14px; align-items: center }
+.meta time { font-size: 14px; color: var(--rose) }
+.meta ul { display: flex; flex-wrap: wrap; gap: 6px; list-style: none; padding: 0; margin: 0 }
+.meta li { font-size: 12px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--rose); border: 1px solid var(--line); border-radius: 30px; padding: 3px 10px }
+
+/* The title's link covers the whole card, so a click anywhere on it opens the article. */
+.title { text-decoration: none }
+.title::after { content: ''; position: absolute; inset: 0 }
+.more { margin-top: auto; padding-top: 14px; align-self: flex-start; display: inline-flex; gap: 10px; align-items: center; color: var(--wine); font-weight: 600; font-size: 15px; text-decoration: none }

@@ -1,10 +1,19 @@
 import { expect, test } from '@playwright/test';
+// What the build wrote: the specs run in Node, which does not load the app's content modules.
+import generated from '../../src/content/content.generated.json' with { type: 'json' };
+import type { Content } from '../../src/content/shared';
+
+// Typed through the content model: with no article published, the JSON's own type would be `never[]`
+// and `next build`, which type-checks the specs too, would fail.
+const content = generated as unknown as Pick<Content, 'articles' | 'articleTopics'>;
 
 const phone = { width: 390, height: 844 };
 const desktop = { width: 1280, height: 800 };
 const cards = ['asrs', 'aq', 'phq-9', 'mdq', 'itq', 'oci', 'bsl-23', 'lsas', 'dudit', 'pgsi'];
+const article = content.articles[0]!;
+const articlePath = `/artykuly/${article.adres}`;
 
-test('without JavaScript the text, 15 reviews, ten cards and the navigation are usable at every width', async ({ browser, baseURL }) => {
+test('without JavaScript the text, 15 reviews, ten cards, the articles and the navigation are usable at every width', async ({ browser, baseURL }) => {
   for (const viewport of [phone, desktop]) {
     const context = await browser.newContext({ javaScriptEnabled: false, viewport, baseURL });
     const page = await context.newPage();
@@ -14,7 +23,8 @@ test('without JavaScript the text, 15 reviews, ten cards and the navigation are 
     for (const label of ['Poprzednia opinia', 'Następna opinia']) await expect(page.getByRole('button', { name: label })).toBeHidden();
     await expect(page.getByRole('button', { name: 'Menu główne' })).toBeHidden();
     for (const link of await page.locator('header nav a').all()) await expect(link).toBeVisible();
-    await expect(page.locator('header nav a')).toHaveCount(6);
+    await expect(page.locator('header nav a')).toHaveCount(7);
+    await expect(page.locator('#artykuly article')).toHaveCount(3);
     await expect(page.locator('dl[aria-label="Moje doświadczenie"]')).toContainText('3000');
     await expect(page.locator('dl[aria-label="Moje doświadczenie"]')).toContainText('1000');
 
@@ -22,6 +32,15 @@ test('without JavaScript the text, 15 reviews, ten cards and the navigation are 
     await expect(page.locator('[aria-label="Filtruj według tematu"]')).toBeHidden();
     for (const id of cards) await expect(page.locator('#' + id)).toBeVisible();
     await expect(page.locator('a[download]')).not.toHaveCount(0);
+
+    await page.goto('/artykuly');
+    await expect(page.locator('[aria-label="Filtruj według tematu"]')).toBeHidden();
+    await expect(page.locator('main article')).toHaveCount(content.articles.length);
+    for (const card of await page.locator('main article').all()) await expect(card).toBeVisible();
+    await page.goto(articlePath);
+    await expect(page.locator('main h1')).toHaveText(article.tytul);
+    await expect(page.locator('main figure img')).toBeVisible();
+    await expect(page.locator('main article h2').first()).toBeVisible();
     await context.close();
   }
 });
@@ -41,6 +60,28 @@ test('in print the header is left out and all reviews and the final numbers are 
   await expect(figures).toContainText('3000');
   await expect(figures).toContainText('1000');
   expect(await figures.evaluate((list) => (list as HTMLElement).innerText)).toMatch(/3000[\s\S]*1000/);
+});
+
+test('in print the list and an article leave out the header and show every card, the cover and the whole text', async ({ page }) => {
+  await page.setViewportSize(desktop);
+  await page.goto('/artykuly');
+  await expect(page.getByRole('group', { name: 'Filtruj według tematu' })).toBeVisible();
+  await page.emulateMedia({ media: 'print' });
+  await expect(page.locator('header').first()).toBeHidden();
+  await expect(page.locator('main article')).toHaveCount(content.articles.length);
+  for (const card of await page.locator('main article').all()) {
+    await expect(card).toBeVisible();
+    await expect(card).toHaveCSS('opacity', '1');
+  }
+
+  await page.emulateMedia({ media: 'screen' });
+  await page.goto(articlePath);
+  await page.emulateMedia({ media: 'print' });
+  await expect(page.locator('header').first()).toBeHidden();
+  await expect(page.locator('main h1')).toHaveText(article.tytul);
+  await expect(page.locator('main figure img')).toBeVisible();
+  await expect(page.getByText(article.wstep, { exact: true })).toBeVisible();
+  for (const heading of await page.locator('main article h2').all()) await expect(heading).toBeVisible();
 });
 
 test('in forced colours the menu bars, plus signs, chosen filter, brand and signature stay visible', async ({ browser, baseURL }, info) => {
@@ -71,6 +112,19 @@ test('in forced colours the menu bars, plus signs, chosen filter, brand and sign
   await expect(pressed).toBeVisible();
   expect(await pressed.evaluate((element) => getComputedStyle(element).backgroundColor)).toBe(await system('Highlight'));
   expect(await pressed.evaluate((element) => getComputedStyle(element).color)).toBe(await system('HighlightText'));
+
+  // The list's chosen filter, and the topics of a card and an article, which are framed by a border.
+  await page.goto('/artykuly');
+  const chosen = page.locator('button[aria-pressed="true"]').first();
+  await expect(chosen).toBeVisible();
+  expect(await chosen.evaluate((element) => getComputedStyle(element).backgroundColor)).toBe(await system('Highlight'));
+  expect(await chosen.evaluate((element) => getComputedStyle(element).color)).toBe(await system('HighlightText'));
+  for (const path of ['/artykuly', articlePath]) {
+    await page.goto(path);
+    const topic = page.locator('main article li, main [class*="meta"] li').first();
+    expect(await topic.evaluate((element) => getComputedStyle(element).color), path).toBe(await system('CanvasText'));
+    expect(await topic.evaluate((element) => getComputedStyle(element).borderTopStyle), path).not.toBe('none');
+  }
   await context.close();
 });
 
