@@ -24,6 +24,7 @@ import {
   collectionTypes,
   documents,
   findDuplicateIds,
+  hasFirmDetails,
   httpsPattern,
   idPattern,
   imageMimeTypes,
@@ -32,9 +33,11 @@ import {
   isReservedId,
   listTitles,
   markTitles,
+  parseBookingLink,
   pdfMimeType,
   publishType,
   richRules,
+  switchProblems,
   topics,
   type CollectionType,
   type Field,
@@ -125,6 +128,43 @@ async function uniqueTopicNameRule(value: unknown, context: ValidationContext) {
     .getClient({ apiVersion })
     .fetch<(string | null)[]>("*[_type == 'tematArtykulu' && !(_id in [$draftId, $publishedId])].nazwa", { draftId: getDraftId(publishedId), publishedId });
   return others.some((other) => typeof other === 'string' && other.trim() === name) ? 'Temat o tej nazwie już istnieje.' : true;
+}
+
+/** The bad-link message of the booking chain, for a link Natalia is typing. */
+const bookingLinkRule = (value: unknown) => {
+  if (typeof value !== 'string' || value === '' || parseBookingLink(value)) return true;
+  return switchProblems({ kalendarzOn: false, link: value, regulaminOn: false, firmDetails: false })[0]?.message ?? true;
+};
+
+/** The fields whose change can break the booking chain, each checked against the other published documents. */
+const chainPaths: readonly string[] = ['kalendarzRezerwacji.wlaczony', 'regulamin.wlaczony', 'daneKontaktowe.daneFirmy'];
+
+type ChainDocument = { _id: string; wlaczony?: unknown; linkDoRezerwacji?: unknown; daneFirmy?: unknown };
+
+/**
+ * The booking chain as the build checks it, with the edited document in place of its published
+ * version: the problems `switchProblems` names on this field, the reverse moves included.
+ */
+async function chainRule(path: string, context: ValidationContext) {
+  const own = context.document;
+  if (!own) return true;
+  const [document = '', field = ''] = path.split('.');
+  const published = await context
+    .getClient({ apiVersion })
+    .fetch<ChainDocument[]>('*[_id in ["kalendarzRezerwacji", "regulamin", "daneKontaktowe"]]{_id, wlaczony, linkDoRezerwacji, daneFirmy}');
+  const read = (id: string): Partial<ChainDocument> => (id === document ? (own as Partial<ChainDocument>) : (published.find((d) => d._id === id) ?? {}));
+  const kalendarz = read('kalendarzRezerwacji');
+  const link = kalendarz.linkDoRezerwacji;
+  const problems = switchProblems(
+    {
+      kalendarzOn: kalendarz.wlaczony === true,
+      regulaminOn: read('regulamin').wlaczony === true,
+      firmDetails: hasFirmDetails(read('daneKontaktowe').daneFirmy),
+      ...(typeof link === 'string' ? { link } : {}),
+    },
+    { document, field },
+  ).filter((problem) => problem.document === document && problem.field === field);
+  return problems.length === 0 ? true : problems.map((problem) => problem.message).join(' ');
 }
 
 /** "BSL-23" → "bsl-23", "Łódź" → "lodz": the form `idPattern` accepts. */
@@ -227,7 +267,15 @@ function valueField(field: ValueField, path: string): FieldDefinition {
         },
       });
     case 'adres':
-      return defineField({ ...base, type: 'string', validation: (rule) => [required ? rule.required() : rule, rule.custom(addressRule(field.https === true))] });
+      return defineField({
+        ...base,
+        type: 'string',
+        validation: (rule) => [
+          required ? rule.required() : rule,
+          rule.custom(addressRule(field.https === true)),
+          ...(path === 'kalendarzRezerwacji.linkDoRezerwacji' ? [rule.custom(bookingLinkRule)] : []),
+        ],
+      });
     case 'pdf':
       return defineField({
         ...base,
@@ -279,6 +327,17 @@ function valueField(field: ValueField, path: string): FieldDefinition {
         validation: (rule) => [
           required ? rule.required() : rule,
           rule.custom((value) => (value === undefined || (topics as readonly string[]).includes(value) ? true : 'Wybierz jeden z tematów z listy.')),
+        ],
+      });
+    case 'przelacznik':
+      return defineField({
+        ...base,
+        type: 'boolean',
+        initialValue: false,
+        options: { layout: 'switch' },
+        validation: (rule) => [
+          rule.required(),
+          ...(chainPaths.includes(path) ? [rule.custom((_value: unknown, context: ValidationContext) => chainRule(path, context))] : []),
         ],
       });
     default: {
@@ -358,7 +417,10 @@ function toField(field: Field, parent: string): FieldDefinition {
         type: 'object',
         options: { collapsible: false },
         fields: field.fields.map((f) => toField(f, path)),
-        validation: (rule) => (field.optional ? rule : rule.required()),
+        validation: (rule) => [
+          field.optional ? rule : rule.required(),
+          ...(chainPaths.includes(path) ? [rule.custom((_value: unknown, context: ValidationContext) => chainRule(path, context))] : []),
+        ],
       });
     case 'lista':
       return listField(field, path);

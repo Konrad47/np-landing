@@ -21,6 +21,7 @@
  *   unique in its list. `data`: a date. `temat`: one of `topics`.
  * - `obraz`: an uploaded JPEG, PNG or WebP image. `tematy`: one or more article topics, each once;
  *   the Studio stores references, the build reads them as topic names.
+ * - `przelacznik`: on/off; stored as true or false. Not a text kind.
  */
 export type ValueKind =
   | 'tekst'
@@ -37,7 +38,8 @@ export type ValueKind =
   | 'data'
   | 'temat'
   | 'obraz'
-  | 'tematy';
+  | 'tematy'
+  | 'przelacznik';
 
 /** The kinds that hold text, and so may hold tokens. */
 export type TextKind = 'tekst' | 'akapit' | 'akcent' | 'opis' | 'wiersz' | 'dokument' | 'tresc';
@@ -143,6 +145,78 @@ export const imageMimeTypes = ['image/jpeg', 'image/png', 'image/webp'] as const
 export function checkImageAsset(asset: { mimeType?: unknown }): string | null {
   if (asset.mimeType !== undefined && !(imageMimeTypes as readonly unknown[]).includes(asset.mimeType)) return 'Okładka musi być plikiem JPG, PNG lub WebP.';
   return null;
+}
+
+// ---- Booking switches --------------------------------------------------------------------
+
+/**
+ * A Cal.com consultation link: `https://cal.com/<user>/<event>`, an optional trailing slash, nothing
+ * after it. Each part starts with a letter or digit, then letters, digits, `.`, `_` or `-`.
+ */
+const bookingLinkPattern = /^https:\/\/cal\.com\/([A-Za-z0-9][A-Za-z0-9._-]*)\/([A-Za-z0-9][A-Za-z0-9._-]*)\/?$/;
+
+/** The user and event of a Cal.com consultation link, or null when it is not one. */
+export function parseBookingLink(link: string): { user: string; event: string } | null {
+  const match = bookingLinkPattern.exec(link);
+  return match?.[1] && match[2] ? { user: match[1], event: match[2] } : null;
+}
+
+/** Whether Dane firmy hold the required name, address and NIP. The Studio passes its own loose value. */
+export function hasFirmDetails(value: unknown): boolean {
+  if (!value || typeof value !== 'object') return false;
+  const { nazwa, adres, nip } = value as Record<string, unknown>;
+  return [nazwa, adres, nip].every((part) => typeof part === 'string' && !isBlankText(part));
+}
+
+/** What the booking chain reads: both switches, the link as written and whether Dane firmy are filled in. */
+export type SwitchState = { readonly kalendarzOn: boolean; readonly link?: string; readonly regulaminOn: boolean; readonly firmDetails: boolean };
+
+/** One field that breaks the chain, with the message Natalia sees. */
+export type SwitchProblem = { readonly document: string; readonly field: string; readonly message: string };
+
+/**
+ * The problems of the booking chain: Regulamin on needs Dane firmy; Kalendarz on needs Regulamin on
+ * and a link; a link must be a Cal.com consultation, even while the calendar is off. Without
+ * `changed` (the build) these come in that order. With `changed` (a Studio rule), a reverse move on
+ * that field adds its own message: Regulamin switched off under a calendar that is on, or Dane firmy
+ * removed under Regulamin that is on.
+ */
+export function switchProblems(state: SwitchState, changed?: { readonly document: string; readonly field: string }): SwitchProblem[] {
+  const link = state.link?.trim() ?? '';
+  const problems: SwitchProblem[] = [];
+  const termsWithoutFirm = state.regulaminOn && !state.firmDetails;
+  const calendarWithoutTerms = state.kalendarzOn && !state.regulaminOn;
+  if (termsWithoutFirm) {
+    problems.push({
+      document: 'regulamin',
+      field: 'wlaczony',
+      message: 'Regulamin można włączyć dopiero po uzupełnieniu danych firmy (Dane kontaktowe › Dane firmy: nazwa, adres, NIP).',
+    });
+  }
+  if (calendarWithoutTerms) {
+    problems.push({
+      document: 'kalendarzRezerwacji',
+      field: 'wlaczony',
+      message: 'Kalendarz można włączyć dopiero, gdy regulamin jest włączony (Regulamin › Regulamin na stronie).',
+    });
+  }
+  if (state.kalendarzOn && link === '') {
+    problems.push({ document: 'kalendarzRezerwacji', field: 'wlaczony', message: 'Kalendarz można włączyć dopiero po wklejeniu linku do rezerwacji z Cal.com.' });
+  }
+  if (link !== '' && !parseBookingLink(state.link ?? '')) {
+    problems.push({
+      document: 'kalendarzRezerwacji',
+      field: 'linkDoRezerwacji',
+      message: 'Link do rezerwacji musi mieć postać https://cal.com/nazwa-uzytkownika/nazwa-konsultacji, bez niczego po nazwie konsultacji.',
+    });
+  }
+  if (changed?.document === 'regulamin' && changed.field === 'wlaczony' && calendarWithoutTerms) {
+    problems.push({ document: 'regulamin', field: 'wlaczony', message: 'Regulaminu nie można wyłączyć, dopóki kalendarz jest włączony. Najpierw wyłącz kalendarz.' });
+  }
+  if (changed?.document === 'daneKontaktowe' && changed.field === 'daneFirmy' && termsWithoutFirm) {
+    problems.push({ document: 'daneKontaktowe', field: 'daneFirmy', message: 'Danych firmy nie można usunąć, dopóki regulamin jest włączony.' });
+  }
+  return problems;
 }
 
 /** The questionnaire topics, in the order of the filters on /dla-pacjenta. */
@@ -386,6 +460,33 @@ export const documents = [
     ],
   },
   {
+    type: 'kalendarzRezerwacji',
+    title: 'Kalendarz rezerwacji',
+    group: 'sekcje',
+    fields: [
+      {
+        name: 'wlaczony',
+        title: 'Kalendarz na stronie',
+        kind: 'przelacznik',
+        hint: 'Włącz dopiero po włączeniu regulaminu i wklejeniu linku. Zmiana działa po „Opublikuj zmiany na stronie”.',
+      },
+      {
+        name: 'linkDoRezerwacji',
+        title: 'Link do rezerwacji',
+        kind: 'adres',
+        https: true,
+        optional: true,
+        hint: 'Link konsultacji skopiowany z Cal.com, na przykład https://cal.com/nazwa/konsultacja-online.',
+      },
+      {
+        name: 'prywatnosc',
+        title: 'Polityka prywatności – część o rezerwacji',
+        kind: 'dokument',
+        hint: 'Dopisywana na końcu polityki prywatności, gdy kalendarz jest włączony. Szkic do sprawdzenia przez prawnika.',
+      },
+    ],
+  },
+  {
     type: 'kontakt',
     title: 'Kontakt',
     group: 'sekcje',
@@ -445,6 +546,22 @@ export const documents = [
     ],
   },
   {
+    type: 'regulamin',
+    title: 'Regulamin',
+    group: 'strony',
+    fields: [
+      { name: 'wlaczony', title: 'Regulamin na stronie', kind: 'przelacznik', hint: 'Włącz dopiero po akceptacji tekstu przez prawnika i uzupełnieniu danych firmy.' },
+      { name: 'tytul', title: 'Tytuł', kind: 'tekst' },
+      { name: 'seoTytul', title: 'Tytuł dla wyszukiwarek', kind: 'tekst' },
+      {
+        name: 'tresc',
+        title: 'Treść',
+        kind: 'tresc',
+        hint: 'Szkic do sprawdzenia przez prawnika. Zasady odwołania i zwrotu zmieniaj razem z ustawieniami w Cal.com i Stripe.',
+      },
+    ],
+  },
+  {
     type: 'strona404',
     title: 'Strona 404',
     group: 'strony',
@@ -492,6 +609,19 @@ export const documents = [
       },
       { name: 'odRoku', title: 'Pracuję od roku', kind: 'liczba', min: 1990, max: 2100, hint: 'Trafia do tekstów w miejsce znacznika {od roku}.' },
       { name: 'dlugoscSesji', title: 'Długość sesji', kind: 'tekst', hint: 'Na przykład „50 minut”. Trafia w miejsce znacznika {długość sesji}.' },
+      {
+        name: 'daneFirmy',
+        title: 'Dane firmy',
+        kind: 'obiekt',
+        optional: true,
+        hint: 'Pokazują się w stopce i na stronie regulaminu, gdy są uzupełnione.',
+        fields: [
+          { name: 'nazwa', title: 'Nazwa firmy', kind: 'tekst' },
+          { name: 'adres', title: 'Adres', kind: 'tekst', hint: 'Na przykład „ul. Fryderyka Chopina 12/3, 20-026 Lublin”.' },
+          { name: 'nip', title: 'NIP', kind: 'tekst' },
+          { name: 'regon', title: 'REGON', kind: 'tekst', optional: true },
+        ],
+      },
     ],
   },
   {

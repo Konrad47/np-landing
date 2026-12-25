@@ -1,10 +1,10 @@
 {
   "schema_version": 1,
-  "built": "2026-12-25T12:05:06Z",
+  "built": "2026-12-25T22:37:36Z",
   "sources": [
     {
       "path": "src/app/globals.css",
-      "hash": "eee90a893381ad0cc304fcda294645472b2330a1",
+      "hash": "5fa152e7079776000d8228d5471b841b04278992",
       "kind": "theme"
     },
     {
@@ -29,12 +29,12 @@
     },
     {
       "path": "src/components/site-footer.tsx",
-      "hash": "f4ab142395abb695498d4980a6968c30476e0b3e",
+      "hash": "ef2e1e4dd2fb3f4982585ff4e06b963b8f728997",
       "kind": "shell"
     },
     {
       "path": "src/components/site-footer.module.css",
-      "hash": "cd5f907551d2800f462235c4cd23417635f7ba8e",
+      "hash": "248c307f3ee96c775205b0021bdaf7d4be274dc3",
       "kind": "shell"
     },
     {
@@ -53,18 +53,23 @@
       "kind": "shell"
     },
     {
+      "path": "src/components/title-band.module.css",
+      "hash": "e5254c88f1ec1ecd5045ae01483b351fe0d67831",
+      "kind": "shell"
+    },
+    {
       "path": "src/content/navigation.ts",
-      "hash": "d5c3d27b11ed7d28cfe12409aa881b3941dc6e09",
+      "hash": "78234487c50fe3c63bcf5e14c1d4ef28c8a327b1",
       "kind": "shell"
     },
     {
       "path": "assets/content/seed.ndjson",
-      "hash": "73dc273619e31357b5e86dd504139423b884e757",
+      "hash": "dc308715c286c4692e10ef555d1b7169e00550ac",
       "kind": "i18n"
     },
     {
       "path": "src/app/page.tsx",
-      "hash": "ea5f71d65b13b22b91f2e0893de053a220ffeb4d",
+      "hash": "960481203fd852125570c45b6350871248c6c2cb",
       "kind": "screen"
     },
     {
@@ -174,22 +179,27 @@
     },
     {
       "path": "src/sections/booking.tsx",
-      "hash": "19c69ea4a6038d42b36e2f04446bce2afd48464c",
+      "hash": "f43924adf8c6406139d75da6ca992e821b97b892",
       "kind": "screen"
     },
     {
       "path": "src/sections/booking.module.css",
-      "hash": "3346114c7705144454cdbcadcbe01beec4b5c984",
+      "hash": "68b183f4a7e17679ad76d1ba75c3fa8a6d2498bc",
       "kind": "screen"
     },
     {
       "path": "src/sections/contact.tsx",
-      "hash": "1bb58cb1e55d75e960a784e1ffa78ffc6e6390de",
+      "hash": "0239cd88cb1f60d32f332a87f2caba0a3421fb65",
       "kind": "screen"
     },
     {
       "path": "src/sections/contact.module.css",
       "hash": "5b44908164435b30827144713d8d340d6a16fc72",
+      "kind": "screen"
+    },
+    {
+      "path": "src/components/direct-contact.tsx",
+      "hash": "08fd664de67c0ecce2bde70f9dd42ff9f9c1201c",
       "kind": "screen"
     },
     {
@@ -199,17 +209,17 @@
     },
     {
       "path": "src/components/rich-text.tsx",
-      "hash": "30a3daaa29f7248550e95785e96b602c08fa718b",
+      "hash": "5a384937d071f79b5ba73919543c15e39561dc9e",
       "kind": "screen"
     },
     {
       "path": "src/content/content.ts",
-      "hash": "1eb165b5e4697ad35477b9b1b221d4d764f57dea",
+      "hash": "f0fe4a495c46e3de92fd6850fc77e33152056f4c",
       "kind": "screen"
     },
     {
       "path": "src/content/contact.ts",
-      "hash": "34b8a2264f0f544c28381c3165f4821831e5d2dc",
+      "hash": "0d98e9208eddf92b926e16758705e7fafe5a67d4",
       "kind": "screen"
     },
     {
@@ -233,6 +243,41 @@
       "kind": "screen"
     },
     {
+      "path": "src/booking/booking-calendar.tsx",
+      "hash": "d49204a98f34c98fcc15fe3a9a48866c7a55e89d",
+      "kind": "screen"
+    },
+    {
+      "path": "src/booking/calendar.tsx",
+      "hash": "a79b96daffe0655410f649a2a7604d5b5cc4a37a",
+      "kind": "screen"
+    },
+    {
+      "path": "src/booking/calendar.module.css",
+      "hash": "5a906c93499bdeb253ba9a325bd692ceb9b8f80e",
+      "kind": "screen"
+    },
+    {
+      "path": "src/booking/calendar-state.ts",
+      "hash": "2a8855be03641408de19925b1b409038796306d5",
+      "kind": "screen"
+    },
+    {
+      "path": "src/booking/dates.ts",
+      "hash": "79ef04a66a19a07fe7d757a3b19cf3a0dfa16f59",
+      "kind": "screen"
+    },
+    {
+      "path": "src/booking/booking-link.ts",
+      "hash": "13e9f32a87ba3473fc6089ffd0738182bca482b4",
+      "kind": "screen"
+    },
+    {
+      "path": "src/booking/switch.ts",
+      "hash": "38f041e97e54cb45bc3d14e6f29af485bf89e019",
+      "kind": "screen"
+    },
+    {
       "path": "src/contact-form/contact-form.tsx",
       "hash": "8e33c4ce89de36fe2e076c0fa4183697a633b759",
       "kind": "screen"
@@ -253,6 +298,46 @@
       "kind": "screen"
     },
     {
+      "path": "src/contact-form/submit.ts",
+      "hash": "ddbf0f12eb1d63d2797c7e3c72e13245faa861b7",
+      "kind": "screen"
+    },
+    {
+      "path": "src/contact-form/email-sender.ts",
+      "hash": "b279dfdfe2f05342d677061c1f3760dae54ceabc",
+      "kind": "screen"
+    },
+    {
+      "path": "src/app/prywatnosc/page.tsx",
+      "hash": "40ecf668eb3c0d5e187f291ca204307ee1959cc2",
+      "kind": "screen"
+    },
+    {
+      "path": "src/app/prywatnosc/privacy.module.css",
+      "hash": "38b2ae0a64a8a06eadee4c5b630a1b7d95f0f85f",
+      "kind": "screen"
+    },
+    {
+      "path": "src/lib/site.ts",
+      "hash": "95ca08c9cf8c785fa269a20b6a6a8986301f0ced",
+      "kind": "screen"
+    },
+    {
+      "path": "src/app/regulamin/page.tsx",
+      "hash": "238c63995e317cf910dcfcc27b5539f5fb11dabb",
+      "kind": "screen"
+    },
+    {
+      "path": "src/app/regulamin/terms.module.css",
+      "hash": "8d7b6a3b5bd1dbf486c4ba5d677d308bdf176244",
+      "kind": "screen"
+    },
+    {
+      "path": "src/content/model.ts",
+      "hash": "00d28e24c385e955e8e96476137bb9d494e05d2c",
+      "kind": "screen"
+    },
+    {
       "path": "src/app/dla-pacjenta/page.tsx",
       "hash": "0bcc6664995cd5d5e392302294fd798e3559140f",
       "kind": "screen"
@@ -260,11 +345,6 @@
     {
       "path": "src/app/dla-pacjenta/patient-page.module.css",
       "hash": "74256a634255e1c19a399e334c13466afffb32af",
-      "kind": "screen"
-    },
-    {
-      "path": "src/components/title-band.module.css",
-      "hash": "e5254c88f1ec1ecd5045ae01483b351fe0d67831",
       "kind": "screen"
     },
     {
@@ -385,6 +465,7 @@
         "src/sections/booking.module.css",
         "src/sections/contact.tsx",
         "src/sections/contact.module.css",
+        "src/components/direct-contact.tsx",
         "src/components/photo.tsx",
         "src/components/rich-text.tsx",
         "src/content/content.ts",
@@ -397,14 +478,23 @@
     },
     {
       "slug": "terminy",
-      "title": "Terminy",
+      "title": "Strona główna – sekcja Terminy",
       "sources": [
         "src/sections/booking.tsx",
         "src/sections/booking.module.css",
+        "src/booking/booking-calendar.tsx",
+        "src/booking/calendar.tsx",
+        "src/booking/calendar.module.css",
+        "src/booking/calendar-state.ts",
+        "src/booking/dates.ts",
+        "src/booking/booking-link.ts",
+        "src/booking/switch.ts",
+        "src/components/direct-contact.tsx",
         "src/sections/faq.tsx",
         "src/sections/faq.module.css",
         "src/sections/contact.tsx",
         "src/sections/contact.module.css",
+        "src/components/rich-text.tsx",
         "src/content/content.ts",
         "src/content/faq.tsx",
         "src/content/contact.ts"
@@ -416,12 +506,55 @@
       "sources": [
         "src/sections/contact.tsx",
         "src/sections/contact.module.css",
+        "src/components/direct-contact.tsx",
         "src/contact-form/contact-form.tsx",
         "src/contact-form/contact-form.module.css",
         "src/contact-form/schema.ts",
         "src/contact-form/switch.ts",
+        "src/contact-form/submit.ts",
+        "src/contact-form/email-sender.ts",
         "src/content/contact.ts",
         "src/content/content.ts"
+      ]
+    },
+    {
+      "slug": "polityka-prywatnosci",
+      "title": "Polityka prywatności",
+      "sources": [
+        "src/app/prywatnosc/page.tsx",
+        "src/app/prywatnosc/privacy.module.css",
+        "src/components/rich-text.tsx",
+        "src/contact-form/switch.ts",
+        "src/contact-form/email-sender.ts",
+        "src/booking/switch.ts",
+        "src/content/content.ts",
+        "src/lib/site.ts"
+      ]
+    },
+    {
+      "slug": "regulamin",
+      "title": "Regulamin",
+      "sources": [
+        "src/app/regulamin/page.tsx",
+        "src/app/regulamin/terms.module.css",
+        "src/app/prywatnosc/privacy.module.css",
+        "src/components/rich-text.tsx",
+        "src/content/content.ts",
+        "src/content/contact.ts",
+        "src/lib/site.ts"
+      ]
+    },
+    {
+      "slug": "stopka-strony",
+      "title": "Stopka strony",
+      "sources": [
+        "src/components/site-footer.tsx",
+        "src/components/site-footer.module.css",
+        "src/content/navigation.ts",
+        "src/content/contact.ts",
+        "src/content/content.ts",
+        "src/content/model.ts",
+        "src/components/icon.tsx"
       ]
     },
     {
@@ -468,5 +601,5 @@
       ]
     }
   ],
-  "digest": "29961e961b722047791efc63a8c1a835aa9f8813"
+  "digest": "8c175808c7adb6c10c31d271003501b22cff8885"
 }

@@ -79,3 +79,24 @@ jobs:
       # Builds the test version itself, with its own settings.
       - run: npm run test:e2e:form
         timeout-minutes: 15
+
+  booking:
+    name: Booking test build and its browser tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    container:
+      image: mcr.microsoft.com/playwright:v1.66.1-noble
+      options: --user 1001
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+        timeout-minutes: 10
+      # Builds the test version itself, with the calendar on and Cal.com's answers faked in the browser.
+      - run: npm run test:e2e:booking
+        timeout-minutes: 15

@@ -44,6 +44,15 @@ describe('page headers', () => {
     expect(csp).toContain("script-src 'self' 'unsafe-inline' https://challenges.cloudflare.com;");
     expect(csp).toContain("frame-src 'self' https://challenges.cloudflare.com;");
   });
+
+  it('allow one more source in connect-src, after self', async () => {
+    vi.resetModules();
+    const { contentSecurityPolicy } = await import('../../next.config.ts');
+    const csp = contentSecurityPolicy({ connect: ['https://api.cal.com'] });
+    expect(csp).toContain("connect-src 'self' https://api.cal.com;");
+    expect(csp).toContain("script-src 'self' 'unsafe-inline';");
+    expect(csp).not.toContain('frame-src');
+  });
 });
 
 describe('wrangler.jsonc', () => {

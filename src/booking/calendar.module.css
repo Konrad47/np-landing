@@ -1,0 +1,59 @@
+/* Sizes from the old style.css, lines 358-380; colours from the approved mockup. The card surface is the shared `card`. */
+.calendar { display: grid }
+
+/* The round month buttons are the shared `controls`; the title sits between them. */
+.controls { justify-content: space-between; gap: 12px }
+.controls h3 { font: 400 clamp(22px, 2.25vw, 32px)/1 var(--display); letter-spacing: -.025em; color: var(--wine); margin: 0; text-align: center }
+.controls button { color: var(--wine) }
+.controls button:disabled { opacity: .4; cursor: default; background: none }
+
+.week, .days { display: grid; grid-template-columns: repeat(7, 1fr); gap: 5px; text-align: center }
+.week { margin: 24px 0 10px; font-size: 13px; font-weight: 600; color: var(--rose) }
+.days { font-size: 15px }
+/* The same cells while loading, so the grid has a filled grid's height. */
+.days > * { width: min(100%, 44px); aspect-ratio: 1; justify-self: center; border-radius: 50%; display: grid; place-items: center }
+.days button { padding: 0; transition: background .2s, color .2s }
+.days button:disabled { opacity: .4; cursor: default }
+.days .free { background: #ecdad6; color: var(--wine); font-weight: 600 }
+.days .free:hover, .days .free[aria-pressed=true] { background: var(--wine); color: var(--paper) }
+.loading button:disabled { background: var(--blush); color: transparent; opacity: 1 }
+
+.below { border-top: 1px solid var(--line); margin-top: 22px; padding-top: 18px }
+.label { display: block; font: 600 13px/1.4 var(--sans); color: var(--rose); margin: 0 }
+/* Pills like the scale filters of /dla-pacjenta. */
+.pills { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 12px }
+.pills button { min-height: 44px; padding: 8px 20px; border: 1px solid var(--line); border-radius: 30px; font-size: 15px; color: var(--wine); transition: background .2s, color .2s }
+.pills button:hover { background: var(--blush) }
+.pills button[aria-pressed=true] { background: var(--wine); color: var(--paper); border-color: var(--wine) }
+.status { margin: 8px 0 0; color: var(--wine) }
+.status a { color: var(--wine); display: inline-block; min-height: 24px }
+.textButton { min-height: 24px; padding: 0; color: var(--wine); text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: .22em }
+.textButton:hover { text-decoration: none }
+
+.choice { border-top: 1px solid var(--line); margin-top: 22px; padding-top: 18px; display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap }
+.choice strong { display: block; font: 400 clamp(21px, 1.75vw, 25px)/1.25 var(--display); letter-spacing: -.02em; color: var(--wine) }
+
+.note { margin-top: 18px; display: block; color: var(--text) }
+.note a { color: var(--wine) }
+
+/* Closer rings than the page's, so a day's ring does not cover its neighbours. */
+.days button:focus-visible, .pills button:focus-visible, .controls button:focus-visible { outline: 3px solid var(--wine); outline-offset: 2px }
+
+/* Forced colours replace the colours above, so the pressed day and hour would look like the rest. */
+@media (forced-colors: active) {
+  .days .free[aria-pressed=true], .pills button[aria-pressed=true] { forced-color-adjust: none; color: HighlightText; background: Highlight; border-color: Highlight }
+}
+
+@media (max-width: 620px) {
+  .week, .days { gap: 2px }
+  .controls h3 { font-size: 22px }
+  .controls button { width: 42px; height: 42px }
+  .choice :global(.button) { width: 100% }
+}
+@media (max-width: 480px) {
+  .calendar { padding: 22px 14px }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .days button, .pills button { transition: none }
+}

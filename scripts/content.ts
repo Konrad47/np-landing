@@ -7,6 +7,9 @@
 //   node scripts/content.ts              live when SANITY_PROJECT_ID and SANITY_DATASET are set, else the seed
 //   node scripts/content.ts --snapshot   always the seed (tests and type checks)
 //
+// With BOOKING_TEST_BUILD=1 the seed's documents get the fields of tests/fixtures/booking-on.ndjson,
+// which switch the booking calendar, the terms and the business details on for the booking test build.
+//
 // Run by Node's type stripping: relative `.ts` imports, `import type` for types, erasable syntax only.
 // Any failure exits non-zero before a file is written, so a broken publish never reaches a build.
 
@@ -26,6 +29,7 @@ export const seedFile = path.join(root, 'assets', 'content', 'seed.ndjson');
 export const jsonFile = path.join(root, 'src', 'content', 'content.generated.json');
 export const pdfDir = path.join(root, 'public', 'materialy');
 export const coverDir = path.join(root, 'public', 'img', 'artykuly');
+export const bookingOverlayFile = path.join(root, 'tests', 'fixtures', 'booking-on.ndjson');
 
 /** A dated API version, so a later change of Sanity's API cannot change what the query returns. */
 const apiVersion = '2026-12-01';
@@ -68,6 +72,19 @@ export function readSeed(file: string = seedFile): SanityDocument[] {
         throw new Error(`${path.basename(file)}, line ${number}: ${(error as Error).message}`);
       }
     });
+}
+
+/**
+ * The seed's documents with the overlay's top-level fields laid over them, matched by `_id`. Nested
+ * objects are replaced whole. An overlay document the seed does not have is an error, so a renamed
+ * document cannot leave the test build quietly switched off.
+ */
+export function mergeOverlay(documents: readonly SanityDocument[], overlay: readonly SanityDocument[], file: string): SanityDocument[] {
+  const ids = new Set(documents.map((document) => document._id));
+  const unknown = overlay.find((document) => !ids.has(document._id));
+  if (unknown) throw new Error(`${path.basename(file)}: the seed has no document with _id "${unknown._id}". The overlay may only change the seed's documents.`);
+  const byId = new Map(overlay.map((document) => [document._id, document]));
+  return documents.map((document) => ({ ...document, ...byId.get(document._id) }));
 }
 
 type LiveContent = { documents: SanityDocument[]; files: FileAsset[]; articles: SanityDocument[]; topics: SanityDocument[] };
@@ -332,15 +349,23 @@ export type RunOptions = {
   pdfDir?: string;
   coverDir?: string;
   seedFile?: string;
+  /** Read only with BOOKING_TEST_BUILD=1; tests/fixtures/booking-on.ndjson by default. */
+  bookingOverlayFile?: string;
 };
 
 /** Reads, checks and writes the content. Every check runs before the first file is written. */
 export async function run(options: RunOptions): Promise<{ source: 'snapshot' | 'live'; pdfs: number; articles: number; coverFiles: number }> {
   const source = chooseSource(options.argv, options.env);
+  const bookingTestBuild = options.env.BOOKING_TEST_BUILD === '1';
+  if (bookingTestBuild && source.kind === 'live') {
+    throw new Error('BOOKING_TEST_BUILD=1 cannot be used with Sanity. Leave SANITY_PROJECT_ID and SANITY_DATASET empty.');
+  }
   const seed = options.seedFile ?? seedFile;
+  const overlay = options.bookingOverlayFile ?? bookingOverlayFile;
+  const seedDocuments = () => (bookingTestBuild ? mergeOverlay(readSeed(seed), readSeed(overlay), overlay) : readSeed(seed));
   const input =
     source.kind === 'seed'
-      ? toContentInput(readSeed(seed), [], path.dirname(seed))
+      ? toContentInput(seedDocuments(), [], path.dirname(seed))
       : await readLive(source).then((live) => toContentInput([...live.documents, ...live.topics, ...live.articles], live.files));
   const content = parseContent(input);
 
@@ -373,7 +398,8 @@ export async function run(options: RunOptions): Promise<{ source: 'snapshot' | '
 if (import.meta.main) {
   try {
     const result = await run({ argv: process.argv.slice(2), env: process.env });
-    const where = result.source === 'live' ? `live, dataset ${process.env.SANITY_DATASET?.trim()}` : 'snapshot, assets/content/seed.ndjson';
+    const overlay = process.env.BOOKING_TEST_BUILD === '1' ? ' with tests/fixtures/booking-on.ndjson' : '';
+    const where = result.source === 'live' ? `live, dataset ${process.env.SANITY_DATASET?.trim()}` : `snapshot, assets/content/seed.ndjson${overlay}`;
     console.log(`content: ${where}; ${result.pdfs} PDFs in public/materialy/; ${result.articles} articles, ${result.coverFiles} new cover files in public/img/artykuly/`);
   } catch (error) {
     console.error(`content: ${(error as Error).message}`);

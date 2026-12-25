@@ -36,6 +36,22 @@ describe('the guides', () => {
     expect(lines.some((line) => /^#.*SANITY_PROJECT_ID/.test(line))).toBe(true);
   });
 
+  it('gives the steps for switching the booking calendar on in the hand-over guide', () => {
+    const guide = read('docs/hand-over.md');
+    expect(guide).toMatch(/^## 7\. To switch the booking calendar on\r?$/m);
+    expect(guide).not.toContain('Open questions for the calendar');
+    expect(guide).toContain('Access-Control-Request-Headers: cal-api-version');
+    expect(guide).toContain('npm run test:e2e:booking');
+  });
+
+  it('explains the calendar and the terms in the editing guide, and points there from the legal texts', () => {
+    const guide = read('docs/edycja-tresci.md');
+    expect(guide).toMatch(/^## Kalendarz rezerwacji i regulamin\r?$/m);
+    expect(guide).toMatch(/^## Artykuły\r?$/m);
+    const legal = guide.split(/^## Tekst prawny\r?$/m)[1]?.split(/^## /m)[0];
+    expect(legal).toContain('Kalendarz rezerwacji i regulamin');
+  });
+
   it('keeps every token pattern out of docs/ and studio/', () => {
     const files = [...filesUnder('docs'), ...filesUnder('studio')];
     expect(files.length).toBeGreaterThan(3);

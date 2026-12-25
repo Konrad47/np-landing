@@ -19,6 +19,7 @@ Run these from the project folder.
 | `npm run build:worker`, `npm run preview` | Cloudflare build, and that build served locally |
 | `npm run test:e2e` | Browser tests against the preview |
 | `npm run test:e2e:form` | Test build with the form on, a check that the marker is in it, then its browser tests |
+| `npm run test:e2e:booking` | Test build with the booking calendar on, then its browser tests |
 | `npm run verify -- <address>` | Check of a live address |
 
 The resized photos in `public/img/foto/`, the sharing image `public/udostepnianie.jpg` and the list `src/lib/photos.generated.json` are made from the originals in `assets/photos/` by `scripts/images.mjs`. The generated files are git-ignored. The script runs by itself before `dev`, `build`, `typecheck` and `test`.
@@ -27,6 +28,7 @@ The resized photos in `public/img/foto/`, the sharing image `public/udostepniani
 
 - **Editable texts**: in Sanity. Natalia edits them in the Studio, the editor in `studio/`. Her guide is [docs/edycja-tresci.md](docs/edycja-tresci.md); the developer's setup guide is [docs/sanity.md](docs/sanity.md). The model of every editable field, with its rules, is `src/content/model.ts`.
 - **Articles**: in Sanity too. The list of articles (`artykul`) and the list of topics (`tematArtykulu`) are collections in `src/content/model.ts`, apart from the fixed documents. The section's own texts (heading, intro, closing line, teaser heading, search title and description) are the fixed document **Artykuły – strona** (`artykulyStrona`). The Studio's guide to articles is in [docs/edycja-tresci.md](docs/edycja-tresci.md).
+- **Booking and terms**: the calendar switch, the Cal.com link and the privacy addition are the fixed document **Kalendarz rezerwacji** (`kalendarzRezerwacji`). The terms switch and text are **Regulamin** (`regulamin`). The business details are the **Dane firmy** field (`daneFirmy`) of Dane kontaktowe. The seed has both switches off and no business details. Switching on is step 7 of [docs/hand-over.md](docs/hand-over.md).
 - **The seed**: `assets/content/seed.ndjson` holds today's texts, one Sanity document per line, including the four example articles and their topics. `assets/content/materialy/` holds the PDFs and `assets/content/okladki/` the placeholder covers of the example articles. The tests, the Checks workflow and any build without the Sanity settings use the seed. It changes only by a deliberate commit.
 - **Build step**: `npm run content` reads the live dataset, or the seed when the Sanity settings are empty, checks it against the model and writes `src/content/content.generated.json`, `public/materialy/` and the article covers in `public/img/artykuly/`. These generated paths are git-ignored. The step runs by itself before `dev`, `build`, `typecheck` and `test`.
 - **What stays in code**: the navigation and footer in `src/content/navigation.ts`, every button and link label, the aria labels, the back links, the contact labels, the 5 stars, and the contact-form messages in `src/contact-form/`.
@@ -44,3 +46,5 @@ The unit tests compare the rendered pages with the texts in `tests/fixtures/`. A
 ## Settings
 
 The settings are read at build time and written into the build. The names are in `.env.example`, which says which ones are secret. Never put a secret in a `.env` file; the secret key for the form is given only as a GitHub secret or as a variable of the terminal.
+
+The booking calendar is not one of these settings. It follows the switch in the content (Kalendarz rezerwacji), and so does the Content-Security-Policy: `connect-src` allows `https://api.cal.com` only while the calendar is on.
