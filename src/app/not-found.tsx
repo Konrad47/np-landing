@@ -3,7 +3,7 @@ import { SiteFooter } from '@/components/site-footer';
 import { SiteHeader } from '@/components/site-header';
 import bandStyles from '@/components/title-band.module.css';
 import { Wave } from '@/components/wave';
-import { strona404 } from '@/content/content';
+import { articles, strona404 } from '@/content/content';
 import { contactLink } from '@/content/navigation';
 import { pageMetadata, pages } from '@/lib/site';
 import styles from './not-found.module.css';
@@ -11,9 +11,10 @@ import styles from './not-found.module.css';
 export const metadata = pageMetadata(pages.notFound);
 
 export default function NotFound() {
+  const hasArticles = articles.length > 0;
   return (
     <>
-      <SiteHeader variant="short" />
+      <SiteHeader variant="short" hasArticles={hasArticles} />
       <main className={styles.page}>
         <div className={`${bandStyles.band} ${bandStyles.tall}`}>
           <p className={`eyebrow ${styles.label}`}>{strona404.nadtytul}</p>
@@ -28,7 +29,7 @@ export default function NotFound() {
           <Wave />
         </div>
       </main>
-      <SiteFooter variant="short" />
+      <SiteFooter variant="short" hasArticles={hasArticles} />
     </>
   );
 }

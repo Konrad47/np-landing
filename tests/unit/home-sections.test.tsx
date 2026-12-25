@@ -32,13 +32,13 @@ const reviewsProps = {
 };
 
 describe('home page sections', () => {
-  it('has all eight sections in the old order, the skip link first and the content in main', () => {
+  it('has the eight old sections in the old order, the articles teaser between Opinie and FAQ, the skip link first and the content in main', () => {
     // React writes hints for the header's pictures first; in a real page they go to the head.
     const body = page.replace(/^(?:<link rel="preload"[^>]*>)+/, '');
     expect(body.startsWith('<a class="skip" href="#tresc">')).toBe(true);
     expect(page).toContain('<main id="tresc">');
     const ids = [...page.matchAll(/<section\b[^>]*?\sid="([^"]+)"/g)].map((match) => match[1]);
-    expect(ids).toEqual(['poznajmy', 'o-mnie', 'wsparcie', 'adhd', 'opinie', 'faq', 'terminy', 'kontakt']);
+    expect(ids).toEqual(['poznajmy', 'o-mnie', 'wsparcie', 'adhd', 'opinie', 'artykuly', 'faq', 'terminy', 'kontakt']);
   });
 
   it('shows the old text of every section, with W1-W7 applied', () => {

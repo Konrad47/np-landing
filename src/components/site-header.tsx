@@ -1,12 +1,12 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
-import { contactLink, menuLinks } from '@/content/navigation';
+import { contactLink, menuLinksFor } from '@/content/navigation';
 import { Icon } from './icon';
 import styles from './site-header.module.css';
 
 /** The header of every page but the privacy policy. Full: the home page, with the menu. Short: brand and "Kontakt". */
-export function SiteHeader({ variant = 'full' }: { variant?: 'full' | 'short' }) {
+export function SiteHeader({ variant = 'full', hasArticles }: { variant?: 'full' | 'short'; hasArticles: boolean }) {
   const full = variant === 'full';
   const headerRef = useRef<HTMLElement>(null);
   const toggleRef = useRef<HTMLButtonElement>(null);
@@ -64,7 +64,7 @@ export function SiteHeader({ variant = 'full' }: { variant?: 'full' | 'short' })
         </a>
         {full && (
           <nav id="menu" aria-label="Główne" className={styles.nav} data-open={open ? '' : undefined}>
-            {menuLinks.map((link) => (
+            {menuLinksFor(hasArticles).map((link) => (
               <a key={link.href} href={link.href}>{link.text}</a>
             ))}
           </nav>

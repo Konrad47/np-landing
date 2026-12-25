@@ -24,6 +24,12 @@ export type PageInfo = {
   share?: { title: string; description: string };
   /** False for a page that is never indexed, even with a domain. */
   indexable?: boolean;
+  /** `article` for an article page; every other page is a website. */
+  type?: 'article';
+  /** An article's date, `2026-12-03`. */
+  publishedTime?: string;
+  /** The page's own sharing picture, in place of `sharingImage`. */
+  image?: { path: string; width: number; height: number; alt: string };
 };
 
 /** The pages with their titles and descriptions from Ustawienia SEO. */
@@ -60,27 +66,27 @@ export function pageMetadata(page: PageInfo): Metadata {
 
   const title = page.share?.title ?? page.title;
   const description = page.share?.description ?? page.description;
-  metadata.openGraph = {
-    type: 'website',
-    locale: 'pl_PL',
-    title,
-    ...(description ? { description } : {}),
-  };
+  const shared = { locale: 'pl_PL', title, ...(description ? { description } : {}) };
+  metadata.openGraph =
+    page.type === 'article'
+      ? { type: 'article', ...shared, ...(page.publishedTime ? { publishedTime: page.publishedTime } : {}) }
+      : { type: 'website', ...shared };
   if (!origin) return metadata;
 
   const url = origin + page.path;
-  const image = origin + sharingImage.path;
+  const picture = page.image ?? sharingImage;
+  const image = origin + picture.path;
   metadata.alternates = { canonical: url };
   metadata.openGraph = {
     ...metadata.openGraph,
     url,
-    images: [{ url: image, width: sharingImage.width, height: sharingImage.height, alt: sharingImage.alt }],
+    images: [{ url: image, width: picture.width, height: picture.height, alt: picture.alt }],
   };
   metadata.twitter = {
     card: 'summary_large_image',
     title,
     ...(description ? { description } : {}),
-    images: [{ url: image, alt: sharingImage.alt }],
+    images: [{ url: image, alt: picture.alt }],
   };
   return metadata;
 }

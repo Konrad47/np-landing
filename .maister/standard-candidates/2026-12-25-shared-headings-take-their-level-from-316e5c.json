@@ -1,0 +1,15 @@
+{
+  "id": "2026-12-25-shared-headings-take-their-level-from-316e5c",
+  "label": "Shared headings take their level from the caller",
+  "line": "- A shared component that renders a heading and is used on more than one page takes its heading level from the caller and is styled through a class, never a tag selector — why: a fixed level skips a level under one parent and fails axe heading-order for screen-reader users; where: shared cards and sections placed both directly under a page `h1` and inside an `h2` section; shown by: article cards with a fixed `h3` under the list page's `h1`; caught by: axe heading-order in `tests/e2e/accessibility.spec.ts`",
+  "action": "new",
+  "extends": null,
+  "destination": ".maister/docs/standards/frontend/accessibility.md",
+  "guards": null,
+  "caught_by": "tests/e2e/accessibility.spec.ts (axe heading-order)",
+  "state": "open",
+  "closed": null,
+  "seen_in": [
+    {"run":"development/2026-12-25-articles-page-sanity","date":"2026-12-25","evidence":"Group 9: axe heading-order failed on /artykuly on desktop and phone; fixed by making card titles level 2 on the list"}
+  ]
+}

@@ -1,0 +1,6 @@
+.list { padding-top: clamp(36px, 4vw, 60px) }
+
+/* The end block, as on /dla-pacjenta. */
+.end { text-align: center; padding: 60px 6%; background: var(--blush) }
+.end p { max-width: 600px; margin-inline: auto; text-wrap: balance }
+.end .call { margin-top: 24px }

@@ -1,14 +1,16 @@
-import type { Graph, LocalBusiness, Person, PostalAddress, Thing, WebSite } from 'schema-dts';
+import type { BlogPosting, Graph, LocalBusiness, Person, PostalAddress, Thing, WebSite, WithContext } from 'schema-dts';
 import { contact } from '@/content/contact';
-import { diagnozaAdhd, ustawieniaSeo } from '@/content/content';
+import { type Article, diagnozaAdhd, ustawieniaSeo } from '@/content/content';
 import { packageNoun } from '@/content/shared';
 import photos from '@/lib/photos.generated.json';
 import { currentOrigin } from '@/lib/site';
 
-// Structured data of the home page. Every fact here is also visible on the page.
+// Structured data of the home page and of an article page. Every fact here is also visible on the page.
 
 const businessName = 'W drodze do siebie – Natalia Pisarek';
 const personName = 'Natalia Pisarek';
+/** The person's id in both graphs; relative without a domain. */
+const personIdOf = (origin: string) => `${origin}/#natalia-pisarek`;
 
 /** The services offered, as the home page lists them; the third is the ADHD package, with its price. */
 function services(): { name: string; price?: string }[] {
@@ -27,7 +29,7 @@ export function structuredData(): Graph {
   const origin = currentOrigin();
   // Without a domain the objects link through relative ids.
   const businessId = `${origin}/#praktyka`;
-  const personId = `${origin}/#natalia-pisarek`;
+  const personId = personIdOf(origin);
 
   const addresses = contact.addresses.map(
     (a): PostalAddress => ({
@@ -86,7 +88,23 @@ export function structuredData(): Graph {
   return { '@context': 'https://schema.org', '@graph': graph };
 }
 
+/** One article as a `BlogPosting`. The article page renders it only with a domain. */
+export function articleStructuredData(article: Article): WithContext<BlogPosting> {
+  const origin = currentOrigin();
+  return {
+    '@context': 'https://schema.org',
+    '@type': 'BlogPosting',
+    headline: article.tytul,
+    description: article.wstep,
+    datePublished: article.data,
+    image: origin + article.okladka.sharing.file,
+    author: { '@type': 'Person', '@id': personIdOf(origin), name: personName, url: `${origin}/` },
+    mainEntityOfPage: `${origin}/artykuly/${article.adres}`,
+    inLanguage: 'pl',
+  };
+}
+
 /** The graph as the text of a `script type="application/ld+json"`; `<` is escaped so no text can close the tag. */
-export function structuredDataJson(): string {
-  return JSON.stringify(structuredData()).replace(/</g, '\\u003c');
+export function structuredDataJson(data: Graph | WithContext<BlogPosting> = structuredData()): string {
+  return JSON.stringify(data).replace(/</g, '\\u003c');
 }

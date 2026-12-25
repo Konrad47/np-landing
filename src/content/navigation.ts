@@ -1,6 +1,7 @@
 export type NavigationLink = { text: string; href: string };
 
 export const patientLink: NavigationLink = { text: 'Dla pacjenta', href: '/dla-pacjenta' };
+export const articlesLink: NavigationLink = { text: 'Artykuły', href: '/artykuly' };
 export const privacyLink: NavigationLink = { text: 'Polityka prywatności', href: '/prywatnosc' };
 /** For the other pages. On the home page the same text leads to `#kontakt`. */
 export const contactLink: NavigationLink = { text: 'Kontakt', href: '/#kontakt' };
@@ -14,3 +15,9 @@ export const menuLinks: NavigationLink[] = [
   patientLink,
   { text: 'FAQ', href: '#faq' },
 ];
+
+/** The menu, with "Artykuły" after "Dla pacjenta" while there is an article to read. */
+export function menuLinksFor(hasArticles: boolean): NavigationLink[] {
+  if (!hasArticles) return menuLinks;
+  return menuLinks.flatMap((link) => (link === patientLink ? [link, articlesLink] : [link]));
+}

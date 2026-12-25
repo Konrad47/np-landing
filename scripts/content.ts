@@ -1,7 +1,8 @@
 // The build-time content step: reads the content from Sanity (live) or from the committed seed,
 // checks it with the schema made from the content model, and writes
-// src/content/content.generated.json and public/materialy/*.pdf. Both are generated and ignored
-// by git. The pages read the JSON at build time; nothing is fetched at request time.
+// src/content/content.generated.json, public/materialy/*.pdf and the article covers in
+// public/img/artykuly/. All are generated and ignored by git. The pages read the JSON at build time;
+// nothing is fetched at request time.
 //
 //   node scripts/content.ts              live when SANITY_PROJECT_ID and SANITY_DATASET are set, else the seed
 //   node scripts/content.ts --snapshot   always the seed (tests and type checks)
@@ -9,19 +10,22 @@
 // Run by Node's type stripping: relative `.ts` imports, `import type` for types, erasable syntax only.
 // Any failure exits non-zero before a file is written, so a broken publish never reaches a build.
 
-import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { createHash } from 'node:crypto';
+import { existsSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
-import type { PdfFile } from '../src/content/model.ts';
-import { documentTypes, pdfMagic, pdfMaxBytes, pdfMimeType } from '../src/content/model.ts';
-import type { Content } from '../src/content/schema.ts';
-import { parseContent } from '../src/content/schema.ts';
+import sharp from 'sharp';
+import type { ImageFile, PdfFile } from '../src/content/model.ts';
+import { checkImageAsset, documentTypes, pdfMagic, pdfMaxBytes, pdfMimeType } from '../src/content/model.ts';
+import type { Content, Cover } from '../src/content/schema.ts';
+import { describeIssue, missingTopicPrefix, parseContent } from '../src/content/schema.ts';
 import { pdfHref, scoringCardsHref } from '../src/content/shared.ts';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 export const seedFile = path.join(root, 'assets', 'content', 'seed.ndjson');
 export const jsonFile = path.join(root, 'src', 'content', 'content.generated.json');
 export const pdfDir = path.join(root, 'public', 'materialy');
+export const coverDir = path.join(root, 'public', 'img', 'artykuly');
 
 /** A dated API version, so a later change of Sanity's API cannot change what the query returns. */
 const apiVersion = '2026-12-01';
@@ -66,17 +70,24 @@ export function readSeed(file: string = seedFile): SanityDocument[] {
     });
 }
 
-/** Reads the published documents and the PDF assets they use, in one query. */
-async function readLive(source: { projectId: string; dataset: string }): Promise<{ documents: SanityDocument[]; files: FileAsset[] }> {
+type LiveContent = { documents: SanityDocument[]; files: FileAsset[]; articles: SanityDocument[]; topics: SanityDocument[] };
+
+/**
+ * Reads the published documents, the PDF assets they use, the articles with their cover's address
+ * and type, and the topics in the order Natalia dragged them into, in one query.
+ */
+async function readLive(source: { projectId: string; dataset: string }): Promise<LiveContent> {
   const { createClient } = await import('@sanity/client');
   // No token: the dataset is public, and the build only reads published documents.
   const client = createClient({ projectId: source.projectId, dataset: source.dataset, apiVersion, useCdn: false, perspective: 'published' });
   const query = `{
     "documents": *[_type in $types && _id == _type],
-    "files": *[_type == "sanity.fileAsset" && count(*[_id == "kwestionariusze" && references(^._id)]) > 0]{ _id, url, mimeType, size }
+    "files": *[_type == "sanity.fileAsset" && count(*[_id == "kwestionariusze" && references(^._id)]) > 0]{ _id, url, mimeType, size },
+    "articles": *[_type == "artykul"]{ ..., okladka{ _type, asset->{ url, mimeType } } },
+    "topics": *[_type == "tematArtykulu"] | order(orderRank)
   }`;
   try {
-    return await client.fetch<{ documents: SanityDocument[]; files: FileAsset[] }>(query, { types: documentTypes });
+    return await client.fetch<LiveContent>(query, { types: documentTypes });
   } catch (error) {
     throw new Error(`Could not read the content from Sanity (project ${source.projectId}, dataset ${source.dataset}): ${(error as Error).message}`);
   }
@@ -100,12 +111,30 @@ function resolveFile(value: Record<string, unknown>, files: ReadonlyMap<string, 
   return asset ? { url: asset.url, mimeType: asset.mimeType, size: asset.size } : undefined;
 }
 
+/**
+ * An image field: the seed's `image@file://./okladki/<name>` as that file's `file:` address, or the
+ * live query's dereferenced asset as its address and type. Unresolved: left out, so the schema names
+ * the field as missing.
+ */
+function resolveImage(value: Record<string, unknown>, seedDir: string): ImageFile | undefined {
+  const seedAsset = value._sanityAsset;
+  if (typeof seedAsset === 'string') {
+    const match = /^image@file:\/\/(.+)$/.exec(seedAsset);
+    if (!match?.[1]) throw new Error(`Seed image field "${seedAsset}" must look like image@file://./okladki/<name>.png`);
+    return { url: pathToFileURL(path.resolve(seedDir, match[1])).href };
+  }
+  const asset = value.asset as { url?: unknown; mimeType?: unknown } | null | undefined;
+  if (typeof asset?.url !== 'string') return undefined;
+  return typeof asset.mimeType === 'string' ? { url: asset.url, mimeType: asset.mimeType } : { url: asset.url };
+}
+
 function clean(value: unknown, files: ReadonlyMap<string, FileAsset>, seedDir: string): unknown {
   if (Array.isArray(value)) return value.map((item) => clean(item, files, seedDir));
   if (value === null || typeof value !== 'object') return value;
   const object = value as Record<string, unknown>;
   if (object._type === 'slug') return object.current;
   if (object._type === 'file') return resolveFile(object, files, seedDir);
+  if (object._type === 'image') return resolveImage(object, seedDir);
   const type = typeof object._type === 'string' ? object._type : undefined;
   const result: Record<string, unknown> = {};
   for (const [key, field] of Object.entries(object)) {
@@ -123,10 +152,24 @@ function clean(value: unknown, files: ReadonlyMap<string, FileAsset>, seedDir: s
   return result;
 }
 
+/** The published documents of one collection type; drafts are left out. */
+const publishedOfType = (documents: readonly SanityDocument[], type: string) => documents.filter((d) => d._type === type && !d._id.startsWith('drafts.'));
+
+/** Topic order: by `orderRank`, which the Studio's drag-and-drop list keeps; a topic without one keeps its place. */
+const byRank = (a: SanityDocument, b: SanityDocument) => {
+  const [x, y] = [a.orderRank, b.orderRank];
+  if (typeof x !== 'string' || typeof y !== 'string' || x === y) return 0;
+  return x < y ? -1 : 1;
+};
+
 /**
- * The documents as the content schema expects them: one entry per document type, Sanity's own
- * fields removed, slugs flattened to their text and file fields resolved to their asset (live) or
- * to the seed's file next to it (seed). Not yet checked: pass the result to `parseContent`.
+ * The documents as the content schema expects them: one entry per document type, plus the lists
+ * `articles` and `articleTopics` (topics by `orderRank`). Sanity's own fields are removed, slugs
+ * flattened to their text, file and image fields resolved to their asset (live) or to the seed's
+ * file next to it (seed). Each article's topic references become the topics' names, in the order
+ * they were picked; a reference no published topic has becomes `missingTopicPrefix` and its id.
+ * This runs before `clean`, which drops `_ref` and `_id`. Not yet checked: pass the result to
+ * `parseContent`.
  */
 export function toContentInput(documents: readonly SanityDocument[], files: readonly FileAsset[] = [], seedDir: string = path.dirname(seedFile)): Record<string, unknown> {
   const byId = new Map(files.map((file) => [file._id, file]));
@@ -135,6 +178,19 @@ export function toContentInput(documents: readonly SanityDocument[], files: read
     const document = documents.find((d) => d._id === type && d._type === type);
     if (document) input[type] = clean(document, byId, seedDir);
   }
+  const topics = publishedOfType(documents, 'tematArtykulu').sort(byRank);
+  const topicNames = new Map(topics.map((topic) => [topic._id, topic.nazwa]));
+  const withTopicNames = (article: SanityDocument): SanityDocument => {
+    if (!Array.isArray(article.tematy)) return article;
+    const tematy = article.tematy.map((reference: unknown) => {
+      const ref = (reference as { _ref?: unknown } | null)?._ref;
+      if (typeof ref !== 'string') return reference;
+      return topicNames.has(ref) ? topicNames.get(ref) : `${missingTopicPrefix}${ref}`;
+    });
+    return { ...article, tematy };
+  };
+  input.articles = publishedOfType(documents, 'artykul').map((article) => clean(withTopicNames(article), byId, seedDir));
+  input.articleTopics = topics.map((topic) => clean(topic, byId, seedDir));
   return input;
 }
 
@@ -159,11 +215,112 @@ export function checkPdf(bytes: Uint8Array, name: string): void {
   if (bytes.length > pdfMaxBytes) throw new Error(`${name} is ${bytes.length} bytes, more than the 25 MiB a Worker serves`);
 }
 
-async function loadPdf(url: string, name: string): Promise<Uint8Array> {
+/** The bytes at a `file:` address (the seed) or an https one (Sanity's CDN, at build time only). */
+async function loadBytes(url: string, name: string): Promise<Uint8Array> {
   if (url.startsWith('file:')) return readFileSync(fileURLToPath(url));
   const response = await fetch(url);
   if (!response.ok) throw new Error(`Could not download ${name} from ${url}: HTTP ${response.status}`);
   return new Uint8Array(await response.arrayBuffer());
+}
+
+// ---- Covers ------------------------------------------------------------------------------
+
+/** Covers are cropped from the centre to 16:10 for the page. */
+const coverRatio = 16 / 10;
+/** The WebP widths of a cover, never wider than its source. */
+const coverWidths = [480, 800, 1200, 1600] as const;
+const coverQuality = 80;
+const sharingSize = { width: 1200, height: 630 } as const;
+const sharingQuality = 85;
+/** Every setting that shapes the files; part of each name's hash, so a change makes new names. */
+const coverSettings = `16:10|webp-q${coverQuality}|${coverWidths.join(',')}|jpeg-q${sharingQuality}-${sharingSize.width}x${sharingSize.height}`;
+const coverHref = (name: string) => `/img/artykuly/${name}`;
+
+/** One article's cover, read and checked, with the names and sizes of its files; nothing written yet. */
+export type PreparedCover = { adres: string; bytes: Uint8Array; cover: Cover };
+
+/**
+ * Reads every article's cover and checks that sharp can read it as a JPEG, PNG or WebP image. Works
+ * out the files the page will use: WebP widths from `coverWidths` up to the source's width after the
+ * 16:10 crop (one WebP at the source's own width when it is narrower than the first), and the sharing
+ * JPEG, each named `<adres>-<hash>`, where the hash covers the bytes and the settings. Writes nothing,
+ * so a refused cover stops the build before any file changes. A refusal names the article.
+ */
+export async function prepareCovers(content: Pick<Content, 'articles'>): Promise<PreparedCover[]> {
+  return Promise.all(
+    content.articles.map(async (article, index) => {
+      const refuse = (message: string) => new Error(`Content check failed: ${describeIssue({ path: ['articles', index, 'okladka'], message }, content)}`);
+      let bytes: Uint8Array;
+      try {
+        bytes = await loadBytes(article.okladka.url, `the cover of ${article.adres}`);
+      } catch (error) {
+        throw refuse(`could not read the image: ${(error as Error).message}`);
+      }
+      const meta = await sharp(bytes)
+        .metadata()
+        .catch(() => undefined);
+      const problem = meta ? checkImageAsset({ mimeType: `image/${meta.format}` }) : 'To nie jest obraz.';
+      if (!meta || problem) throw refuse(`${problem ?? ''} (the file is ${meta?.format ?? 'not an image'})`.trim());
+      const { width, height } = meta.autoOrient;
+      const croppedWidth = Math.min(width, Math.round(height * coverRatio));
+      const fitting = coverWidths.filter((w) => w <= croppedWidth);
+      const widths = fitting.length > 0 ? fitting : [croppedWidth];
+      const hash = createHash('sha256').update(bytes).update(coverSettings).digest('hex').slice(0, 10);
+      const files = widths.map((w) => ({ width: w, file: coverHref(`${article.adres}-${hash}-${w}.webp`) }));
+      const widest = widths[widths.length - 1] ?? croppedWidth;
+      const cover: Cover = {
+        files,
+        width: widest,
+        height: Math.round(widest / coverRatio),
+        sharing: { file: coverHref(`${article.adres}-udostepnianie-${hash}.jpg`), ...sharingSize },
+      };
+      return { adres: article.adres, bytes, cover };
+    }),
+  );
+}
+
+/**
+ * Writes the prepared covers' files into `dir`, skipping those already there (their names carry the
+ * hash), and removes every other file in `dir`. Each file is written under a temporary name and then
+ * renamed, so an interrupted build never leaves a cut-off file under a name a later build skips.
+ * Returns how many files it wrote.
+ */
+export async function writeCovers(prepared: readonly PreparedCover[], dir: string): Promise<number> {
+  mkdirSync(dir, { recursive: true });
+  const keep = new Set<string>();
+  let written = 0;
+  const put = async (href: string, make: () => Promise<Buffer>) => {
+    const name = path.posix.basename(href);
+    keep.add(name);
+    const target = path.join(dir, name);
+    if (existsSync(target)) return;
+    writeFileSync(`${target}.tmp`, await make());
+    renameSync(`${target}.tmp`, target);
+    written += 1;
+  };
+  for (const { bytes, cover } of prepared) {
+    for (const { width, file } of cover.files) {
+      await put(file, () =>
+        sharp(bytes)
+          .autoOrient()
+          .resize({ width, height: Math.round(width / coverRatio), fit: 'cover', position: 'centre' })
+          .webp({ quality: coverQuality, effort: 6 })
+          .toBuffer(),
+      );
+    }
+    await put(cover.sharing.file, () =>
+      sharp(bytes)
+        .autoOrient()
+        .resize({ ...sharingSize, fit: 'cover', position: 'centre' })
+        .jpeg({ quality: sharingQuality, mozjpeg: true })
+        .toBuffer(),
+    );
+  }
+  // Files no current cover uses (an old hash, a removed article, a cut-off temporary file) go.
+  for (const name of readdirSync(dir)) {
+    if (!keep.has(name)) rmSync(path.join(dir, name), { recursive: true, force: true });
+  }
+  return written;
 }
 
 // ---- The step ----------------------------------------------------------------------------
@@ -173,19 +330,23 @@ export type RunOptions = {
   env: Readonly<Record<string, string | undefined>>;
   jsonFile?: string;
   pdfDir?: string;
+  coverDir?: string;
   seedFile?: string;
 };
 
 /** Reads, checks and writes the content. Every check runs before the first file is written. */
-export async function run(options: RunOptions): Promise<{ source: 'snapshot' | 'live'; pdfs: number }> {
+export async function run(options: RunOptions): Promise<{ source: 'snapshot' | 'live'; pdfs: number; articles: number; coverFiles: number }> {
   const source = chooseSource(options.argv, options.env);
   const seed = options.seedFile ?? seedFile;
-  const input = source.kind === 'seed' ? toContentInput(readSeed(seed), [], path.dirname(seed)) : await readLive(source).then((live) => toContentInput(live.documents, live.files));
+  const input =
+    source.kind === 'seed'
+      ? toContentInput(readSeed(seed), [], path.dirname(seed))
+      : await readLive(source).then((live) => toContentInput([...live.documents, ...live.topics, ...live.articles], live.files));
   const content = parseContent(input);
 
   const pdfs = await Promise.all(
     pdfFiles(content).map(async (pdf) => {
-      const bytes = await loadPdf(pdf.file.url, pdf.name);
+      const bytes = await loadBytes(pdf.file.url, pdf.name);
       checkPdf(bytes, pdf.name);
       // The generated file names the served address, not a Sanity or local one.
       Object.assign(pdf.file, { url: pdf.href, mimeType: pdfMimeType, size: bytes.length });
@@ -193,22 +354,27 @@ export async function run(options: RunOptions): Promise<{ source: 'snapshot' | '
     }),
   );
 
+  const covers = await prepareCovers(content);
+  // The generated file names the served cover files, not a Sanity or local address.
+  const articles = content.articles.map((article, index) => ({ ...article, okladka: covers[index]?.cover }));
+
   const kind = source.kind === 'seed' ? 'snapshot' : 'live';
   const outJson = options.jsonFile ?? jsonFile;
   const outPdfs = options.pdfDir ?? pdfDir;
   mkdirSync(path.dirname(outJson), { recursive: true });
-  writeFileSync(outJson, `${JSON.stringify({ source: kind, ...content }, null, 2)}\n`);
+  writeFileSync(outJson, `${JSON.stringify({ source: kind, ...content, articles }, null, 2)}\n`);
   rmSync(outPdfs, { recursive: true, force: true });
   mkdirSync(outPdfs, { recursive: true });
   for (const pdf of pdfs) writeFileSync(path.join(outPdfs, pdf.name), pdf.bytes);
-  return { source: kind, pdfs: pdfs.length };
+  const coverFiles = await writeCovers(covers, options.coverDir ?? coverDir);
+  return { source: kind, pdfs: pdfs.length, articles: articles.length, coverFiles };
 }
 
 if (import.meta.main) {
   try {
     const result = await run({ argv: process.argv.slice(2), env: process.env });
     const where = result.source === 'live' ? `live, dataset ${process.env.SANITY_DATASET?.trim()}` : 'snapshot, assets/content/seed.ndjson';
-    console.log(`content: ${where}; ${result.pdfs} PDFs in public/materialy/`);
+    console.log(`content: ${where}; ${result.pdfs} PDFs in public/materialy/; ${result.articles} articles, ${result.coverFiles} new cover files in public/img/artykuly/`);
   } catch (error) {
     console.error(`content: ${(error as Error).message}`);
     process.exitCode = 1;

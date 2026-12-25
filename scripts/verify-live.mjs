@@ -41,13 +41,15 @@ async function run(address, siteUrl) {
   const site = expectedSite(siteUrl);
   const onWorkersDev = new URL(origin).hostname.endsWith('.workers.dev');
 
-  async function get(path, status = 200) {
-    let response;
+  async function request(path) {
     try {
-      response = await fetch(origin + path, { redirect: 'manual', signal: AbortSignal.timeout(15000) });
+      return await fetch(origin + path, { redirect: 'manual', signal: AbortSignal.timeout(15000) });
     } catch (error) {
       return fail(`${path}: no answer (${error instanceof Error ? error.message : error})`);
     }
+  }
+  async function get(path, status = 200) {
+    const response = await request(path);
     check(response.status === status, `${path}: expected status ${status}, got ${response.status}`);
     console.log(status, path);
     return response;
@@ -80,11 +82,7 @@ async function run(address, siteUrl) {
     check(/frame-ancestors 'none'/.test(header(response, 'content-security-policy')), `${path}: the CSP lacks frame-ancestors 'none'`);
   }
 
-  const htmlOf = {};
-  for (const page of pages) {
-    const response = await get(page.path);
-    const html = await response.text();
-    htmlOf[page.path] = html;
+  function checkPage(page, response, html) {
     securityHeaders(response, page.path);
     check(/max-age=0, must-revalidate/.test(header(response, 'cache-control')), `${page.path}: cache-control is "${header(response, 'cache-control')}"`);
     const noindexInHtml = /noindex/i.test(robotsMeta(html));
@@ -98,6 +96,48 @@ async function run(address, siteUrl) {
       check(canonicals.length === 0, `${page.path}: has a canonical link, found ${canonicals.join(', ')}`);
       if (!site) check(noindexInHeader, `${page.path}: the X-Robots-Tag header lacks noindex`);
     }
+  }
+
+  const htmlOf = {};
+  for (const page of pages) {
+    const response = await get(page.path);
+    const html = await response.text();
+    htmlOf[page.path] = html;
+    checkPage(page, response, html);
+  }
+
+  // The articles exist only while one is published: then /artykuly and each article are indexed pages.
+  // Without one /artykuly answers 404 and nothing links to it. The article checked is the list's first card.
+  const articlePaths = [];
+  const list = await request('/artykuly');
+  const homeLinksArticles = (htmlOf['/'] ?? '').includes('href="/artykuly"');
+  if (list.status === 404) {
+    await list.body?.cancel();
+    console.log('404 /artykuly: no article is published, the article checks are skipped');
+    check(!homeLinksArticles, '/: links to /artykuly, which answers 404');
+  } else {
+    check(list.status === 200, `/artykuly: expected status 200 or 404, got ${list.status}`);
+    console.log(200, '/artykuly');
+    const listHtml = await list.text();
+    checkPage({ path: '/artykuly', indexed: true }, list, listHtml);
+    check(homeLinksArticles, '/: does not link to /artykuly');
+    const path = listHtml.match(/href="(\/artykuly\/[^"/?#]+)"/)?.[1];
+    check(path, '/artykuly: no card links to an article');
+    const response = await get(path);
+    const html = await response.text();
+    checkPage({ path, indexed: true }, response, html);
+    articlePaths.push('/artykuly', path);
+    const unknown = await get('/artykuly/nie-ma-takiego-artykulu', 404);
+    await unknown.body?.cancel();
+    // The covers are the site's own files: the CSP allows pictures from the site only.
+    const pictures = [...html.matchAll(/<img\b[^>]*\ssrc="([^"]+)"/g)].map((m) => m[1]);
+    const cover = pictures.find((src) => src.startsWith('/img/artykuly/'));
+    check(cover, `${path}: no cover under /img/artykuly/`);
+    for (const src of pictures) check(src.startsWith('/') && !src.startsWith('//'), `${path}: the picture ${src} is not on the site's own address`);
+    const picture = await get(cover);
+    check(/^image\//.test(header(picture, 'content-type')), `${cover}: content-type is "${header(picture, 'content-type')}", expected a picture`);
+    check(/max-age=31536000/.test(header(picture, 'cache-control')) && /immutable/.test(header(picture, 'cache-control')), `${cover}: cache-control is "${header(picture, 'cache-control')}", expected one year and immutable`);
+    await picture.body?.cancel();
   }
 
   const missing = await get('/takiej-strony-nie-ma', 404);
@@ -137,6 +177,7 @@ async function run(address, siteUrl) {
     const sitemap = await (await get('/sitemap.xml')).text();
     check(sitemap.includes(`<loc>${site}/</loc>`) && sitemap.includes(`<loc>${site}/dla-pacjenta</loc>`), '/sitemap.xml: lacks the home page or /dla-pacjenta');
     check(!sitemap.includes('/prywatnosc'), '/sitemap.xml: lists /prywatnosc');
+    for (const path of articlePaths) check(sitemap.includes(`<loc>${site}${path}</loc>`), `/sitemap.xml: lacks ${path}`);
   } else {
     check(!/sitemap:/i.test(robots), '/robots.txt: names a sitemap although SITE_URL is not set');
     await get('/sitemap.xml', 404);

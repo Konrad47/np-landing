@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "built": "2026-12-23T15:04:35Z",
+  "built": "2026-12-25T12:05:06Z",
   "sources": [
     {
       "path": "src/app/globals.css",
@@ -19,17 +19,17 @@
     },
     {
       "path": "src/components/site-header.tsx",
-      "hash": "63345c4be58978353eed7be927a8bcebf84fb4ae",
+      "hash": "aa4c70acef698e8da54ae8d0e5572a0953cb8608",
       "kind": "shell"
     },
     {
       "path": "src/components/site-header.module.css",
-      "hash": "c18db18901ff7000e6949145d2b005bcbdca7c62",
+      "hash": "52485391380c29160d78cb25b2891201277637d8",
       "kind": "shell"
     },
     {
       "path": "src/components/site-footer.tsx",
-      "hash": "5fc6667c7af2851e3307177890724df4bb02ba7f",
+      "hash": "f4ab142395abb695498d4980a6968c30476e0b3e",
       "kind": "shell"
     },
     {
@@ -54,17 +54,17 @@
     },
     {
       "path": "src/content/navigation.ts",
-      "hash": "06922faeea97732a1139726978cceb023d17b1fa",
+      "hash": "d5c3d27b11ed7d28cfe12409aa881b3941dc6e09",
       "kind": "shell"
     },
     {
       "path": "assets/content/seed.ndjson",
-      "hash": "436e68695ed8495e41687ad15dac352f92c24625",
+      "hash": "73dc273619e31357b5e86dd504139423b884e757",
       "kind": "i18n"
     },
     {
       "path": "src/app/page.tsx",
-      "hash": "06c11024c9dbf5001c07711e9af458bed276cdeb",
+      "hash": "ea5f71d65b13b22b91f2e0893de053a220ffeb4d",
       "kind": "screen"
     },
     {
@@ -138,6 +138,31 @@
       "kind": "screen"
     },
     {
+      "path": "src/sections/latest-articles.tsx",
+      "hash": "6fc910dc426e5196f7e46abef4290aab4b24ce22",
+      "kind": "screen"
+    },
+    {
+      "path": "src/sections/latest-articles.module.css",
+      "hash": "6592b32c5884d3c47b4b61781195e0a812547437",
+      "kind": "screen"
+    },
+    {
+      "path": "src/articles/article-card.tsx",
+      "hash": "d000f52757433f7131476b4b36e3ef5d5a1e6fda",
+      "kind": "screen"
+    },
+    {
+      "path": "src/articles/article-card.module.css",
+      "hash": "6808472c9983968a1cd73695053e76a8e38fc47f",
+      "kind": "screen"
+    },
+    {
+      "path": "src/articles/article-meta.tsx",
+      "hash": "d5c7b18761ee634843424aa24509ace61e06e68d",
+      "kind": "screen"
+    },
+    {
       "path": "src/sections/faq.tsx",
       "hash": "a97949d4889ba5f9e4ce1114f6c966d6cb9e5dec",
       "kind": "screen"
@@ -174,12 +199,12 @@
     },
     {
       "path": "src/components/rich-text.tsx",
-      "hash": "645e8c1bb2b638590b8225450937450127a7a01c",
+      "hash": "30a3daaa29f7248550e95785e96b602c08fa718b",
       "kind": "screen"
     },
     {
       "path": "src/content/content.ts",
-      "hash": "dfd104f1174e37f814feb3e6c5db6f2eec057065",
+      "hash": "1eb165b5e4697ad35477b9b1b221d4d764f57dea",
       "kind": "screen"
     },
     {
@@ -194,7 +219,7 @@
     },
     {
       "path": "src/content/reviews.ts",
-      "hash": "71099b6c2641e105efbee956247a0d32bf05294b",
+      "hash": "de9e2ffb56a16fa61ff9d8bdb82dab49e3d8f1c0",
       "kind": "screen"
     },
     {
@@ -204,7 +229,7 @@
     },
     {
       "path": "src/content/shared.ts",
-      "hash": "067782fadef12836a520c654bfd3f5ea0ba21b01",
+      "hash": "6fef794401711fe52e8f0387e17e0bbc966bbff8",
       "kind": "screen"
     },
     {
@@ -229,7 +254,7 @@
     },
     {
       "path": "src/app/dla-pacjenta/page.tsx",
-      "hash": "1f698c993d6dd3250bdb3c9488767b2d8404c306",
+      "hash": "0bcc6664995cd5d5e392302294fd798e3559140f",
       "kind": "screen"
     },
     {
@@ -255,6 +280,31 @@
     {
       "path": "src/content/scales.ts",
       "hash": "8b4c51bc3db723e96cc5f8cf773b112a106a16bc",
+      "kind": "screen"
+    },
+    {
+      "path": "src/app/artykuly/page.tsx",
+      "hash": "8f17035d8dfb4e424d56a4b1260f516f6da55d6a",
+      "kind": "screen"
+    },
+    {
+      "path": "src/app/artykuly/articles-page.module.css",
+      "hash": "4ba8178db04cfd7fd566b86cd259efd048baee26",
+      "kind": "screen"
+    },
+    {
+      "path": "src/articles/article-catalogue.tsx",
+      "hash": "538192686b1e757957457e119ef812f9e6c090f2",
+      "kind": "screen"
+    },
+    {
+      "path": "src/app/artykuly/[slug]/page.tsx",
+      "hash": "071fab49fa056d983cffc6ff6b4ab0378b1e2cd8",
+      "kind": "screen"
+    },
+    {
+      "path": "src/app/artykuly/[slug]/article-page.module.css",
+      "hash": "fe3c52d37527ee21fcce758bb479fc8471b07f41",
       "kind": "screen"
     }
   ],
@@ -286,6 +336,22 @@
     {
       "path": "assets/photos/latarnia.webp",
       "hash": "740027fe459c06ce6b5b810590198c1397094872"
+    },
+    {
+      "path": "assets/content/okladki/lek-ktory-nie-mija.png",
+      "hash": "0cd3faf732c1c76ff28fcdb64965e75196a8cca2"
+    },
+    {
+      "path": "assets/content/okladki/adhd-u-doroslych.png",
+      "hash": "0024cbb63a0a8254fed2e7b973abba49081435a7"
+    },
+    {
+      "path": "assets/content/okladki/sen-a-stres.png",
+      "hash": "015ed16186cdeea9abcf5c014e7025ab5a2fc3fd"
+    },
+    {
+      "path": "assets/content/okladki/pierwsza-wizyta.png",
+      "hash": "ba7b4065afc2ea5add87ae83c6afb2413c7a5980"
     }
   ],
   "references": [
@@ -308,6 +374,11 @@
         "src/sections/adhd.module.css",
         "src/sections/reviews.tsx",
         "src/sections/reviews.module.css",
+        "src/sections/latest-articles.tsx",
+        "src/sections/latest-articles.module.css",
+        "src/articles/article-card.tsx",
+        "src/articles/article-card.module.css",
+        "src/articles/article-meta.tsx",
         "src/sections/faq.tsx",
         "src/sections/faq.module.css",
         "src/sections/booking.tsx",
@@ -335,7 +406,8 @@
         "src/sections/contact.tsx",
         "src/sections/contact.module.css",
         "src/content/content.ts",
-        "src/content/faq.tsx"
+        "src/content/faq.tsx",
+        "src/content/contact.ts"
       ]
     },
     {
@@ -348,7 +420,8 @@
         "src/contact-form/contact-form.module.css",
         "src/contact-form/schema.ts",
         "src/contact-form/switch.ts",
-        "src/content/contact.ts"
+        "src/content/contact.ts",
+        "src/content/content.ts"
       ]
     },
     {
@@ -361,9 +434,39 @@
         "src/patient/scale-catalogue.tsx",
         "src/patient/scale-catalogue.module.css",
         "src/content/scales.ts",
+        "src/content/content.ts",
+        "src/content/shared.ts"
+      ]
+    },
+    {
+      "slug": "artykuly",
+      "title": "Artykuły",
+      "sources": [
+        "src/app/artykuly/page.tsx",
+        "src/app/artykuly/articles-page.module.css",
+        "src/components/title-band.module.css",
+        "src/articles/article-catalogue.tsx",
+        "src/articles/article-card.tsx",
+        "src/articles/article-card.module.css",
+        "src/articles/article-meta.tsx",
+        "src/patient/scale-catalogue.module.css",
+        "src/content/content.ts",
+        "src/content/shared.ts"
+      ]
+    },
+    {
+      "slug": "artykul",
+      "title": "Artykuł",
+      "sources": [
+        "src/app/artykuly/[slug]/page.tsx",
+        "src/app/artykuly/[slug]/article-page.module.css",
+        "src/components/title-band.module.css",
+        "src/articles/article-meta.tsx",
+        "src/components/rich-text.tsx",
+        "src/content/content.ts",
         "src/content/shared.ts"
       ]
     }
   ],
-  "digest": "f24563e2c124bf7473127a6caa5642f1c191515f"
+  "digest": "29961e961b722047791efc63a8c1a835aa9f8813"
 }

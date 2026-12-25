@@ -1,9 +1,17 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { expect, test, type APIResponse, type Page } from '@playwright/test';
+// What the build wrote: the specs run in Node, which does not load the app's content modules.
+import generated from '../../src/content/content.generated.json' with { type: 'json' };
+import type { Content } from '../../src/content/shared';
+
+// Typed through the content model: with no article published, the JSON's own type would be `never[]`
+// and `next build`, which type-checks the specs too, would fail.
+const content = generated as unknown as Pick<Content, 'articles' | 'articleTopics'>;
 
 const root = join(import.meta.dirname, '..', '..');
-const pagePaths = ['/', '/dla-pacjenta', '/prywatnosc'];
+const article = `/artykuly/${content.articles[0]!.adres}`;
+const pagePaths = ['/', '/dla-pacjenta', '/prywatnosc', '/artykuly', article];
 const pageHeaders = {
   'x-content-type-options': 'nosniff',
   'referrer-policy': 'same-origin',
@@ -29,9 +37,9 @@ const immutable = 'public, max-age=31536000, immutable';
 const directives = (response: APIResponse) =>
   (response.headers()['content-security-policy'] ?? '').split(';').map((part) => part.trim()).filter(Boolean).sort();
 
-test('three pages answer 200, old .html addresses and unknown ones 404 without a redirect, sitemap 404, robots.txt lets crawlers in', async ({ request }) => {
+test('the pages answer 200, old .html addresses and unknown ones 404 without a redirect, sitemap 404, robots.txt lets crawlers in', async ({ request }) => {
   for (const path of pagePaths) expect((await request.get(path, { maxRedirects: 0 })).status(), path).toBe(200);
-  for (const path of ['/index.html', '/dla-pacjenta.html', '/prywatnosc.html', '/panel.html', '/nie-ma-takiej-strony', '/dla-pacjenta/x']) {
+  for (const path of ['/index.html', '/dla-pacjenta.html', '/prywatnosc.html', '/panel.html', '/nie-ma-takiej-strony', '/dla-pacjenta/x', '/artykuly/nie-ma']) {
     const response = await request.get(path, { maxRedirects: 0 });
     expect(response.status(), path).toBe(404);
     expect(response.headers().location, path).toBeUndefined();
@@ -50,6 +58,7 @@ test('every kind of response carries the headers and caching of the spec, and no
   const home = await request.get('/');
   const html = await home.text();
   const patientHtml = await (await request.get('/dla-pacjenta')).text();
+  const articleHtml = await (await request.get(article)).text();
 
   for (const path of [...pagePaths, '/robots.txt', '/nie-ma-takiej-strony']) {
     const response = await request.get(path);
@@ -70,11 +79,12 @@ test('every kind of response carries the headers and caching of the spec, and no
 
   const asset = /\/_next\/static\/[^"'\s)]+\.(?:js|css)/.exec(html)?.[0];
   const photo = /\/img\/foto\/[\w.-]+\.webp/.exec(html)?.[0];
+  const cover = /\/img\/artykuly\/[\w.-]+\.webp/.exec(articleHtml)?.[0];
   const pdf = '/materialy/punktacja.pdf';
   expect(patientHtml, 'the patient page links the scoring cards').toContain(`href="${pdf}"`);
   expect(patientHtml).not.toContain('kwestionariusze.pdf');
-  expect([asset, photo], 'the pages link a hashed file and a photo').not.toContain(undefined);
-  for (const path of [asset!, photo!]) {
+  expect([asset, photo, cover], 'the pages link a hashed file, a photo and a cover').not.toContain(undefined);
+  for (const path of [asset!, photo!, cover!]) {
     const response = await request.get(path);
     expect(response.status(), path).toBe(200);
     expect(response.headers()['cache-control'], path).toBe(immutable);
@@ -177,6 +187,12 @@ test('no CSP violation, console error or failed file while scrolling through eac
     await page.locator('main').waitFor();
     if (path === '/') await page.locator('#opinie figure[aria-hidden]').first().waitFor({ state: 'attached' });
     await scrollThrough(page);
+    // Every cover on the page has loaded, so a blocked picture would have shown as a violation.
+    if (path.startsWith('/artykuly')) {
+      const covers = page.locator('main img[src^="/img/artykuly/"]');
+      expect(await covers.count(), path).toBeGreaterThan(0);
+      await expect.poll(() => covers.evaluateAll((images) => images.every((image) => (image as HTMLImageElement).complete && (image as HTMLImageElement).naturalWidth > 0)), path).toBe(true);
+    }
     const violations = await page.evaluate(() => (window as unknown as { __csp: string[] }).__csp);
     expect(violations, path).toEqual([]);
   }

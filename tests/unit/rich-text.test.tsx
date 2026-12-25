@@ -59,3 +59,11 @@ describe('rich text', () => {
     expect(render([block([span(text)])])).toBe(`<p>${text}</p>`);
   });
 });
+
+describe('rich text lists', () => {
+  it('renders bullet items as <ul> and numbered ones as <ol>', () => {
+    const item = (text: string, listItem: 'bullet' | 'number'): Block => ({ ...block([span(text)]), listItem, level: 1 });
+    const html = render([item('a', 'bullet'), item('b', 'bullet'), block([span('między')]), item('1', 'number')]);
+    expect(html).toBe('<ul><li>a</li><li>b</li></ul><p>między</p><ol><li>1</li></ol>');
+  });
+});

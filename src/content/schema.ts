@@ -4,11 +4,13 @@
 // type` for types, erasable syntax only.
 
 import { z } from 'zod';
-import type { Block, Field, ListField, PdfFile, RichKind, Topic, ValueField, ValueKind } from './model.ts';
+import type { Block, Field, ImageFile, ListField, PdfFile, RichKind, Topic, ValueField, ValueKind } from './model.ts';
 import {
   addressPattern,
+  checkImageAsset,
   checkPdfAsset,
   checkTokens,
+  collections,
   documents,
   findDuplicateIds,
   httpsPattern,
@@ -31,12 +33,16 @@ type KindValue = {
   opis: Block[];
   wiersz: [Block];
   dokument: Block[];
+  tresc: Block[];
   liczba: number;
   adres: string;
   pdf: PdfFile;
   id: string;
   data: string;
   temat: Topic;
+  obraz: ImageFile;
+  /** Topic names, in the order the article lists them. */
+  tematy: string[];
 };
 
 type FieldValue<F> = F extends { kind: 'obiekt'; fields: infer Fs extends readonly Field[] }
@@ -59,7 +65,15 @@ type Fields<Fs extends readonly Field[]> = Flat<
   }
 >;
 
-type ModelContent = { [D in (typeof documents)[number] as D['type']]: Fields<D['fields']> };
+type CollectionFields<T extends (typeof collections)[number]['type']> = Fields<Extract<(typeof collections)[number], { type: T }>['fields']>;
+
+type ModelContent = { [D in (typeof documents)[number] as D['type']]: Fields<D['fields']> } & {
+  articles: CollectionFields<'artykul'>[];
+  articleTopics: CollectionFields<'tematArtykulu'>[];
+};
+
+/** Where the collections sit in the content, by collection type. */
+const collectionKeys = { articles: 'artykul', articleTopics: 'tematArtykulu' } as const;
 
 // ---- Rules for each kind -----------------------------------------------------------------
 
@@ -88,7 +102,12 @@ function richRule(kind: RichKind): z.ZodType<Block[]> {
       style: z.enum(rules.styles, { error: `style must be one of: ${rules.styles.join(', ')}` }),
       children: z.array(span).min(1),
       markDefs: z.array(linkDef),
-      listItem: z.undefined({ error: 'lists are not allowed' }).optional(),
+      ...(rules.lists.length > 0
+        ? {
+            listItem: z.enum(rules.lists, { error: `a list must be one of: ${rules.lists.join(', ')}` }).optional(),
+            level: z.literal(1, { error: 'only one list level (level 1) is allowed' }).optional(),
+          }
+        : { listItem: z.undefined({ error: 'lists are not allowed' }).optional() }),
     })
     .superRefine((value, ctx) => {
       if (!rules.link && value.markDefs.length > 0) ctx.addIssue({ code: 'custom', message: 'links are not allowed here' });
@@ -118,6 +137,7 @@ function valueRule(field: ValueField): z.ZodType {
     case 'opis':
     case 'wiersz':
     case 'dokument':
+    case 'tresc':
       return richRule(kind);
     case 'liczba': {
       let rule = z.number({ error: expected('a number') }).int('must be a whole number');
@@ -145,6 +165,21 @@ function valueRule(field: ValueField): z.ZodType {
       return z.iso.date({ error: expected('a date such as 2025-12-03') });
     case 'temat':
       return z.enum(topics, { error: `must be one of: ${topics.join(', ')}` });
+    case 'obraz':
+      return z
+        .object({ url: z.string().min(1), mimeType: z.string().optional() }, { error: expected('an uploaded image') })
+        .superRefine((value, ctx) => {
+          const problem = checkImageAsset(value);
+          if (problem) ctx.addIssue({ code: 'custom', message: problem });
+        });
+    case 'tematy':
+      return z
+        .array(z.string({ error: expected('a topic name') }).min(1, 'a topic name is empty'), { error: expected('a list of topics') })
+        .min(1, 'needs at least 1 topic')
+        .superRefine((names, ctx) => {
+          const repeated = findDuplicateIds(names);
+          if (repeated.length > 0) ctx.addIssue({ code: 'custom', message: `topic repeated: ${repeated.join(', ')}` });
+        });
   }
 }
 
@@ -173,19 +208,43 @@ function objectRule(fields: readonly Field[], path: string): z.ZodType {
   return z.object(Object.fromEntries(fields.map((f) => [f.name, fieldRule(f, `${path}.${f.name}`)])), { error: expected('a set of fields') });
 }
 
-/** The schema of all content: one object per document type, as the model lists them. */
-export const contentSchema = z.object(
-  Object.fromEntries(documents.map((d) => [d.type, objectRule(d.fields, d.type)])),
-) as unknown as z.ZodType<ModelContent>;
+/**
+ * The schema of all content: one object per fixed document type, as the model lists them, and one
+ * list per collection (`articles`, `articleTopics`), empty when absent. Token paths in a collection
+ * start with its type, for example `artykul.tresc`.
+ */
+export const contentSchema = z.object({
+  ...Object.fromEntries(documents.map((d) => [d.type, objectRule(d.fields, d.type)])),
+  ...Object.fromEntries(
+    Object.entries(collectionKeys).map(([key, type]) => [
+      key,
+      z.array(objectRule(collections.find((c) => c.type === type)?.fields ?? [], type), { error: expected('a list of documents') }).default([]),
+    ]),
+  ),
+}) as unknown as z.ZodType<ModelContent>;
 
 export type Content = z.infer<typeof contentSchema>;
+
+/**
+ * An article's cover once the build has cut it into the site's own files (`/img/artykuly/…`): the
+ * WebP files cropped to 16:10, narrowest first, the size of the widest, and the 1200×630 JPEG for
+ * sharing. The generated file holds this in place of the uploaded image.
+ */
+export type Cover = {
+  files: { width: number; file: string }[];
+  width: number;
+  height: number;
+  sharing: { file: string; width: number; height: number };
+};
 
 // ---- Errors that name the document, the field and the rule ---------------------------------
 
 /** The Studio titles along a path, for example `Kwestionariusze › Identyfikator`. */
 function titlesOf(path: readonly PropertyKey[]): string {
   const titles: string[] = [];
-  let fields: readonly Field[] | undefined = documents.find((d) => d.type === path[0])?.fields;
+  const [first] = path;
+  const collectionType = typeof first === 'string' && Object.hasOwn(collectionKeys, first) ? collectionKeys[first as keyof typeof collectionKeys] : undefined;
+  let fields: readonly Field[] | undefined = (collectionType ? collections.find((c) => c.type === collectionType) : documents.find((d) => d.type === path[0]))?.fields;
   for (const key of path.slice(1)) {
     if (typeof key === 'number') continue;
     const field: Field | undefined = fields?.find((f) => f.name === key);
@@ -196,21 +255,80 @@ function titlesOf(path: readonly PropertyKey[]): string {
   return titles.join(' › ');
 }
 
-/** One line for one problem: `document "x", field "a.b[2].c" (Titles): rule`. */
-export function describeIssue(issue: { path: readonly PropertyKey[]; message: string }): string {
+/** What each collection's items are called in a problem, by content key. */
+const itemNouns = { articles: 'article', articleTopics: 'topic' } as const;
+
+/** A trimmed, non-empty text, or undefined. */
+const named = (value: unknown) => (typeof value === 'string' && value.trim() !== '' ? value.trim() : undefined);
+
+/**
+ * How a problem names a collection item: an article by its address, then its title, then its place
+ * in the list; a topic by its name, then its place. Never by array index.
+ */
+function itemLabel(key: keyof typeof collectionKeys, index: number, input: unknown): string {
+  const item = (input as Record<string, unknown[] | undefined> | undefined)?.[key]?.[index] as Record<string, unknown> | undefined;
+  const name = key === 'articles' ? (named(item?.adres) ?? named(item?.tytul)) : named(item?.nazwa);
+  return name ? `${itemNouns[key]} "${name}"` : `${itemNouns[key]} no. ${index + 1}`;
+}
+
+/**
+ * One line for one problem: `document "x", field "a.b[2].c" (Titles): rule`. A problem in a
+ * collection names the item instead, read from `input`: `article "adres", field "tresc" (Treść): rule`.
+ */
+export function describeIssue(issue: { path: readonly PropertyKey[]; message: string }, input?: unknown): string {
   const [document, ...rest] = issue.path;
   if (document === undefined) return `content: ${issue.message}`;
-  if (rest.length === 0) return `document "${String(document)}": ${issue.message}`;
-  const field = rest.map((key, i) => (typeof key === 'number' ? `[${key}]` : `${i > 0 ? '.' : ''}${String(key)}`)).join('');
+  const [index] = rest;
+  const inCollection = typeof document === 'string' && Object.hasOwn(collectionKeys, document) && typeof index === 'number';
+  const owner = inCollection ? itemLabel(document as keyof typeof collectionKeys, index, input) : `document "${String(document)}"`;
+  const fieldPath = inCollection ? rest.slice(1) : rest;
+  if (fieldPath.length === 0) return `${owner}: ${issue.message}`;
+  const field = fieldPath.map((key, i) => (typeof key === 'number' ? `[${key}]` : `${i > 0 ? '.' : ''}${String(key)}`)).join('');
   const titles = titlesOf(issue.path);
-  return `document "${String(document)}", field "${field}"${titles ? ` (${titles})` : ''}: ${issue.message}`;
+  return `${owner}, field "${field}"${titles ? ` (${titles})` : ''}: ${issue.message}`;
+}
+
+/**
+ * What the build puts in an article's topics in place of a reference that no published topic has,
+ * followed by the reference's id. It is a string, so the schema still reads the topics as names, and
+ * `collectionProblems` refuses it, naming the article and the id.
+ */
+export const missingTopicPrefix = 'missing-topic:';
+
+/**
+ * The problems that span documents, each named by the article or topic: a repeated address, a
+ * repeated topic name, and an article topic that the topic list does not hold. Tokens in articles are
+ * checked by the schema itself, field by field.
+ */
+export function collectionProblems(content: Pick<Content, 'articles' | 'articleTopics'>): string[] {
+  const problems: string[] = [];
+  const at = (key: keyof typeof collectionKeys, index: number, field: string, message: string) =>
+    problems.push(describeIssue({ path: [key, index, field], message }, content));
+
+  for (const adres of findDuplicateIds(content.articles.map((a) => a.adres))) {
+    at('articles', content.articles.findIndex((a) => a.adres === adres), 'adres', 'another article has the same address; each article needs its own');
+  }
+  const names = content.articleTopics.map((t) => t.nazwa);
+  for (const nazwa of findDuplicateIds(names)) {
+    at('articleTopics', names.indexOf(nazwa), 'nazwa', 'another topic has the same name; each topic needs its own');
+  }
+  content.articles.forEach((article, index) => {
+    for (const name of article.tematy) {
+      if (names.includes(name)) continue;
+      const message = name.startsWith(missingTopicPrefix)
+        ? `no published topic has the id "${name.slice(missingTopicPrefix.length)}"; publish it or remove it from the article`
+        : `no topic named "${name}" in Tematy artykułów`;
+      at('articles', index, 'tematy', message);
+    }
+  });
+  return problems;
 }
 
 /** The content, checked; otherwise throws an error that names the first problem. */
 export function parseContent(data: unknown): Content {
   const result = contentSchema.safeParse(data);
-  if (result.success) return result.data;
-  const first = result.error.issues[0];
-  const more = result.error.issues.length - 1;
-  throw new Error(`Content check failed: ${first ? describeIssue(first) : 'unknown problem'}${more > 0 ? ` (and ${more} more)` : ''}`);
+  const problems = result.success ? collectionProblems(result.data) : result.error.issues.map((issue) => describeIssue(issue, data));
+  if (result.success && problems.length === 0) return result.data;
+  const more = problems.length - 1;
+  throw new Error(`Content check failed: ${problems[0] ?? 'unknown problem'}${more > 0 ? ` (and ${more} more)` : ''}`);
 }

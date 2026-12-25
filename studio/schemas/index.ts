@@ -1,32 +1,41 @@
 // The Studio's schema, made from the content model in src/content/model.ts: one document type per
-// model document, one field per model field, with the same rules the build checks. Change the
-// model, not this file, to add or rename a text.
+// model document and collection, one field per model field, with the same rules the build checks.
+// Change the model, not this file, to add or rename a text.
 
 import {
   defineArrayMember,
   defineField,
   defineType,
+  getDraftId,
+  getPublishedId,
   type ArrayOfType,
   type FieldDefinition,
   type SlugifierFn,
   type SlugSourceFn,
   type ValidationContext,
 } from 'sanity';
+import { orderRankField } from '@sanity/orderable-document-list';
 import {
   addressPattern,
+  checkImageAsset,
   checkPdfAsset,
   checkTokens,
+  collections,
+  collectionTypes,
   documents,
   findDuplicateIds,
   httpsPattern,
   idPattern,
+  imageMimeTypes,
   isBlankBlocks,
   isBlankText,
   isReservedId,
+  listTitles,
   markTitles,
   pdfMimeType,
   richRules,
   topics,
+  type CollectionType,
   type Field,
   type ListField,
   type ListItem,
@@ -34,8 +43,9 @@ import {
   type TokenBlock,
   type ValueField,
 } from '../../src/content/model.ts';
+import { polishDate } from '../../src/content/shared.ts';
 
-/** The API version the PDF rule reads asset details with. */
+/** The API version the file rules read asset details with. */
 const apiVersion = '2025-06-01';
 
 const addressHint = 'Adres musi zaczynać się od https://, mailto:, tel:, # albo /.';
@@ -79,6 +89,43 @@ async function pdfRule(value: { asset?: { _ref?: string } } | undefined, context
   return (asset && checkPdfAsset(asset)) ?? true;
 }
 
+/** An uploaded cover must be of a type the build can resize, with the build's own message. */
+async function imageRule(value: { asset?: { _ref?: string } } | undefined, context: ValidationContext) {
+  const ref = value?.asset?._ref;
+  if (!ref) return true;
+  const asset = await context.getClient({ apiVersion }).fetch<{ mimeType?: string } | null>('*[_id == $ref][0]{mimeType}', { ref });
+  return (asset && checkImageAsset(asset)) ?? true;
+}
+
+/**
+ * Every topic an article holds must be published: the build reads published documents only and
+ * refuses an article whose topic it cannot find. A draft-only topic is named by its draft's name.
+ */
+async function publishedTopicsRule(value: { _ref?: string }[] | undefined, context: ValidationContext) {
+  const ids = [...new Set((value ?? []).map((reference) => reference?._ref).filter((id): id is string => typeof id === 'string'))];
+  if (ids.length === 0) return true;
+  const drafts = ids.map((id) => getDraftId(id));
+  const found = await context.getClient({ apiVersion }).fetch<{ _id: string; nazwa?: string }[]>('*[_id in $ids || _id in $drafts]{_id, nazwa}', { ids, drafts });
+  const missing = ids.filter((id) => !found.some((topic) => topic._id === id));
+  if (missing.length === 0) return true;
+  const names = missing.map((id) => `„${found.find((topic) => topic._id === getDraftId(id))?.nazwa?.trim() || id}”`);
+  return missing.length === 1
+    ? `Temat ${names[0]} nie jest jeszcze opublikowany. Najpierw opublikuj temat.`
+    : `Tematy ${names.join(', ')} nie są jeszcze opublikowane. Najpierw opublikuj te tematy.`;
+}
+
+/** A topic's name no other topic has, trimmed and compared exactly, as the build compares them. */
+async function uniqueTopicNameRule(value: unknown, context: ValidationContext) {
+  const name = typeof value === 'string' ? value.trim() : '';
+  const own = context.document?._id;
+  if (name === '' || !own) return true;
+  const publishedId = getPublishedId(own);
+  const others = await context
+    .getClient({ apiVersion })
+    .fetch<(string | null)[]>("*[_type == 'tematArtykulu' && !(_id in [$draftId, $publishedId])].nazwa", { draftId: getDraftId(publishedId), publishedId });
+  return others.some((other) => typeof other === 'string' && other.trim() === name) ? 'Temat o tej nazwie już istnieje.' : true;
+}
+
 /** "BSL-23" → "bsl-23", "Łódź" → "lodz": the form `idPattern` accepts. */
 const slugify: SlugifierFn = (source) =>
   source
@@ -114,13 +161,16 @@ const linkAnnotation = defineArrayMember({
   ],
 });
 
-/** A block with only the styles, marks and links the kind allows, and no lists. */
+/** A block with only the styles, lists, marks and links the kind allows. */
 function blockMember(kind: RichKind) {
   const rules = richRules[kind];
+  const lists: readonly (keyof typeof listTitles)[] = rules.lists;
+  // An article's headings sit under its title, so Natalia sees them as subheadings.
+  const heading = kind === 'tresc' ? 'Śródtytuł' : 'Nagłówek';
   return defineArrayMember({
     type: 'block',
-    styles: rules.styles.map((value) => ({ title: value === 'h2' ? 'Nagłówek' : 'Akapit', value })),
-    lists: [],
+    styles: rules.styles.map((value) => ({ title: value === 'h2' ? heading : 'Akapit', value })),
+    lists: lists.map((value) => ({ title: listTitles[value], value })),
     marks: {
       decorators: rules.decorators.map((value) => ({ title: markTitles[value], value })),
       annotations: rules.link ? [linkAnnotation] : [],
@@ -135,13 +185,23 @@ function valueField(field: ValueField, path: string): FieldDefinition {
   const required = !field.optional;
   switch (field.kind) {
     case 'tekst':
-      return defineField({ ...base, type: 'string', validation: (rule) => [required ? rule.required() : rule, rule.custom(textRule(path))] });
+      return defineField({
+        ...base,
+        type: 'string',
+        validation: (rule) => [
+          required ? rule.required() : rule,
+          rule.custom(textRule(path)),
+          // The build refuses two topics with one name.
+          ...(path === 'tematArtykulu.nazwa' ? [rule.custom(uniqueTopicNameRule)] : []),
+        ],
+      });
     case 'akapit':
       return defineField({ ...base, type: 'text', rows: 3, validation: (rule) => [required ? rule.required() : rule, rule.custom(textRule(path))] });
     case 'akcent':
     case 'wiersz':
     case 'opis':
-    case 'dokument': {
+    case 'dokument':
+    case 'tresc': {
       const kind = field.kind;
       return defineField({
         ...base,
@@ -174,19 +234,40 @@ function valueField(field: ValueField, path: string): FieldDefinition {
         options: { accept: pdfMimeType },
         validation: (rule) => [required ? rule.required() : rule, rule.custom(pdfRule)],
       });
-    case 'id':
+    case 'obraz':
+      return defineField({
+        ...base,
+        type: 'image',
+        options: { accept: imageMimeTypes.join(',') },
+        validation: (rule) => [required ? rule.required() : rule, rule.custom(imageRule)],
+      });
+    case 'tematy':
+      return defineField({
+        ...base,
+        type: 'array',
+        // Strong references: Sanity refuses to delete a topic that an article uses. A topic is made
+        // in its own list, where it is published, never from this field.
+        of: [defineArrayMember({ type: 'reference', to: [{ type: 'tematArtykulu' }], options: { disableNew: true } })],
+        validation: (rule) => [required ? rule.required().min(1).unique() : rule.unique(), rule.custom(publishedTopicsRule)],
+      });
+    case 'id': {
+      // A document's own address keeps Sanity's default check, which compares the documents of the type.
+      const documentAddress = collectionTypes.some((type) => path === `${type}.${field.name}`);
       return defineField({
         ...base,
         type: 'slug',
-        options: {
-          source: field.from ? fromSibling(field.from) : undefined,
-          slugify,
-          // The list's own rule checks that ids differ; the default check would compare other documents.
-          isUnique: () => true,
-          disableArrayWarning: true,
-        },
+        options: documentAddress
+          ? { source: field.from, slugify }
+          : {
+              source: field.from ? fromSibling(field.from) : undefined,
+              slugify,
+              // The list's own rule checks that ids differ; the default check would compare other documents.
+              isUnique: () => true,
+              disableArrayWarning: true,
+            },
         validation: (rule) => [required ? rule.required() : rule, rule.custom(idRule)],
       });
+    }
     case 'data':
       return defineField({ ...base, type: 'date', validation: (rule) => (required ? rule.required() : rule) });
     case 'temat':
@@ -287,7 +368,7 @@ function toField(field: Field, parent: string): FieldDefinition {
 
 // ---- Documents ---------------------------------------------------------------------------
 
-export const schemaTypes = documents.map((document) =>
+const fixedTypes = documents.map((document) =>
   defineType({
     name: document.type,
     title: document.title,
@@ -296,3 +377,28 @@ export const schemaTypes = documents.map((document) =>
     preview: { prepare: () => ({ title: document.title }) },
   }),
 );
+
+/** How a collection's documents show in lists and reference fields. */
+const collectionPreviews = {
+  artykul: {
+    select: { title: 'tytul', date: 'data' },
+    prepare: ({ title, date }: { title?: string; date?: string }) => ({ title, subtitle: date ? polishDate(date) : undefined }),
+  },
+  tematArtykulu: { select: { title: 'nazwa' } },
+} satisfies Record<CollectionType, object>;
+
+const collectionSchemas = collections.map((collection) =>
+  defineType({
+    name: collection.type,
+    title: collection.title,
+    type: 'document',
+    fields: [
+      ...collection.fields.map((field) => toField(field, collection.type)),
+      // The hidden place in the order Natalia drags the topics into.
+      ...(collection.type === 'tematArtykulu' ? [orderRankField({ type: 'tematArtykulu' })] : []),
+    ],
+    preview: collectionPreviews[collection.type],
+  }),
+);
+
+export const schemaTypes = [...fixedTypes, ...collectionSchemas];

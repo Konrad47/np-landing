@@ -1,0 +1,15 @@
+{
+  "id": "2026-12-25-type-generated-content-through-the-c4d13c",
+  "label": "Type generated content through the content model",
+  "line": "- A spec or script that imports the generated content JSON types it through the content model (`Content`), never through the JSON's inferred type — why: `next build` type-checks the specs, and an empty collection is inferred as `never[]`, so a build with nothing published fails; where: every file that imports `src/content/content.generated.json`, such as the e2e specs and unit tests; shown by: the first build with no articles published",
+  "action": "new",
+  "extends": null,
+  "destination": ".maister/docs/standards/global/generated-content.md",
+  "guards": null,
+  "caught_by": null,
+  "state": "open",
+  "closed": null,
+  "seen_in": [
+    {"run":"development/2026-12-25-articles-page-sanity","date":"2026-12-25","evidence":"Group 9: the empty-state build failed type-checking in `tests/e2e/patient.spec.ts`; no standing check catches it"}
+  ]
+}

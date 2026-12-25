@@ -64,13 +64,21 @@ type RichTextProps = {
   readonly classNames?: readonly (string | undefined)[];
 };
 
-/** Paragraphs and `h2` headings. The tokens arrive filled, from content.ts. */
+/** Paragraphs, `h2` headings and, in an article, bullet and numbered lists. The tokens arrive filled, from content.ts. */
 export function RichText({ blocks, className, classNames }: RichTextProps) {
   return (
     <PortableText
       value={[...blocks]}
       components={{
         marks,
+        list: {
+          bullet: ({ children }) => <ul>{children}</ul>,
+          number: ({ children }) => <ol>{children}</ol>,
+        },
+        listItem: {
+          bullet: ({ children }) => <li>{children}</li>,
+          number: ({ children }) => <li>{children}</li>,
+        },
         block: {
           normal: ({ children, index }) => <p className={classNames?.[index] ?? className}>{children}</p>,
           h2: ({ children }) => <h2>{children}</h2>,

@@ -40,3 +40,4 @@ cloudflare-env.d.ts
 /src/lib/photos.generated.json
 /src/content/content.generated.json
 /public/materialy/
+/public/img/artykuly/

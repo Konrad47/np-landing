@@ -15,6 +15,15 @@ export function pdfHref(scale: { id: string }): string {
 /** Where the scoring cards are served. */
 export const scoringCardsHref = '/materialy/punktacja.pdf';
 
+// A date with no time is read as midnight UTC, so it is written in UTC too: the build machine's time
+// zone would otherwise move it by a day.
+const dateFormat = new Intl.DateTimeFormat('pl-PL', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
+
+/** A date such as 2025-12-03 in Polish words: "3 grudnia 2025". */
+export function polishDate(date: string): string {
+  return dateFormat.format(new Date(date));
+}
+
 const plural = new Intl.PluralRules('pl');
 
 /** "spotkanie" in the form that follows the number `count`: 1 spotkanie, 3 spotkania, 5 spotkań, 22 spotkania. */

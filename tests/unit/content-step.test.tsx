@@ -1,5 +1,5 @@
 import { execFileSync } from 'node:child_process';
-import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import { cpSync, existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
@@ -12,6 +12,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 
 const root = fileURLToPath(new URL('../../', import.meta.url));
 const src = path.join(root, 'src');
+const generatedCovers = path.join(root, 'public', 'img', 'artykuly');
 const temporary: string[] = [];
 
 afterEach(() => {
@@ -22,7 +23,7 @@ afterEach(() => {
 
 /**
  * Runs `scripts/content.ts` on a copy of the seed changed by `edit`, writing into a temporary folder.
- * The copy's PDFs point at the committed ones, so nothing is copied but the seed itself.
+ * The copy's PDFs and covers point at the committed ones, so nothing is copied but the seed itself.
  */
 function runContentStep(edit: (seed: string) => string): { status: number; stderr: string; jsonFile: string; pdfDir: string } {
   const dir = mkdtempSync(path.join(tmpdir(), 'content-step-'));
@@ -31,12 +32,19 @@ function runContentStep(edit: (seed: string) => string): { status: number; stder
   const original = readFileSync(path.join(root, 'assets', 'content', 'seed.ndjson'), 'utf8');
   const changed = edit(original);
   expect(changed, 'the edit changes the copy of the seed').not.toBe(original);
+  const covers = path.join(root, 'assets', 'content', 'okladki').replaceAll('\\', '/');
   const seedFile = path.join(dir, 'seed.ndjson');
-  writeFileSync(seedFile, changed.replaceAll('file@file://./materialy/', `file@file://${pdfs}/`));
+  writeFileSync(seedFile, changed.replaceAll('file@file://./materialy/', `file@file://${pdfs}/`).replaceAll('image@file://./okladki/', `image@file://${covers}/`));
   const jsonFile = path.join(dir, 'content.generated.json');
   const pdfDir = path.join(dir, 'materialy');
   const script = pathToFileURL(path.join(root, 'scripts', 'content.ts')).href;
-  const options = JSON.stringify({ argv: ['--snapshot'], env: {}, seedFile, jsonFile, pdfDir });
+  // The covers go to the temporary folder too: the step removes every other file from its cover folder.
+  // It starts as a copy of the covers `npm test`'s pretest step made: their names carry the hash of the
+  // image and the settings, so the step skips them rather than encode all of them again for each test
+  // (about a second, more under load). Writing covers is tested in articles-build and content-source.
+  const coverDir = path.join(dir, 'okladki');
+  if (existsSync(generatedCovers)) cpSync(generatedCovers, coverDir, { recursive: true });
+  const options = JSON.stringify({ argv: ['--snapshot'], env: {}, seedFile, jsonFile, pdfDir, coverDir });
   const code = `const m = await import(${JSON.stringify(script)}); await m.run(${options});`;
   try {
     execFileSync(process.execPath, ['--input-type=module', '-e', code], { cwd: root, stdio: 'pipe' });
@@ -47,7 +55,12 @@ function runContentStep(edit: (seed: string) => string): { status: number; stder
   }
 }
 
-describe('the content step on an edited copy of the seed', () => {
+// The tests that run the step start a Node process and then import a page cold. Alone the slowest
+// takes about 1.3 s, but under the full `npm test` it took 3.6 s (5.1 s before the covers were
+// copied), past or near vitest's 5 s default, and CI machines are slower still.
+const stepTimeout = 20_000;
+
+describe('the content step on an edited copy of the seed', { timeout: stepTimeout }, () => {
   it('shows a heading changed in the seed on the rendered home page', async () => {
     const step = runContentStep((seed) => seed.replace('"text":"u dorosłych"', '"text":"dla dorosłych i młodzieży"'));
     expect(step.status, step.stderr).toBe(0);
@@ -59,7 +72,10 @@ describe('the content step on an edited copy of the seed', () => {
     const html = renderToStaticMarkup(<HomePage />);
 
     expect(html).toMatch(/<h2[^>]*>Diagnoza ADHD <em>dla dorosłych i młodzieży<\/em><\/h2>/);
-    expect(html).not.toContain('u dorosłych');
+    // The old heading is gone from the ADHD section (an article title in the teaser may say "u dorosłych").
+    const adhd = /<section\b[^>]*\sid="adhd"[\s\S]*?<\/section>/.exec(html)?.[0] ?? '';
+    expect(adhd).toContain('dla dorosłych i młodzieży');
+    expect(adhd).not.toContain('u dorosłych');
   });
 
   it('fails on a price of "abc", naming the document and the field, and writes nothing', () => {
@@ -69,6 +85,66 @@ describe('the content step on an edited copy of the seed', () => {
     expect(step.stderr).toContain('document "diagnozaAdhd", field "cena" (Cena pakietu (zł)): must be a number');
     expect(existsSync(step.jsonFile)).toBe(false);
     expect(existsSync(step.pdfDir)).toBe(false);
+  });
+});
+
+/** The seed with its first article changed by `edit`. */
+function editFirstArticle(seed: string, edit: (article: { adres: { current: string }; wstep: string; tresc: unknown[] }) => void): string {
+  const lines = seed.split('\n');
+  const index = lines.findIndex((line) => line.includes('"_type":"artykul"'));
+  const article = JSON.parse(lines[index]!) as Parameters<typeof edit>[0];
+  edit(article);
+  lines[index] = JSON.stringify(article);
+  return lines.join('\n');
+}
+
+const tokenItem = (text: string) => ({
+  _type: 'block',
+  _key: 'token',
+  style: 'normal',
+  listItem: 'bullet',
+  level: 1,
+  markDefs: [],
+  children: [{ _type: 'span', _key: 's', text, marks: [] }],
+});
+
+describe('tokens in an article', { timeout: stepTimeout }, () => {
+  it('are filled in the intro and in a list item of the rendered article page', async () => {
+    let address = '';
+    const step = runContentStep((seed) =>
+      editFirstArticle(seed, (article) => {
+        address = article.adres.current;
+        article.wstep = 'Pracuję od {od roku} roku.';
+        article.tresc.push(tokenItem('Sesja trwa {długość sesji}, napisz: {e-mail}'));
+      }),
+    );
+    expect(step.status, step.stderr).toBe(0);
+
+    const generated = JSON.parse(readFileSync(step.jsonFile, 'utf8')) as { daneKontaktowe: { odRoku: number; dlugoscSesji: string; email: string } };
+    vi.resetModules();
+    vi.doMock('@/content/content.generated.json', () => ({ default: generated }));
+    const { default: ArticlePage } = await import('@/app/artykuly/[slug]/page');
+    const html = renderToStaticMarkup(await ArticlePage({ params: Promise.resolve({ slug: address }) }));
+
+    const { odRoku, dlugoscSesji, email } = generated.daneKontaktowe;
+    expect(html).toContain(`Pracuję od ${odRoku} roku.`);
+    expect(html).toContain(`<li>Sesja trwa ${dlugoscSesji}, napisz: <a href="mailto:${email}">${email}</a></li>`);
+    expect(html).not.toMatch(/\{(od roku|długość sesji|e-mail)\}/);
+  });
+
+  it('fail the build when unknown, naming the article and the field, and nothing is written', () => {
+    let address = '';
+    const step = runContentStep((seed) =>
+      editFirstArticle(seed, (article) => {
+        address = article.adres.current;
+        article.tresc.push(tokenItem('Cena: {cena}'));
+      }),
+    );
+
+    expect(step.status).not.toBe(0);
+    expect(step.stderr).toContain(`article "${address}", field "tresc`);
+    expect(step.stderr).toContain('{cena}');
+    expect(existsSync(step.jsonFile)).toBe(false);
   });
 });
 
