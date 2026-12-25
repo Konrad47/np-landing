@@ -99,3 +99,57 @@ test('with reduced motion the waves stay still and nothing rises', async ({ brow
   expect(await revealed(page)).toBe(0);
   await context.close();
 });
+
+// Clicks the summary inside the page and records the details' height every frame for 600 ms.
+const slide = (page: Page, selector: string) =>
+  page.locator(selector).evaluate(async (summary) => {
+    const details = summary.parentElement as HTMLDetailsElement;
+    const heights: number[] = [];
+    (summary as HTMLElement).click();
+    const openRightAfter = details.open;
+    const end = performance.now() + 600;
+    while (performance.now() < end) {
+      heights.push(details.getBoundingClientRect().height);
+      await new Promise(requestAnimationFrame);
+    }
+    return { heights, openRightAfter };
+  });
+
+test('a list slides open and shut instead of jumping, and leaves no style behind', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await ready(page);
+  const summary = '#faq details:first-of-type > summary';
+  await page.locator(summary).scrollIntoViewIfNeeded();
+  const closed = await page.locator(summary).evaluate((s) => s.parentElement!.getBoundingClientRect().height);
+
+  const details = page.locator(summary).locator('..');
+  const settled = (open: boolean) =>
+    expect.poll(() => details.evaluate((d) => `${(d as HTMLDetailsElement).open} ${d.getAttribute('style') ?? ''}`)).toBe(`${open} `);
+
+  const opening = await slide(page, summary);
+  await settled(true);
+  const open = await details.evaluate((d) => d.getBoundingClientRect().height);
+  expect(open).toBeGreaterThan(closed + 20);
+  expect(opening.heights.some((h) => h > closed + 2 && h < open - 2)).toBe(true);
+
+  const closing = await slide(page, summary);
+  // A closing list stays open until it has slid shut.
+  expect(closing.openRightAfter).toBe(true);
+  await settled(false);
+  expect(await details.evaluate((d) => d.getBoundingClientRect().height)).toBeCloseTo(closed, 0);
+  expect(closing.heights.some((h) => h > closed + 2 && h < open - 2)).toBe(true);
+});
+
+test('with reduced motion a list opens and shuts at once', async ({ browser, baseURL }) => {
+  const context = await browser.newContext({ reducedMotion: 'reduce', viewport: { width: 1280, height: 800 }, baseURL });
+  const page = await context.newPage();
+  await ready(page);
+  const summary = '#faq details:first-of-type > summary';
+  await page.locator(summary).scrollIntoViewIfNeeded();
+  const opening = await slide(page, summary);
+  expect(opening.openRightAfter).toBe(true);
+  expect(new Set(opening.heights).size).toBe(1);
+  const closing = await slide(page, summary);
+  expect(closing.openRightAfter).toBe(false);
+  await context.close();
+});

@@ -1,3 +1,4 @@
+import { Disclosures } from '@/components/disclosures';
 import { Reveals } from '@/components/reveals';
 import { SiteFooter } from '@/components/site-footer';
 import { InlineRichText } from '@/components/rich-text';
@@ -44,6 +45,7 @@ export default function HomePage() {
       </main>
       <SiteFooter hasArticles={hasArticles} />
       <Reveals />
+      <Disclosures />
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: structuredDataJson() }} />
     </>
   );

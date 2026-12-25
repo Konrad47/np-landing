@@ -60,6 +60,20 @@ describe('rich text', () => {
   });
 });
 
+describe('accents in a heading', () => {
+  const inline = (children: Span[]) => renderToStaticMarkup(<InlineRichText block={block(children)} />);
+
+  it('marks an accent that starts or ends inside a word, so phones keep it in the word', () => {
+    expect(inline([span('Arty'), span('kuły', 'em')])).toBe('Arty<em data-joined="">kuły</em>');
+    expect(inline([span('pacjent', 'em'), span('ka')])).toBe('<em data-joined="">pacjent</em>ka');
+  });
+
+  it('leaves an accent that is a word or words of its own as it is', () => {
+    expect(inline([span('Dla '), span('pacjenta', 'em')])).toBe('Dla <em>pacjenta</em>');
+    expect(inline([span('Nie ma '), span('takiej strony', 'em'), span('.')])).toBe('Nie ma <em>takiej strony</em>.');
+  });
+});
+
 describe('rich text lists', () => {
   it('renders bullet items as <ul> and numbered ones as <ol>', () => {
     const item = (text: string, listItem: 'bullet' | 'number'): Block => ({ ...block([span(text)]), listItem, level: 1 });
