@@ -1,6 +1,16 @@
 /* Sizes from the old style.css, lines 358-380; colours from the approved mockup. The card surface is the shared `card`. */
 .calendar { display: grid }
 
+/* The consultation types, above the month and in the fallback card, which does not stretch its children. */
+.types { display: grid; gap: 12px; justify-self: stretch; border-bottom: 1px solid var(--line); padding-bottom: 20px; margin-bottom: 22px }
+.typelist { display: flex; flex-wrap: wrap; gap: 10px }
+.type { display: grid; gap: 2px; text-align: left; min-height: 56px; padding: 10px 20px; border: 1px solid var(--line); border-radius: 18px; color: var(--wine); text-decoration: none; background: var(--paper); transition: background .2s, color .2s }
+.type strong { font: 400 clamp(19px, 1.5vw, 21px)/1.25 var(--display); letter-spacing: -.015em }
+.type span { font-size: 14px; font-variant-numeric: tabular-nums }
+.type:hover { background: var(--blush) }
+.type[aria-current=true] { background: var(--wine); color: var(--paper); border-color: var(--wine) }
+.tdesc { margin: 0; font-size: 15px; line-height: 1.6; color: var(--text) }
+
 /* The round month buttons are the shared `controls`; the title sits between them. */
 .controls { justify-content: space-between; gap: 12px }
 .controls h3 { font: 400 clamp(22px, 2.25vw, 32px)/1 var(--display); letter-spacing: -.025em; color: var(--wine); margin: 0; text-align: center }
@@ -37,11 +47,11 @@
 .note a { color: var(--wine) }
 
 /* Closer rings than the page's, so a day's ring does not cover its neighbours. */
-.days button:focus-visible, .pills button:focus-visible, .controls button:focus-visible { outline: 3px solid var(--wine); outline-offset: 2px }
+.days button:focus-visible, .pills button:focus-visible, .controls button:focus-visible, .type:focus-visible { outline: 3px solid var(--wine); outline-offset: 2px }
 
-/* Forced colours replace the colours above, so the pressed day and hour would look like the rest. */
+/* Forced colours replace the colours above, so the pressed day and hour and the chosen type would look like the rest. */
 @media (forced-colors: active) {
-  .days .free[aria-pressed=true], .pills button[aria-pressed=true] { forced-color-adjust: none; color: HighlightText; background: Highlight; border-color: Highlight }
+  .days .free[aria-pressed=true], .pills button[aria-pressed=true], .type[aria-current=true] { forced-color-adjust: none; color: HighlightText; background: Highlight; border-color: Highlight }
 }
 
 @media (max-width: 620px) {
@@ -49,11 +59,12 @@
   .controls h3 { font-size: 22px }
   .controls button { width: 42px; height: 42px }
   .choice :global(.button) { width: 100% }
+  .type { flex: 1 1 100% }
 }
 @media (max-width: 480px) {
   .calendar { padding: 22px 14px }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .days button, .pills button { transition: none }
+  .days button, .pills button, .type { transition: none }
 }

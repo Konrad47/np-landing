@@ -132,7 +132,7 @@ Godzinami nie zarządza się w edytorze, tylko w Cal.com i Kalendarzu Google.
 
 ### Gdzie co jest
 
-- **Kalendarz rezerwacji**: przełącznik **Kalendarz na stronie**, pole **Link do rezerwacji** (link konsultacji skopiowany z Cal.com, w postaci `https://cal.com/nazwa-uzytkownika/nazwa-konsultacji`) i **Polityka prywatności – część o rezerwacji**. Ta część jest dopisywana na końcu polityki prywatności, gdy kalendarz jest włączony.
+- **Kalendarz rezerwacji**: przełącznik **Kalendarz na stronie**, pole **Link do rezerwacji** (link skopiowany z Cal.com, w jednej z dwóch postaci: `https://cal.com/nazwa-uzytkownika` – link do profilu, zalecany, albo `https://cal.com/nazwa-uzytkownika/nazwa-konsultacji` – link jednej konsultacji) i **Polityka prywatności – część o rezerwacji**. Ta część jest dopisywana na końcu polityki prywatności, gdy kalendarz jest włączony.
 - **Regulamin**: przełącznik **Regulamin na stronie**, **Tytuł**, **Tytuł dla wyszukiwarek** i **Treść**. Gdy regulamin jest włączony, ma własną stronę, a w stopce jest do niej link.
 - **Dane kontaktowe**, pole **Dane firmy**: **Nazwa firmy**, **Adres**, **NIP** i **REGON** (REGON nie jest wymagany). Gdy są uzupełnione, pokazują się w stopce i na stronie regulaminu.
 
@@ -146,12 +146,34 @@ Po każdym z pierwszych trzech kroków kliknij **Opublikuj**, bo edytor sprawdza
 
 1. **Dane kontaktowe › Dane firmy**: uzupełnij nazwę, adres i NIP.
 2. **Regulamin**: włącz **Regulamin na stronie**.
-3. **Kalendarz rezerwacji**: wklej **Link do rezerwacji**.
+3. **Kalendarz rezerwacji**: wklej **Link do rezerwacji**. Zalecany jest link do profilu, dzięki czemu na stronie są wszystkie publiczne konsultacje z Cal.com.
 4. **Kalendarz rezerwacji**: włącz **Kalendarz na stronie** i kliknij **Opublikuj**.
 5. Popraw teksty z listy poniżej i opublikuj je.
 6. Otwórz **Opublikuj zmiany na stronie** i kliknij przycisk.
 
 Przełączniki działają na stronie dopiero po **Opublikuj zmiany na stronie**, tak jak każda zmiana.
+
+### Konsultacje z Cal.com
+
+Gdy link jest do profilu, na stronie w sekcji Terminy pojawiają się wszystkie publiczne konsultacje z Cal.com, w kolejności, jaką podaje Cal.com. Klient wybiera rodzaj konsultacji nad kalendarzem; pierwsza jest wybrana od razu. Pod wybraną widać jej opis.
+
+- **Nazwy, czas trwania, ceny i opisy** konsultacji edytujesz w Cal.com, nie w edytorze. Ceny wpisuj w złotych. Pojawiają się na stronie po **Opublikuj zmiany na stronie**.
+- **Ukryta konsultacja** w Cal.com znika ze strony po następnej publikacji. Konsultacja niepubliczna nie pojawia się w ogóle.
+- **Cena 0 zł** pokazuje się na przycisku jako „bezpłatnie”.
+- **Opisy** pochodzą z Cal.com i nie są sprawdzane przed publikacją. Literówki poprawiaj w Cal.com, a potem opublikuj ponownie.
+- **Zmiana nazwy** konsultacji w Cal.com: przycisk na stronie prowadzi do starego linku, aż do następnej publikacji.
+- **Ustaw prawdziwe ceny** w Cal.com, zanim włączysz kalendarz.
+- **Czas sesji w tekście sekcji.** **Terminy**, pole **Opis**, mówi dziś „Sesja online trwa 50 minut”. Gdy konsultacje trwają różnie długo, popraw to zdanie w edytorze.
+
+**Gdy publikacja się nie uda.** Przy włączonym kalendarzu każda publikacja pobiera z Cal.com listę konsultacji. Jeśli jej nie dostanie, publikacja zatrzymuje się, a strona zostaje taka, jak była. Przebieg Deploy na GitHubie kończy się wtedy błędem.
+
+- **Błąd zdarzył się raz**, na przykład gdy Cal.com chwilowo nie odpowiadał: spróbuj opublikować zmiany ponownie później.
+- **Błąd powtarza się przy każdej publikacji**, także po zmianie samego tekstu: ponowna próba nie pomoże, trzeba najpierw coś poprawić. Powód jest w zapisie przebiegu Deploy, w wierszu, który zaczyna się od „content: Could not read the consultation types from Cal.com”. Najczęstsze przyczyny:
+  - **Zmieniona nazwa użytkownika w Cal.com.** Wklej w **Link do rezerwacji** link z nową nazwą i kliknij **Opublikuj**.
+  - **Konsultacja bez nazwy.** Nadaj jej nazwę w Cal.com.
+  - **Cena w innej walucie niż złote.** Ustaw w Cal.com cenę w złotych.
+
+Po poprawce kliknij ponownie **Opublikuj zmiany na stronie**. Jeśli nie wiesz, czy publikacja się udała, albo nie znajdziesz powodu błędu, zapytaj programisty.
 
 ### Teksty do poprawienia przy włączaniu
 
@@ -170,7 +192,7 @@ Idź w odwrotnej kolejności: najpierw wyłącz **Kalendarz na stronie** i klikn
 - „Regulamin można włączyć dopiero po uzupełnieniu danych firmy (Dane kontaktowe › Dane firmy: nazwa, adres, NIP).” Uzupełnij i opublikuj Dane firmy.
 - „Kalendarz można włączyć dopiero, gdy regulamin jest włączony (Regulamin › Regulamin na stronie).” Włącz i opublikuj regulamin.
 - „Kalendarz można włączyć dopiero po wklejeniu linku do rezerwacji z Cal.com.” Wklej link.
-- „Link do rezerwacji musi mieć postać https://cal.com/nazwa-uzytkownika/nazwa-konsultacji, bez niczego po nazwie konsultacji.” Usuń z linku wszystko po nazwie konsultacji, na przykład znak `?` i to, co po nim.
+- „Link do rezerwacji musi mieć postać https://cal.com/nazwa-uzytkownika (profil) albo https://cal.com/nazwa-uzytkownika/nazwa-konsultacji, bez niczego po nazwie.” Usuń z linku wszystko po nazwie użytkownika albo nazwie konsultacji, na przykład znak `?` i to, co po nim.
 - „Regulaminu nie można wyłączyć, dopóki kalendarz jest włączony. Najpierw wyłącz kalendarz.”
 - „Danych firmy nie można usunąć, dopóki regulamin jest włączony.”
 

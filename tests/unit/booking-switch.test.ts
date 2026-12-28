@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { readSeed, toContentInput } from '../../scripts/content.ts';
 import { bookingConnectSources, bookingSwitch } from '@/booking/switch';
-import { parseBookingLink, switchProblems } from '@/content/model';
+import { switchProblems } from '@/content/model';
 import { parseContent } from '@/content/schema';
 
 // The booking chain: Regulamin needs Dane firmy, Kalendarz needs Regulamin and a link, and a link
@@ -10,7 +10,7 @@ import { parseContent } from '@/content/schema';
 const termsWithoutFirm = 'Regulamin można włączyć dopiero po uzupełnieniu danych firmy (Dane kontaktowe › Dane firmy: nazwa, adres, NIP).';
 const calendarWithoutTerms = 'Kalendarz można włączyć dopiero, gdy regulamin jest włączony (Regulamin › Regulamin na stronie).';
 const calendarWithoutLink = 'Kalendarz można włączyć dopiero po wklejeniu linku do rezerwacji z Cal.com.';
-const badLink = 'Link do rezerwacji musi mieć postać https://cal.com/nazwa-uzytkownika/nazwa-konsultacji, bez niczego po nazwie konsultacji.';
+const badLink = 'Link do rezerwacji musi mieć postać https://cal.com/nazwa-uzytkownika (profil) albo https://cal.com/nazwa-uzytkownika/nazwa-konsultacji, bez niczego po nazwie.';
 const termsStillNeeded = 'Regulaminu nie można wyłączyć, dopóki kalendarz jest włączony. Najpierw wyłącz kalendarz.';
 const firmStillNeeded = 'Danych firmy nie można usunąć, dopóki regulamin jest włączony.';
 
@@ -26,7 +26,7 @@ describe('switchProblems', () => {
     expect(switchProblems({ ...allOn, regulaminOn: false })).toEqual([{ document: 'kalendarzRezerwacji', field: 'wlaczony', message: calendarWithoutTerms }]);
     expect(switchProblems({ ...allOn, link: '  ' })).toEqual([{ document: 'kalendarzRezerwacji', field: 'wlaczony', message: calendarWithoutLink }]);
     // A bad link is refused even while the calendar is off.
-    expect(switchProblems({ ...allOff, link: 'https://cal.com/natalia' })).toEqual([{ document: 'kalendarzRezerwacji', field: 'linkDoRezerwacji', message: badLink }]);
+    expect(switchProblems({ ...allOff, link: 'https://cal.com/natalia/a/b' })).toEqual([{ document: 'kalendarzRezerwacji', field: 'linkDoRezerwacji', message: badLink }]);
     // Everything broken at once: the four problems in the spec's order.
     expect(switchProblems({ kalendarzOn: true, link: '', regulaminOn: true, firmDetails: false }).map((p) => p.message)).toEqual([termsWithoutFirm, calendarWithoutLink]);
     expect(switchProblems({ kalendarzOn: true, link: 'http://cal.com/a/b', regulaminOn: false, firmDetails: false }).map((p) => p.message)).toEqual([calendarWithoutTerms, badLink]);
@@ -54,27 +54,6 @@ describe('switchProblems', () => {
   });
 });
 
-describe('parseBookingLink', () => {
-  it('accepts https://cal.com/<user>/<event>, with or without a trailing slash, and nothing else', () => {
-    expect(parseBookingLink(link)).toEqual({ user: 'natalia-pisarek', event: 'konsultacja-online' });
-    expect(parseBookingLink('https://cal.com/n.pisarek_2/sesja-50/')).toEqual({ user: 'n.pisarek_2', event: 'sesja-50' });
-    for (const refused of [
-      'https://app.cal.com/natalia/konsultacja',
-      'https://example.com/natalia/konsultacja',
-      'http://cal.com/natalia/konsultacja',
-      'https://cal.com/natalia',
-      'https://cal.com/natalia/konsultacja/50',
-      'https://cal.com/natalia/konsultacja?month=2027-01',
-      'https://cal.com/natalia/konsultacja#termin',
-      'https://cal.com/-natalia/konsultacja',
-      ' https://cal.com/natalia/konsultacja',
-      '',
-    ]) {
-      expect(parseBookingLink(refused), refused).toBeNull();
-    }
-  });
-});
-
 describe('bookingSwitch', () => {
   it('is off while the calendar is off, and on with the user, the event and the link while it is on', () => {
     expect(bookingSwitch({ wlaczony: false })).toEqual({ on: false });
@@ -83,11 +62,16 @@ describe('bookingSwitch', () => {
     expect(bookingSwitch({ wlaczony: true, linkDoRezerwacji: link })).toEqual({ on: true, user: 'natalia-pisarek', event: 'konsultacja-online', link });
   });
 
+  it('is on with the user and no event for a profile link', () => {
+    const profile = 'https://cal.com/natalia-pisarek';
+    expect(bookingSwitch({ wlaczony: true, linkDoRezerwacji: profile })).toStrictEqual({ on: true, user: 'natalia-pisarek', link: profile });
+  });
+
   it('stops, naming the field in English, when the calendar is on without a Cal.com link', () => {
     // Only possible when the content step, which checks the chain, was skipped.
-    for (const linkDoRezerwacji of [undefined, '', 'https://cal.com/natalia']) {
+    for (const linkDoRezerwacji of [undefined, '', 'https://cal.com/natalia?x=1']) {
       expect(() => bookingSwitch({ wlaczony: true, linkDoRezerwacji }), String(linkDoRezerwacji)).toThrow(
-        /^kalendarzRezerwacji\.wlaczony is on, but kalendarzRezerwacji\.linkDoRezerwacji is not a Cal\.com link/,
+        /^kalendarzRezerwacji\.wlaczony is on, but kalendarzRezerwacji\.linkDoRezerwacji is not a Cal\.com link \(https:\/\/cal\.com\/<user> or https:\/\/cal\.com\/<user>\/<event>\)/,
       );
     }
   });

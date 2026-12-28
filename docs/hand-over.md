@@ -14,7 +14,7 @@ The site is built and tested on this computer, but some things can only be prove
 - That a real message from the contact form arrives in the practice's mailbox. Until an email service is chosen (step 6), the form stays off. When it is switched on, a real test message proves delivery.
 - The form on Cloudflare itself, with real Turnstile keys and a real email service. On this computer the form's browser tests passed in Chromium and WebKit with JavaScript on, against the local Cloudflare runtime, Turnstile's test keys and a stand-in sender. They cover a sent message, wrong fields, a failed sending, a lost connection, a page older than the published version and a blocked Turnstile script.
 - That Natalia approves the texts ("Wording") and the right to quote the 15 reviews. The site must not go live with the texts unapproved.
-- A1, for the booking calendar (step 7): that Cal.com's `/v2/slots` answers the visitor's browser without an API key. No test here calls the real Cal.com; the browser tests answer in its place.
+- A1, for the booking calendar (step 7): that Cal.com's `/v2/slots` answers the visitor's browser without an API key, and that `/v2/event-types` answers the build without one. No test here calls the real Cal.com; the browser tests answer in its place, and the test builds read `tests/fixtures/booking-types.json` instead of `/v2/event-types`.
 - A2: that a link to a chosen hour opens the Cal.com booking page on that hour, in Polish time. Cal.com does not document the link's parameters.
 - A3: that the booking form of Cal.com's free plan can hold the two required consent checkboxes.
 
@@ -102,12 +102,12 @@ To switch the form off again, set `CONTACT_FORM` to empty or to `off`, and run t
 
 ## 7. To switch the booking calendar on
 
-The calendar is built and switched off. While it is off, the "Terminy" section is the contact card, and the site calls nothing at Cal.com. When it is on, the section shows the free hours of the online consultation from Cal.com, and the visitor books and pays on Cal.com. Do the steps below in this order.
+The calendar is built and switched off. While it is off, the "Terminy" section is the contact card, and the site calls nothing at Cal.com. When it is on, the section shows the free hours of each public consultation from Cal.com, and the visitor books and pays on Cal.com. Do the steps below in this order.
 
 ### 1. Set up Cal.com (the Free plan)
 
 1. Create the account and connect Google Calendar to it, so that busy hours are not offered.
-2. Create one event type for the online consultation: its length (the same as "Długość sesji" in Dane kontaktowe), breaks, minimum notice, booking window, Google Meet as the place, and Polish as the language.
+2. Create an event type for each consultation offered; every public one appears on the site in Cal.com's order, and a hidden one does not. For each one set its length (for the online consultation, the same as "Długość sesji" in Dane kontaktowe), breaks, minimum notice, booking window, Google Meet as the place, and Polish as the language.
 3. Limit the booking form to name and e-mail.
 4. Add two required checkboxes to the form:
    - acceptance of the terms, with the address of the `/regulamin` page;
@@ -119,7 +119,7 @@ The calendar is built and switched off. While it is off, the "Terminy" section i
 
 1. Open a Stripe account for the sole proprietorship.
 2. Enable BLIK and P24 (Przelewy24).
-3. Connect the account in Cal.com's Stripe app. On the event type, set the price in PLN and the refund rules written in the terms.
+3. Connect the account in Cal.com's Stripe app. On each event type, set the price in PLN and the refund rules written in the terms.
 
 ### 3. The four checks before launch
 
@@ -136,7 +136,16 @@ If BLIK or P24 are not offered, the terms and the privacy addition, which name t
 
 ### 4. The two technical checks
 
-**A1: the browser may read the free hours.** Run both commands in Git Bash, on the real event type. In them, `<user>` and `<event>` are the two parts of the booking link `https://cal.com/<user>/<event>`, and `<site>` is the address of the site, for example `https://example.com`, with nothing after it. Change the two dates to a month that has free hours.
+**A1: the browser may read the free hours, and the build may read the consultation types.** Run the commands in Git Bash, on the real event types. In them, `<user>` is the user name in the booking link (`https://cal.com/<user>` for the profile, or `https://cal.com/<user>/<event>` for one consultation), and `<site>` is the address of the site, for example `https://example.com`, with nothing after it. Change the two dates to a month that has free hours. Run the slot commands once for each consultation, with its slug from the answer below as `<event>`.
+
+The request the build makes for the public consultation types, without any API key. The build makes it only while the calendar is on and the link is a profile link:
+
+```sh
+curl -i "https://api.cal.com/v2/event-types?username=<user>" \
+  -H "cal-api-version: 2026-06-12"
+```
+
+It passes when the status is 200 and the body lists the consultations under `data`, each with its `slug`. The build reads the price, in grosze, from the same answer.
 
 The request the calendar makes, without any API key:
 
@@ -171,7 +180,7 @@ Put in your user and event, and one free hour from the answer above, in all thre
 
 ### 5. Import the new documents, before the change is merged
 
-The change adds the documents Kalendarz rezerwacji and Regulamin. Until they are in the dataset, Deploy from `main` fails once the change is merged. From the branch with the change, run `npm run import-seed` ([docs/sanity.md](sanity.md), step 2). Then, after the merge, deploy the Studio again ([docs/sanity.md](sanity.md), step 3).
+The change adds the documents Kalendarz rezerwacji and Regulamin. Until they are in the dataset, Deploy from `main` fails once the change is merged. From the branch with the change, run `npm run import-seed` ([docs/sanity.md](sanity.md), step 2). Then, after the merge, build and deploy the Studio again (`sanity deploy`, [docs/sanity.md](sanity.md), step 3), before anyone pastes the profile link. The Studio already deployed holds the old link rule and refuses a profile link.
 
 ### 6. For Natalia: switch on in the Studio
 
@@ -179,7 +188,7 @@ In this order. Publish each document before going on to the next, because the St
 
 1. Dane kontaktowe › Dane firmy: Nazwa firmy, Adres, NIP, and REGON if there is one.
 2. Regulamin: the approved text, then switch on "Regulamin na stronie".
-3. Kalendarz rezerwacji: the approved privacy addition, then paste "Link do rezerwacji".
+3. Kalendarz rezerwacji: the approved privacy addition, then paste "Link do rezerwacji" (the profile link, `https://cal.com/<user>`, is recommended; it needs the Studio deployed after the merge, see "5. Import the new documents" above).
 4. Kalendarz rezerwacji: switch on "Kalendarz na stronie".
 5. Rewrite the texts below, then press **Opublikuj zmiany na stronie** once.
 

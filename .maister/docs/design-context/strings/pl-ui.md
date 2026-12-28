@@ -1,56 +1,45 @@
-# Interface strings written in the code
+# Interface strings (pl), hard-coded in components
 
-Locale: pl. These are not in Sanity: they are written in the components named below.
+Not editable in the Studio: these come from the component files named, not from the seed. The site is Polish only (`<html lang="pl">`); there is no i18n catalogue.
 
-## Navigation (`src/content/navigation.ts`)
+## Navigation (src/content/navigation.ts)
+- Menu (home page header): O mnie (#o-mnie) · Jak pomagam (#wsparcie) · Diagnoza ADHD (#adhd) · Opinie (#opinie) · Dla pacjenta (/dla-pacjenta) · Artykuły (/artykuly, only while an article is published, after "Dla pacjenta") · FAQ (#faq)
+- Kontakt (#kontakt on the home page, /#kontakt elsewhere)
+- Polityka prywatności (/prywatnosc) · Regulamin (/regulamin, only while the terms page is on)
 
-- Header menu (home page, in order): O mnie (`#o-mnie`) · Jak pomagam (`#wsparcie`) · Diagnoza ADHD (`#adhd`) · Opinie (`#opinie`) · Dla pacjenta (`/dla-pacjenta`) · [Artykuły (`/artykuly`), only while an article is published] · FAQ (`#faq`)
-- Header button: Kontakt (`#kontakt` on the home page, `/#kontakt` elsewhere); menu button label "Menu główne"; nav label "Główne"
-- Footer, full (home): Natalia Pisarek · Dla pacjenta · Artykuły · @psychologowanko · Polityka prywatności · [Regulamin, only while the terms page is on] · Wróć na górę
-- Footer, short (other pages): Natalia Pisarek · @psychologowanko · Artykuły · Polityka prywatności · [Regulamin] · Kontakt
-- Footer business line (only when Dane firmy are filled): `<nazwa> · <adres> · NIP <nip>[ · REGON <regon>]`
-- Skip link: Przejdź do treści
+## Header (src/components/site-header.tsx)
+- Brand: Natalia Pisarek (with the symbol) · nav aria-label "Główne" · menu button aria-label "Menu główne"
+- Skip link (home page): Przejdź do treści
+
+## Footer (src/components/site-footer.tsx)
+- Full: brand · Dla pacjenta · Artykuły · @psychologowanko (Instagram) · Polityka prywatności · [Regulamin] · Wróć na górę
+- Short: brand · @psychologowanko · Artykuły · Polityka prywatności · [Regulamin] · Kontakt
+- Legal line when the business details are filled: "<nazwa> · <adres> · NIP <nip> · REGON <regon>"
 
 ## Home page sections
+- Hero: Umów wizytę · scroll button aria-label "Przewiń do wprowadzenia"
+- Intro aria-label: Poznajmy się
+- Stats aria-label: Moje doświadczenie
+- ADHD: Zapytaj o diagnozę · price line "Pakiet 5 spotkań z diagnozą 1000 zł" (noun by count: spotkanie / spotkania / spotkań)
+- Reviews: Poprzednia opinia · Następna opinia (aria-labels) · "5 na 5 gwiazdek" (stars) · Wszystkie opinie na ZnanyLekarz
+- Teaser: eyebrow "Artykuły" · Wszystkie artykuły · card link "Czytaj" (aria-label "Czytaj: <tytuł>")
+- Contact card: Telefon · E-mail (small labels) · Jak przetwarzam dane?
 
-- Hero button: Umów wizytę (calendar icon, to `#terminy`); scroll circle label "Przewiń do wprowadzenia"
-- Intro region label: Poznajmy się
-- Stats list label: Moje doświadczenie
-- ADHD price line: `Pakiet 5 spotkań z diagnozą` + **1000 zł**; link: Zapytaj o diagnozę
-- Reviews: stars "★★★★★" (label "5 na 5 gwiazdek"), buttons "Poprzednia opinia" / "Następna opinia", link "Wszystkie opinie na ZnanyLekarz"
-- Latest articles: eyebrow "Artykuły", button "Wszystkie artykuły", card link "Czytaj"
-- Contact address list: phone, e-mail, Instagram, two practice addresses (Lublin) with map links
-- Contact card: caption labels "Telefon", "E-mail"; hint link "Jak przetwarzam dane?"
-
-## Booking section (`src/sections/booking.tsx`, `src/booking/calendar.tsx`)
-
-- Calendar off (default): card with the `terminy.wskazowka` sentence only.
-- Fallback card (calendar on, before scripts run or after Cal.com fails): sentence, button "Zarezerwuj termin", Telefon / E-mail rows, `small`: "Wolisz zapytać o termin? Zadzwoń lub napisz. Przed płatnością przeczytaj regulamin."
-- Calendar group label: Kalendarz wolnych terminów
-- Month buttons: Poprzedni miesiąc / Następny miesiąc; month title e.g. "Styczeń 2027"
-- Weekdays: Pn Wt Śr Cz Pt Sb Nd (Monday first)
-- Day button label e.g. "czwartek, 7 stycznia 2027"
-- Loading: Sprawdzam wolne terminy…
-- Hours label: Wolne godziny · czwartek, 7 stycznia; hour pills e.g. "9:00", "10:00"
-- No hours: "Brak wolnych godzin w tym miesiącu. Zobacz luty albo zadzwoń lub napisz." (without a next month: "Brak wolnych godzin w tym miesiącu. Zadzwoń lub napisz.")
-- Hour taken while away: Ta godzina została właśnie zarezerwowana. Wybierz inną.
-- Chosen term: label "Wybrany termin", value e.g. "czwartek, 7 stycznia 2027, 10:00", button "Zarezerwuj"
-- Footnote: Godziny według czasu w Polsce. Przed płatnością przeczytaj regulamin — zasady odwołania i zwrotu.
-
-## Contact form (`src/contact-form/contact-form.tsx`, `schema.ts`; only when CONTACT_FORM=on)
-
-- Labels: Imię · Adres e-mail · Wiadomość (opcjonalnie); placeholder "Np. Kiedy jest najbliższy wolny termin online?"
+## Contact form (src/contact-form/contact-form.tsx, schema.ts)
+- Labels: Imię · Adres e-mail · Wiadomość (opcjonalnie)
+- Placeholder: Np. Kiedy jest najbliższy wolny termin online?
 - Hint: Dla swojej prywatności pomiń informacje o zdrowiu i przebiegu leczenia. Jak przetwarzam dane?
-- Button: Wyślij wiadomość / Wysyłanie…
+- Button: Wyślij wiadomość · while sending: Wysyłanie…
 - Field errors: Wpisz imię. · Wpisz imię w jednym wierszu. · Imię może mieć najwyżej 60 znaków. · Sprawdź adres e-mail. · Wiadomość może mieć najwyżej 700 znaków.
-- Outcomes: Dziękuję za wiadomość. Odpowiem na podany adres e-mail. · Sprawdź zaznaczone pola i spróbuj ponownie. · Nie udało się sprawdzić zabezpieczenia przed spamem. Spróbuj ponownie albo skontaktuj się ze mną telefonicznie (…) lub e-mailem (…). · Nie udało się potwierdzić wysyłki. Skontaktuj się ze mną telefonicznie (…) lub e-mailem (…).
+- Status: Dziękuję za wiadomość. Odpowiem na podany adres e-mail. · Sprawdź zaznaczone pola i spróbuj ponownie. · Nie udało się sprawdzić zabezpieczenia przed spamem. Spróbuj ponownie albo skontaktuj się ze mną telefonicznie (+48 731 003 886) lub e-mailem (natalia.pisarek.psycholog@gmail.com). · Nie udało się potwierdzić wysyłki. Skontaktuj się ze mną telefonicznie (…) lub e-mailem (…).
 - No JavaScript: Do wysłania formularza potrzebny jest JavaScript. Możesz też zadzwonić lub napisać do mnie e-mail.
 
-## Other pages
+## Booking
+See strings/pl-booking.md (Interface strings).
 
-- Title bands: "← Strona główna" (back icon); article page "← Artykuły"; article end "← Wszystkie artykuły"
-- Privacy page back link: ← Wróć do kontaktu; terms page back link: ← Wróć do terminów
-- Dla pacjenta: button "Pobierz same karty punktacji (PDF)"; filter group "Filtruj według tematu", first filter "Wszystkie"; count "Widoczne skale — 10 z 10"; card links end with "(PDF)" ↓ or ↗
-- Artykuły: list label "Lista artykułów"; count "Widoczne artykuły — 4 z 4"
-- End blocks: button "Umów wizytę"
-- 404: buttons "Strona główna" and "Kontakt"
+## Other pages
+- /dla-pacjenta: ← Strona główna · Pobierz same karty punktacji (PDF) · filters "Wszystkie" + topics (aria-label "Filtruj według tematu") · "Widoczne skale — N z 10" · card links "<…> (PDF)" with ↓, external links with ↗ · Umów wizytę
+- /artykuly: ← Strona główna · filters "Wszystkie" + topics · "Widoczne artykuły — N z 4" · Czytaj · Umów wizytę · list aria-label "Lista artykułów"
+- /artykuly/<adres>: ← Artykuły · ← Wszystkie artykuły · Umów wizytę
+- /prywatnosc: ← Wróć do kontaktu · /regulamin: ← Wróć do terminów
+- 404 (src/app/not-found.tsx): eyebrow "Błąd 404" · "Nie ma *takiej strony*" · buttons "Strona główna" (paper button) and "Kontakt"

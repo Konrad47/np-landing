@@ -2,10 +2,12 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test as base, type Page } from '@playwright/test';
+import { typeLabel, type ConsultationType } from '../../src/booking/consultation-types.ts';
 import { addMonths, dayLabel, hourLabel, monthName, monthTitle, shortDayLabel, warsawMonth } from '../../src/booking/dates.ts';
 
-// The build under test merges tests/fixtures/booking-on.ndjson into the seed. Both files are read here,
-// not content.generated.json, which the build rewrites only after the specs are loaded.
+// The build under test merges tests/fixtures/booking-on.ndjson into the seed and takes the profile's
+// consultation types from tests/fixtures/booking-types.json. The files are read here, not
+// content.generated.json, which the build rewrites only after the specs are loaded.
 const root = join(import.meta.dirname, '../..');
 type Document = { _id: string; [field: string]: unknown };
 const documents = (file: string) =>
@@ -17,6 +19,11 @@ const byId = (list: Document[], id: string) => list.find((document) => document.
 const overlay = documents('tests/fixtures/booking-on.ndjson');
 const seed = documents('assets/content/seed.ndjson');
 const bookingPage = byId(overlay, 'kalendarzRezerwacji').linkDoRezerwacji as string;
+type FixtureType = Omit<ConsultationType, 'minutes'> & { lengthInMinutes: number };
+const types = (JSON.parse(readFileSync(join(root, 'tests/fixtures/booking-types.json'), 'utf8')) as { data: FixtureType[] }).data;
+/** The first type is the one chosen when the page opens. */
+const [online, diagnosis] = types as [FixtureType, FixtureType];
+const typePage = (type: FixtureType) => `${bookingPage}/${type.slug}`;
 const firm = byId(overlay, 'daneKontaktowe').daneFirmy as { nazwa: string; adres: string; nip: string; regon: string };
 const termsTitle = byId(seed, 'regulamin').tytul as string;
 type Block = { style?: string; children?: { text: string }[] };
@@ -49,6 +56,8 @@ async function fakeCalcom(page: Page, origin: string) {
     month,
     /** The answer for each month offset; a month not listed has no free hours. */
     answers: {} as Record<number, Answer>,
+    /** The answers of one consultation type, by its `eventTypeSlug`; a type not listed gets `answers`. */
+    bySlug: {} as Record<string, Record<number, Answer>>,
     /** Every slot request that was answered, in order. */
     requests: [] as { url: URL; version: string | undefined }[],
     /** While set, slot requests wait for it. */
@@ -79,7 +88,8 @@ async function fakeCalcom(page: Page, origin: string) {
     cal.requests.push({ url, version: (await request.allHeaders())['cal-api-version'] });
     const start = url.searchParams.get('start') ?? '';
     const offset = [0, 1, 2, 3].find((candidate) => start.startsWith(month(candidate)));
-    const answer = (offset === undefined ? undefined : cal.answers[offset]) ?? {};
+    const answers = cal.bySlug[url.searchParams.get('eventTypeSlug') ?? ''] ?? cal.answers;
+    const answer = (offset === undefined ? undefined : answers[offset]) ?? {};
     if (answer === 'abort') return route.abort('internetdisconnected');
     const headers = { ...cors, 'content-type': 'application/json' };
     if (answer === 'error') return route.fulfill({ status: 500, headers, body: '{"status":"error"}' });
@@ -106,9 +116,14 @@ const start = (month: string, day: number, hour: number) => `${date(month, day)}
 function parts(page: Page) {
   const section = page.locator('#terminy');
   const calendar = section.getByRole('group', { name: 'Kalendarz wolnych terminów' });
+  const picker = section.getByRole('group', { name: 'Rodzaj konsultacji' });
   return {
     section,
     calendar,
+    picker,
+    types: picker.getByRole('link'),
+    type: (type: FixtureType) => picker.locator(`a[href="${typePage(type)}"]`),
+    description: (type: FixtureType) => section.getByText(type.description, { exact: true }),
     fallback: section.getByRole('link', { name: 'Zarezerwuj termin' }),
     prev: calendar.getByRole('button', { name: 'Poprzedni miesiąc' }),
     next: calendar.getByRole('button', { name: 'Następny miesiąc' }),
@@ -130,11 +145,26 @@ async function loaded(view: Parts) {
   await expect(view.fallback).toHaveCount(0);
 }
 
+/** One link per type, in the fixture's order, to its own Cal.com page, with its title, length and price. */
+async function expectTypeLinks(view: Parts) {
+  await expect(view.types).toHaveCount(types.length);
+  for (const [index, type] of types.entries()) {
+    const link = view.types.nth(index);
+    await expect(link).toHaveAttribute('href', typePage(type));
+    await expect(link.locator('strong')).toHaveText(type.title);
+    await expect(link.locator('span')).toHaveText(typeLabel({ minutes: type.lengthInMinutes, price: type.price }));
+  }
+}
+
 /** The card from the delivered HTML, with every way to book that does not need Cal.com's hours. */
 async function expectFallback(view: Parts) {
   await expect(view.calendar).toHaveCount(0);
   await expect(view.fallback).toBeVisible();
   await expect(view.fallback).toHaveAttribute('href', bookingPage);
+  await expectTypeLinks(view);
+  // In the card, no type is chosen and so none is described.
+  await expect(view.picker.locator('[aria-current]')).toHaveCount(0);
+  for (const type of types) await expect(view.description(type)).toHaveCount(0);
   await expect(view.section.locator('a[href^="tel:"]')).toBeVisible();
   await expect(view.section.locator('a[href^="mailto:"]')).toBeVisible();
   await expect(view.section.getByText(/^Wolisz zapytać o termin\?/)).toBeVisible();
@@ -187,6 +217,106 @@ test('after the slots load the calendar replaces the card, under a CSP that allo
   expect(await page.evaluate(() => (window as unknown as { blocked: string[] }).blocked)).toEqual([]);
 });
 
+test('the first type is chosen, with its description and its own hours, and only its hours are asked for', async ({ page, cal }) => {
+  const month = cal.month(0);
+  const hours = [start(month, 7, 8), start(month, 7, 9)];
+  cal.bySlug = {
+    [online.slug]: { 0: { [date(month, 7)]: hours } },
+    [diagnosis.slug]: { 0: { [date(month, 12)]: [start(month, 12, 10)] } },
+  };
+  await page.goto('/');
+  const view = parts(page);
+  await loaded(view);
+
+  await expectTypeLinks(view);
+  await expect(view.type(online)).toHaveAttribute('aria-current', 'true');
+  await expect(view.type(diagnosis)).not.toHaveAttribute('aria-current');
+  await expect(view.description(online)).toBeVisible();
+  await expect(view.description(diagnosis)).toHaveCount(0);
+  await expect(view.day(date(month, 7))).toHaveAttribute('aria-pressed', 'true');
+  await expect(view.day(date(month, 12))).toBeDisabled();
+  await expect(view.hours(date(month, 7))).toHaveText(hours.map(hourLabel));
+  expect(cal.requests.map((request) => request.url.searchParams.get('eventTypeSlug'))).toEqual([online.slug, online.slug]);
+});
+
+test('another type starts a fresh calendar of its own hours, keeps no hour, and "Zarezerwuj" leads to its page', async ({ page, cal }) => {
+  const month = cal.month(0);
+  const day = date(month, 7);
+  // One start is free for both types, so a kept choice would show.
+  const [eight, shared, ten] = [start(month, 7, 8), start(month, 7, 9), start(month, 7, 10)];
+  cal.bySlug = {
+    [online.slug]: { 0: { [day]: [eight, shared] } },
+    [diagnosis.slug]: { 0: { [day]: [shared, ten] } },
+  };
+  await page.goto('/');
+  const view = parts(page);
+  await loaded(view);
+  await view.hour(day, shared).click();
+  await expect(view.book).toBeVisible();
+
+  // By keyboard: WebKit does not focus a clicked link.
+  await view.type(diagnosis).press('Enter');
+  await expect(view.type(diagnosis)).toHaveAttribute('aria-current', 'true');
+  await expect(view.type(diagnosis)).toBeFocused();
+  await expect(view.type(online)).not.toHaveAttribute('aria-current');
+  await loaded(view);
+  await expect(view.description(diagnosis)).toBeVisible();
+  await expect(view.description(online)).toHaveCount(0);
+  await expect(view.hours(day)).toHaveText([hourLabel(shared), hourLabel(ten)]);
+  await expect(view.hour(day, shared)).toHaveAttribute('aria-pressed', 'false');
+  await expect(view.chosen).toHaveCount(0);
+  await expect(view.book).toHaveCount(0);
+  expect(cal.requests.filter((request) => request.url.searchParams.get('eventTypeSlug') === diagnosis.slug)).toHaveLength(2);
+  // The link was not followed.
+  expect(new URL(page.url()).pathname).toBe('/');
+
+  await view.hour(day, shared).click();
+  await expect(view.book).toHaveAttribute(
+    'href',
+    `${typePage(diagnosis)}?month=${month}&date=${day}&slot=${encodeURIComponent(shared)}&cal.tz=Europe%2FWarsaw`,
+  );
+});
+
+test('a type whose month fails brings back the card with the type links, and its booking button takes the focus', async ({ page, cal }) => {
+  const month = cal.month(0);
+  cal.bySlug = {
+    [online.slug]: { 0: { [date(month, 7)]: [start(month, 7, 8)] } },
+    [diagnosis.slug]: { 0: { [date(month, 7)]: [start(month, 7, 8)] }, 1: 'error' },
+  };
+  await page.goto('/');
+  const view = parts(page);
+  await loaded(view);
+
+  await view.type(diagnosis).press('Enter');
+  await expectFallback(view);
+  await expect(view.fallback).toBeFocused();
+});
+
+test('on a 390 px screen the type links stack at the full width, with no axe finding beyond the agreed', async ({ page, cal }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  const month = cal.month(0);
+  cal.answers = { 0: { [date(month, 7)]: [start(month, 7, 8)] } };
+  await page.goto('/');
+  const view = parts(page);
+  await loaded(view);
+  await view.picker.scrollIntoViewIfNeeded();
+
+  // Read in one pass, so a moving page cannot shift one box against another.
+  const boxes = await view.picker.evaluate((list) => {
+    const { left, width } = list.getBoundingClientRect();
+    return { left, width, links: Array.from(list.querySelectorAll('a'), (link) => link.getBoundingClientRect().toJSON() as DOMRect) };
+  });
+  expect(boxes.links).toHaveLength(types.length);
+  for (const [index, link] of boxes.links.entries()) {
+    expect(Math.abs(link.left - boxes.left)).toBeLessThan(1);
+    expect(Math.abs(link.width - boxes.width)).toBeLessThan(1);
+    if (index > 0) expect(link.top).toBeGreaterThanOrEqual(boxes.links[index - 1]!.bottom);
+  }
+  await noHorizontalScroll(page, '/');
+  await page.locator('#opinie figure[aria-hidden]').first().waitFor({ state: 'attached' });
+  await axeFindsOnlyTheAgreed(page, '/ with the type picker at 390 px');
+});
+
 test('while the slots load, the days are placeholders, both month buttons are disabled and the status says so', async ({ page, cal }) => {
   const month = cal.month(0);
   cal.answers = { 0: { [date(month, 7)]: [start(month, 7, 8)] } };
@@ -232,7 +362,7 @@ test('with hours only next month it opens there on the earliest free day, and a 
   await expect(view.calendar.getByText(`${dayLabel(first)}, ${hourLabel(ten)}`, { exact: true })).toBeVisible();
   await expect(view.book).toHaveAttribute(
     'href',
-    `${bookingPage}?month=${month}&date=${first}&slot=${encodeURIComponent(ten)}&cal.tz=Europe%2FWarsaw`,
+    `${typePage(online)}?month=${month}&date=${first}&slot=${encodeURIComponent(ten)}&cal.tz=Europe%2FWarsaw`,
   );
   await expect(view.book).not.toHaveAttribute('target');
 
@@ -337,9 +467,13 @@ test('back on the tab, an hour booked meanwhile is cleared with a notice', async
 test.describe('without JavaScript', () => {
   test.use({ javaScriptEnabled: false });
 
-  test('only the card is there, and Cal.com is never asked', async ({ page, cal }) => {
+  test('only the card is there, with a link to each type and the button to the profile, and Cal.com is never asked', async ({ page, cal }) => {
     await page.goto('/');
-    await expectFallback(parts(page));
+    const view = parts(page);
+    // The links and the button are what expectFallback reads.
+    await expectFallback(view);
+    expect(bookingPage).toBe('https://cal.com/test-gabinet');
+    expect(types.map(typePage)).toEqual(['https://cal.com/test-gabinet/konsultacja-online', 'https://cal.com/test-gabinet/sesja-diagnostyczna']);
     expect(cal.requests).toEqual([]);
   });
 });

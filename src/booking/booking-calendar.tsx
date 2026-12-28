@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useLayoutEffect, useMemo, useReducer, useRef, useSyncExternalStore, type ReactNode } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useReducer, useRef, useState, useSyncExternalStore, type ReactNode, type RefObject } from 'react';
 import { slotHref } from './booking-link.ts';
 import { Calendar } from './calendar.tsx';
 import {
@@ -23,12 +23,17 @@ import {
   type LoadResults,
 } from './calendar-state.ts';
 import { calcomSource } from './calcom.ts';
+import type { ConsultationType } from './consultation-types.ts';
 import type { MonthKey } from './slots.ts';
+import { TypePicker } from './type-picker.tsx';
 
 type BookingCalendarProps = {
-  /** The Cal.com user and event, from the booking link. */
+  /** The Cal.com user, from the booking link. */
   user: string;
-  event: string;
+  /** The consultation of a one-event link; absent for a profile link. */
+  event?: string;
+  /** The profile's public consultation types, in Cal.com's order; empty for a one-event link. */
+  types: ConsultationType[];
   /** The card with the booking link, phone and e-mail, already rendered on the server. */
   fallback: ReactNode;
   termsHref: string;
@@ -43,15 +48,63 @@ const apply = (state: CalendarState, change: (state: CalendarState) => CalendarS
  * The calendar of free hours. The delivered HTML holds the fallback card; once the page runs in the
  * browser, the calendar takes its place and asks Cal.com for the shown month and the next. Any failed
  * request brings the card back, and the next return to the tab tries again.
+ *
+ * With a profile link, the consultation types sit above the month and the first is chosen. Choosing
+ * another starts a fresh calendar of its own hours: the old one goes, with its requests and its choice.
  */
-export function BookingCalendar({ user, event, fallback, termsHref }: BookingCalendarProps) {
+export function BookingCalendar({ user, event, types, fallback, termsHref }: BookingCalendarProps) {
+  const [chosen, setChosen] = useState(types[0]?.slug);
+  const slug = event ?? chosen;
+  const card = useRef<HTMLDivElement>(null);
+  // Set when a switch replaces the card while the focus is inside it.
+  const keepFocus = useRef(false);
+
+  // The new card has new links: the focus moves to the chosen one instead of falling to the page.
+  useLayoutEffect(() => {
+    if (!keepFocus.current) return;
+    keepFocus.current = false;
+    card.current?.querySelector<HTMLElement>('a[aria-current="true"]')?.focus();
+  }, [slug]);
+
+  if (!slug) return fallback;
+
+  function choose(next: string) {
+    if (next === slug) return;
+    keepFocus.current = Boolean(card.current?.contains(document.activeElement));
+    setChosen(next);
+  }
+
+  return (
+    <TypeCalendar
+      key={slug}
+      user={user}
+      event={slug}
+      header={types.length > 0 ? <TypePicker user={user} types={types} chosen={slug} onChoose={choose} /> : undefined}
+      card={card}
+      fallback={fallback}
+      termsHref={termsHref}
+    />
+  );
+}
+
+type TypeCalendarProps = {
+  user: string;
+  event: string;
+  header: ReactNode;
+  /** The card, held by the caller so it can find the chosen link after a switch. */
+  card: RefObject<HTMLDivElement | null>;
+  fallback: ReactNode;
+  termsHref: string;
+};
+
+/** The calendar of one consultation type, from its first request to its last. */
+function TypeCalendar({ user, event, header, card, fallback, termsHref }: TypeCalendarProps) {
   // False in the delivered HTML and while hydrating, true afterwards.
   const live = useSyncExternalStore(noSubscription, () => true, () => false);
   const [state, dispatch] = useReducer(apply, undefined, () => initialState(new Date()));
   const source = useMemo(() => calcomSource({ user, event }), [user, event]);
   const requests = useRef(new Set<AbortController>());
   const latest = useRef(state);
-  const card = useRef<HTMLDivElement>(null);
   // The column the calendar stood in, when a failure took it away while it held the focus.
   const refocus = useRef<HTMLElement | null>(null);
 
@@ -73,7 +126,7 @@ export function BookingCalendar({ user, event, fallback, termsHref }: BookingCal
         dispatch((current) => monthsLoaded(current, results));
       });
     },
-    [source],
+    [source, card],
   );
 
   const abortAll = useCallback(() => {
@@ -128,6 +181,7 @@ export function BookingCalendar({ user, event, fallback, termsHref }: BookingCal
       onNext={() => dispatch(next)}
       slotHref={(start) => slotHref({ user, event }, start)}
       termsHref={termsHref}
+      header={header}
     />
   );
 }

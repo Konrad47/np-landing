@@ -1,0 +1,21 @@
+{
+  "status": "success",
+  "data": [
+    {
+      "slug": "konsultacja-online",
+      "title": "Konsultacja online",
+      "lengthInMinutes": 50,
+      "description": "Rozmowa przez internet o tym, z czym przychodzisz, i o możliwych dalszych krokach.",
+      "price": 15000,
+      "currency": "pln"
+    },
+    {
+      "slug": "sesja-diagnostyczna",
+      "title": "Sesja diagnostyczna",
+      "lengthInMinutes": 90,
+      "description": "Spotkanie testowe: wstępne rozpoznanie trudności i ustalenie planu diagnozy.",
+      "price": 0,
+      "currency": "pln"
+    }
+  ]
+}

@@ -1,139 +1,114 @@
-# Design tokens — Natalia Pisarek, psycholożka (np-landing)
+# Design tokens — Natalia Pisarek, "W drodze do siebie"
 
-Resolved values, harvested from the sources on 2026-12-25. Plain CSS: CSS custom properties in
-`src/app/globals.css` (all inside `@layer base`, so any CSS Module rule wins over them) and one CSS
-Module per component. No Tailwind, no component library, no dark theme (one light theme only).
-The page language is Polish (`<html lang="pl">`), the only locale.
+Resolved values from `src/app/globals.css` (custom properties and shared classes, all in `@layer base`, so a CSS Module always wins), the CSS Modules under `src/`, and the fonts in `src/app/layout.tsx`. No component library, no Tailwind: plain CSS Modules. One light theme; there is no dark theme. The shell (`shell.html`) is drawn from the real layout, header and footer, not heuristic.
 
-## Colour tokens (`:root` in `src/app/globals.css`)
+## Colours
 
-| Token | Value | Used for |
+| Token | Value | Use |
 |---|---|---|
-| `--paper` | `#fffbf5` | page background, card surface (`.card`), text on dark (header, footer, hero, title band), wave fill |
-| `--blush` | `#f7eee8` | About and Contact section backgrounds, scale cards, end blocks, `.controls` button hover, loading day cells |
-| `--rose` | `#875b5c` | accent: `em` in h2, eyebrows, icons in cards, stars, small labels, button hover background |
-| `--wine` | `#654145` | headings (h1, h2), primary button, footer and title-band background, links in cards, pressed pills |
-| `--ink` | `#513c3b` | `summary` text, form labels |
+| `--paper` | `#fffbf5` | page background, card surface, text on dark (header, footer, bands) |
+| `--blush` | `#f7eee8` | About and Contact backgrounds, end blocks, scale cards, hover fill of round and pill buttons, loading day cells |
+| `--rose` | `#875b5c` | eyebrows, accent `<em>` in h2, icons, small labels, dates, button hover |
+| `--wine` | `#654145` | headings, primary button, footer and title band background, pressed/chosen states |
+| `--ink` | `#513c3b` | `<summary>` text, form labels |
 | `--text` | `#614f4b` | body text |
-| `--line` | `#d9c7bf` | hairlines: details borders, card dividers, pill borders, stats dividers |
+| `--line` | `#d9c7bf` | hairlines: fold borders, stat dividers, card/pill borders, calendar separators |
 
-### Literal colours the modules use (no token)
+Literal colours used by the modules (no token name):
 
 | Value | Where |
 |---|---|
-| `#ecdad6` | ADHD and Terminy (booking) section background and their wave fill (`--fill`); free day cells in the booking calendar |
+| `#ecdad6` | ADHD and Terminy section background (`--fill` for their waves); free calendar day |
 | `#6f5053` | hero fallback background under the photo |
-| `#553b3b` | hero primary button text; `#f0dfd6` its hover background; `#f0dfd6` also the article band date |
-| `#bf9490` | the large opening quotation mark of the intro |
-| `#804851` | intro signature (plain); with gradient `linear-gradient(135deg, #654145 0%, #975D66 27%, #A66B73 42%, #804851 66%, #623B44 100%)` clipped to text |
-| `#FBDCD4` | brand name "Natalia Pisarek" (plain); with gradient `linear-gradient(135deg, #F6C8C5 0%, #FFEAE3 27%, #FFFBF5 42%, #FBDCD4 66%, #F5C3C2 100%)` clipped to text |
-| `#e8cccc` / `#442d30` | `::selection` background / text |
-| `#67474b` | `theme-color` meta (`viewport.themeColor` in layout.tsx) |
-| `rgb(75 42 46 / 76%)` + `backdrop-filter: blur(16px)` | scrolled header background (fallback `rgb(78 47 51 / 85%)` without backdrop-filter) |
-| `0 3px 22px rgb(52 25 31 / 9%)` | scrolled header shadow |
-| `#fff9` | outline-button border on dark, hero scroll circle border, article-band topic chips border |
-| `#fff3` | footer legal line top border |
+| `#553b3b` | text of the paper button on dark (hero "Umów wizytę", 404) ; hover background `#f0dfd6` |
+| `#f0dfd6` | article page date on the band |
+| `#bf9490` | the big quote mark in the intro |
+| `#804851` | intro signature (gradient `135deg, #654145 0%, #975D66 27%, #A66B73 42%, #804851 66%, #623B44 100%` clipped to text) |
+| `#FBDCD4` | brand name on dark (gradient `135deg, #F6C8C5 0%, #FFEAE3 27%, #FFFBF5 42%, #FBDCD4 66%, #F5C3C2 100%` clipped to text) |
 | `#875b5c55` | ADHD price top border |
-| `#8f746d` | form input border; `#7a6661` textarea placeholder |
-| hero overlay | `linear-gradient(180deg, #33202488, #5b37382b 33%, #47272838 53%, #2c182244 90%), radial-gradient(ellipse at 50% 49%, #361e2b4d, transparent 56%)`; ≤900px: `linear-gradient(#2c192475, #351e2214 25%, #24132261 53%, #2c182244)`; photo `filter: saturate(.62)` |
+| `#8f746d` | input and textarea border; placeholder `#7a6661` |
+| `#fff9` | outline button border on dark, hero scroll circle, article-band topic chips |
+| `#fff3` | footer legal line border |
+| `rgb(75 42 46 / 76%)` + `blur(16px)` | scrolled header (fallback without backdrop-filter `rgb(78 47 51 / 85%)`); shadow `0 3px 22px rgb(52 25 31 / 9%)` |
+| `#e8cccc` / `#442d30` | text selection background / text |
+| `#67474b` | `theme-color` meta |
+| hero overlay | `linear-gradient(180deg, #33202488, #5b37382b 33%, #47272838 53%, #2c182244 90%), radial-gradient(ellipse at 50% 49%, #361e2b4d, transparent 56%)`; photo `filter: saturate(.62)` |
 
 ## Typography
 
-Fonts are self-hosted variable woff2 files in `src/app/fonts/`, loaded with `next/font/local` in
-`src/app/layout.tsx`, each split into a Latin and a Latin-Extended (Polish letters) file.
-
 | Token | Value |
 |---|---|
-| `--display` | `Newsreader` (variable, weight 200–800, normal + italic), fallback `Georgia, serif` |
-| `--sans` | `DM Sans` (variable, weight 100–1000, normal), fallback `Arial, sans-serif` |
+| `--display` | Newsreader (variable 200–800, normal + italic; `--font-newsreader-latin`, `--font-newsreader-latin-ext`), then Georgia, serif |
+| `--sans` | DM Sans (variable 100–1000; `--font-dm-sans-latin`, `--font-dm-sans-latin-ext`), then Arial, sans-serif |
 
-| Element | Font |
+Font files: `src/app/fonts/*.woff2`, each family split into Latin and Latin-Extended by unicode range.
+
+| Element | Value |
 |---|---|
-| `body` | `400 17px/1.7 var(--sans)`, colour `--text`; ≤620px `16px/1.65` |
-| `h1` | `--display`, weight 350 (`em` 340), `clamp(75px, 8.6vw, 160px)`, line-height 1, letter-spacing `-.05em`, margin `32px 0 11px`, colour inherit; ≤900px `10vw`; ≤620px `clamp(60px, 17.2vw, 88px)` line-height .96, the `em` on its own line |
-| `h2` | `--display`, weight 400, `clamp(48px, 4.65vw, 73px)`, line-height 1.04, letter-spacing `-.042em`, `text-wrap: balance`, margin `22px 0 24px`, colour `--wine`, `em` colour `--rose` (italic); ≤620px `clamp(40px, 11vw, 54px)` |
-| Title-band h1 (`/dla-pacjenta`, `/artykuly`, 404) | `clamp(52px, 7vw, 108px)`, margin `23px 0 14px` |
-| Article page h1 | `clamp(44px, 5.4vw, 84px)`, `max-width: 18ch` |
-| Privacy / terms h1 | `clamp(42px, 6vw, 72px)`, margin `60px 0 32px`; their h2 `32px`, margin `36px 0 16px` |
-| Card headings (h3) | `400 clamp(22px, 2.25vw, 32px)/1 var(--display)`, letter-spacing `-.025em`, `--wine` (contact card, calendar month title) |
-| Card sentence (booking card) | `400 clamp(24px, 2.25vw, 34px)/1.25 var(--display)`, letter-spacing `-.025em`, `--wine` |
-| Quote (intro) | `--display` 400, `clamp(32px, 2.92vw, 49px)/1.23`, `-.026em`, `--wine`, `em` `--rose`; ≤620px 28px |
-| Review quote | `--display` 400 italic, `clamp(26px, 2.45vw, 42px)/1.23`, `--wine`; ≤620px 25px |
-| Stats figure (`dd`) | `italic 400 clamp(36px, 3.8vw, 60px)/1.15 var(--display)`, `--wine`; label `dt` 15px |
-| Eyebrow (`.eyebrow`) | 12px, uppercase, weight 600, letter-spacing `.19em`, `--rose`, a 42px × 1px line before it (opacity .7); ≤620px 11px. Hero eyebrow: 13px weight 500 `.26em`, a 54px line on both sides, colour inherit |
-| `summary` | 19px weight 500 line-height 1.4, `--ink`, hover `--rose`; ≤620px 17px |
-| `small` | 14px/1.5 |
-| Small label (calendar, direct-contact caption) | `600 13px/1.4 var(--sans)`, `--rose` |
-| Topic chip (article meta) | 12px weight 600, uppercase, `.08em`, `--rose`, 1px `--line` border, radius 30px, padding `3px 10px` |
-| Brand name | `400 29px/1 var(--display)`, letter-spacing `-.035em` (1220px: 25px; 620px: 23px; 360px: 21px) |
+| body | `400 17px/1.7 var(--sans)`, colour `--text`; ≤620 px `16px/1.65` |
+| h1 | display, weight 350 (`em` 340), `clamp(75px, 8.6vw, 160px)`, line-height 1, letter-spacing −.05em, colour inherit; ≤900 px `10vw`; ≤620 px `clamp(60px, 17.2vw, 88px)`/.96 and the accent on its own line |
+| h1 in title band | `clamp(52px, 7vw, 108px)`; article page `clamp(44px, 5.4vw, 84px)`, max 18ch; privacy/terms `clamp(42px, 6vw, 72px)` |
+| h2 | display 400, `clamp(48px, 4.65vw, 73px)`, line-height 1.04, letter-spacing −.042em, colour `--wine`, `em` in `--rose`, `text-wrap: balance`; ≤620 px `clamp(40px, 11vw, 54px)` |
+| h3 / card titles | display 400: calendar month and contact card `clamp(22px, 2.25vw, 32px)/1`; scale card `clamp(31px, 2.65vw, 40px)/1.1`; article card `clamp(25px, 2vw, 31px)/1.18` |
+| display sentences | intro quote `clamp(32px, 2.92vw, 49px)/1.23`; review italic `clamp(26px, 2.45vw, 42px)`; booking sentence `clamp(24px, 2.25vw, 34px)/1.25`; article lead `clamp(23px, 2vw, 28px)/1.4`; direct-contact rows `clamp(21px, 1.75vw, 27px)/1.25` |
+| stats figure | display italic 400 `clamp(36px, 3.8vw, 60px)/1.15`, colour `--wine` |
+| eyebrow (`.eyebrow`) | 12px, 600, uppercase, letter-spacing .19em, `--rose`, a 42 × 1 px line before it; ≤620 px 11px |
+| summary | 19px, 500, `--ink`, padding 22px block, a thin plus that turns 45° when open; ≤620 px 17px / 18px |
+| small | 14px/1.5; small labels in cards `600 13px/1.4 var(--sans)` in `--rose` |
+| topic chip | 12px, 600, uppercase, letter-spacing .08em, `--rose`, 1px `--line` border, radius 30px, padding 3px 10px |
 
-## Spacing, layout and radii
+## Spacing, layout, radii, shadows
 
-| Name | Value |
-|---|---|
-| `.wrap` | `width: min(1120px, 85%); margin: auto`; ≤1220px `88%`; ≤960px `max-width: 660px` |
-| `.section` | `padding-block: clamp(76px, 9vw, 138px)`; ≤620px `64px` |
-| `.split` | grid `41% 50%`, `justify-content: space-between`; ≤960px one column, gap 42px (≤620px 32px). Support uses `45% 48%`, FAQ `38% 54%`, Contact `46% 48%` between 961 and 1220px |
-| Header bar | `width: min(89%, 1530px)`, height `clamp(88px, 7.8vw, 120px)`; scrolled 74px (≤620px 64px) |
-| Hero | `min-height: clamp(640px, 80svh, min(915px, 53vw))`, copy padding `140px 0 120px` |
-| Waves | SVG `viewBox 0 0 1440 60`, static path `M0 22C250 67 513 50 747 30S1193-7 1440 25V60H0Z`; inside a dark block height `clamp(24px, 3.8vw, 72px)` fill `--paper`; on a coloured section's edge height `clamp(40px, 5.2vw, 95px)` fill `var(--fill)` (`upper` above the section, `lower` below, rotated) |
-| Radii | `.card` 18px; covers 18px; `.button` 40px (pill); pills and filters 30px; scale links 24px; inputs 12px; mobile menu 20px; round controls 50% |
-| `scroll-padding-top` | 84px (≤620px 74px) |
+- `.wrap`: `width: min(1120px, 85%)`, centred; ≤1220 px 88%; ≤960 px max 660px.
+- `.section`: `padding-block: clamp(76px, 9vw, 138px)`; ≤620 px 64px.
+- `.split`: two columns `41% 50%`, space-between (FAQ `38% 54%`, Jak pomagam `45% 48%`); one column ≤960 px with gap 42px (32px ≤620 px).
+- Header bar: `width: min(89%, 1530px)`, height `clamp(88px, 7.8vw, 120px)`, scrolled 74px (64px ≤620 px), mobile 78px.
+- Title band (`.band`): wine, centred, padding `119px 6% 91px` (≤960 px `100px` / `69px`), paper wave at its bottom.
+- Waves: SVG 1440×60, static path `M0 22C250 67 513 50 747 30S1193-7 1440 25V60H0Z`, height `clamp(24px, 3.8vw, 72px)` inside a dark block, `clamp(40px, 5.2vw, 95px)` on section edges, filled with the section colour (`--fill`). They move with scroll in the browser.
+- Radii: card 18px; pill buttons 40px (`.button`), 30px (filters, hour pills, chips), 24px (scale card primary link), 18px (consultation type, card covers), 20px (phone menu panel), 12px (inputs), 50% (round controls, calendar days).
+- Shadows: phone menu `0 18px 45px #25162133`; scrolled header above. Cards have no shadow: they sit on a coloured section.
+- Focus: `outline: 3px solid currentColor; outline-offset: 5px` (calendar controls: `--wine`, offset 2px).
+- Motion: page fade `@view-transition` .36s; blocks `data-reveal` rise 22px over 760 ms; folds slide .32s; stats count up; all off with reduced motion.
 
-## Shadows and motion
+## Component recipes (class names as in the code)
 
-- Scrolled header: `0 3px 22px rgb(52 25 31 / 9%)`; mobile menu panel: `0 18px 45px #25162133`. No other shadows; cards are flat.
-- `:focus-visible`: `3px solid currentColor`, offset 5px (calendar days, pills, month buttons: `3px solid var(--wine)`, offset 2px).
-- `appear` keyframes: from `opacity 0; translateY(12px)`. `[data-reveal]` blocks rise 22px over 760ms when scrolled into view. Details open with height animation (320ms). Page fade via `@view-transition`, 0.36s. All motion off under `prefers-reduced-motion`.
-
-## Component recipes (class names as the code uses them)
-
-- **Primary button** `.button`: `background: var(--wine); color: var(--paper); font-size: 16px; font-weight: 500; padding: 0 30px; min-height: 56px; border-radius: 40px; gap: 12px`, a trailing line icon (`arrow`); hover `background: var(--rose); transform: translateY(-2px)`.
-- **Hero button** `.button.primary`: `--paper` background, `#553b3b` text, weight 600, min-height 58px, `calendar` icon before "Umów wizytę".
-- **Outline button (header)** `.button.outline`: transparent, `1px solid #fff9`, min-height 47px, 15px, padding-inline 25px; hover paper background, wine text.
-- **Text link** `.text-link`: inline-flex, weight 500, `--wine`, `border-bottom: 1px solid`, padding-bottom 3px, margin-top 26px, trailing icon.
-- **Card** `.card`: `background: var(--paper); border-radius: 18px; padding: clamp(18px, 3vw, 42px)` (≤620px `26px 22px`). Sits on a `--blush` or `#ecdad6` section.
-- **Disclosure** `details/summary`: hairline `--line` borders top/bottom, summary 19px/500 `--ink`, a 18px plus drawn with two gradients, rotating 45° when open.
-- **Round controls** `.controls button`: 46×46, `1px solid var(--line)`, round, hover `--blush`; chevron = `down` icon rotated ±90°.
-- **Pill / filter** (`.filter`, calendar `.pills button`): min-height 44px, padding `8px 18–20px`, `1px solid var(--line)`, radius 30px, 15px; pressed: `--wine` background, `--paper` text.
-- **Direct contact row** (contact card, booking fallback): flex, gap 18px, padding `20px 0`, bottom hairline, `400 clamp(21px, 1.75vw, 27px)/1.25 var(--display)` `--wine`; 26px `--rose` icon; caption `small` 600 13px sans `--rose` ("Telefon", "E-mail").
-- **Booking calendar** (`src/booking/calendar.module.css`): a `.card`; month title between round controls; weekday row 13px/600 `--rose`; 7-column day grid, gap 5px, cells `min(100%, 44px)` round; free day `#ecdad6` bg, `--wine` text, weight 600; pressed/hover free day `--wine` bg, `--paper` text; other days disabled at opacity .4; loading days `--blush` blanks. Below: hairline then "Wolne godziny · …" label and hour pills; chosen term row with hairline, `strong` in display 21–25px and a `.button` "Zarezerwuj"; footnote `small` with the terms link.
-- **Form field** (contact form): label 600 `--ink`; input `border: 1px solid #8f746d; border-radius: 12px; padding: 14px; background: var(--paper)`; invalid `border-color: var(--wine); box-shadow: inset 0 0 0 1px var(--wine)`; error text 500 `--wine`.
-- **Icons** (`src/components/icon.tsx`): 24×24 line drawings, `stroke: currentColor; stroke-width: 1.55; round caps/joins; 1.25em`. Names: `arrow`, `back`, `calendar`, `down`, `download`, `instagram`, `mail`, `pin`, `tel`.
-- **Title band** (`title-band.module.css`): `--wine` block, centred, `padding: 119px 6% 91px`, paper text, "← Strona główna" link 15px, wave at the bottom.
-- **End block**: centred text on `--blush`, `padding: 60px 6%`, then a `.button` "Umów wizytę".
-
-## Images (recorded in grounding.json, not copied)
-
-- `public/img/symbol.svg` — the brand symbol beside "Natalia Pisarek" (44px; 38px ≤1220px; 32px ≤620px).
-- `public/img/logo.svg` — the round logo above the questionnaires heading (52px).
-- `public/img/linie.svg` — the line drawing behind the intro quote.
-- `assets/photos/gory.webp` (wide) / `gory-pion.webp` (tall, ≤900px) — the hero photo; `natalia-pisarek.png` — portrait in O mnie (4:5); `latarnia.webp` — lighthouse in Jak pomagam (4:5).
-- `assets/content/okladki/*.png` — article covers (8:5 on cards, 12:5 on the article page).
+- **Primary button** `.button`: `--wine` background, `--paper` text, 16px/500, min-height 56px, padding 0 30px, radius 40px, gap 12px, an arrow icon after; hover `--rose` and up 2px.
+- **Paper button** (on dark: hero, 404): `--paper` background, `#553b3b` text, 600, min-height 58px (53px ≤620 px), padding-inline 32px; hover `#f0dfd6`.
+- **Outline button** (header "Kontakt"): transparent, 1px `#fff9` border, 15px, min-height 47px, padding-inline 25px; hover paper with wine text.
+- **Text link** `.text-link`: `--wine`, 500, 1px underline as a bottom border, 26px above, arrow or down icon.
+- **Card** `.card`: `--paper`, radius 18px, padding `clamp(18px, 3vw, 42px)` (26px 22px ≤620 px), on a blush or `#ecdad6` section.
+- **Round controls** `.controls button`: 46 × 46 px circles, 1px `--line`, down icon rotated ±90°; hover `--blush`; disabled .4 opacity (calendar).
+- **Fold** `<details>`: hairlines `--line` above and below, `<summary>` with a plus.
+- **Filter pill** `.filter`: min-height 44px, 15px, padding 8px 18px, 1px `--line`, radius 30px; pressed `--wine` fill with paper text.
+- **Consultation type** `.type` (calendar.module.css): paper, 1px `--line`, radius 18px, min-height 56px, padding 10px 20px; title display `clamp(19px, 1.5vw, 21px)`, line "50 min · 150 zł" 14px tabular; chosen (`aria-current`) wine fill; full width each ≤620 px.
+- **Calendar day**: circle up to 44px; free day `#ecdad6` with wine 600 text; pressed wine fill; unavailable .4 opacity; loading cells blush, no digits.
+- **Hour pill**: min-height 44px, padding 8px 20px, radius 30px, 15px wine; pressed wine fill.
+- **Direct-contact row** `.direct`: icon 26px rose, small label (Telefon / E-mail) then the value in display type, hairline below.
+- **Input**: radius 12px, padding 14px, 16px, 1px `#8f746d`, paper; invalid adds an inset 1px wine ring; error text 500 wine.
+- **Scale card**: blush, no radius, padding `clamp(24px, 3vw, 44px)`; eyebrow name, display h3, rose scope 14px/600, links column with the first link as a wine pill.
+- **Article card**: cover 8:5 radius 18px, date (14px rose) and chips, display title, 16px lead, "Czytaj" 15px/600 wine; whole card is the link.
+- **Icons** (`src/components/icon.tsx`): 24-unit line drawings, stroke 1.55, round caps, 1.25em: arrow, back, calendar, down, download, instagram, mail, pin, tel.
+- **Images**: `public/img/symbol.svg` (brand mark, light gradient, on dark), `public/img/logo.svg` (same mark in wine gradient, on light), `public/img/linie.svg` (fine line pattern behind the intro), photos in `assets/photos/` (gory, gory-pion, latarnia, natalia-pisarek, 4:5 crops), article covers in `assets/content/okladki/`.
 
 ## Responsive
 
-Breakpoints (max-width, from globals.css and the modules):
+Breakpoints (max-width unless noted), from globals.css and the modules:
 
-| Name | Width | What changes |
-|---|---|---|
-| wide | > 1220px | full layout |
-| desktop-narrow | ≤ 1220px | `.wrap` 88%; header gaps and brand shrink |
-| tablet | ≤ 960px | `.split` becomes one column, `.wrap` max 660px; the header menu becomes a dropdown panel behind a two-bar menu button (`.toggle`, 44×44); article grid 2 columns |
-| — | ≤ 900px | hero uses the tall photo; h1 `10vw` |
-| — | ≤ 820px | questionnaire grid one column |
-| phone | ≤ 620px | body 16px; h1/h2 phone sizes; sections 64px; header bar 78px, outline button 14px without its icon; stats stack; article grid one column; footer brand full width |
-| small phone | ≤ 480px / ≤ 360px | calendar card and fallback card padding `22px 14px`; brand 21px |
+| Width | What changes |
+|---|---|
+| 1221–1300 px | header menu gap 20px |
+| ≤1220 px | `.wrap` 88%; header 92% wide, brand 25px, menu 15px |
+| 961–1060 px | menu 14px, tighter gaps |
+| ≤960 px | `.split` becomes one column (wrap max 660px); **the header menu hides behind a two-bar button and opens as a paper panel under the bar** (links in rows with hairlines, 17px, wine); stats margin smaller; article grid 2 columns |
+| ≤900 px | h1 10vw; the hero swaps to the tall photo; stats figures 32px |
+| ≤820 px | scale grid one column, max 590px |
+| ≤620 px | phone: body 16px, h1/h2 smaller, sections 64px, stats one column, article grid one column, header bar 78px with a smaller outline "Kontakt" (no icon), brand 23px, calendar types full width, choice button full width |
+| ≤480 px | calendar and fallback card padding 22px 14px |
+| ≤360 px | brand 21px, smallest header button |
 
-Under 960px the header keeps brand, "Kontakt" outline button and the menu button; the menu
-opens as a `--paper` panel (radius 20px, shadow `0 18px 45px #25162133`) below the bar, links
-17px stacked with hairlines between them. Without JavaScript the links wrap in rows under the brand.
+Without JavaScript the menu button goes and the links wrap in rows under the brand (≤960 px); the review carousel lists every review; the calendar shows its fallback card; filters stay hidden.
 
-## Shell notes
+## Not found in the sources
 
-The shell is real, from `src/app/layout.tsx`, `src/components/site-header.tsx` and
-`src/components/site-footer.tsx`. Two variants: **full** (home page: menu links and
-"Wróć na górę" in the footer) and **short** (other pages: brand + "Kontakt" only; footer ends on
-"Kontakt"). The privacy policy and terms pages have no header and no footer.
-The footer shows "Regulamin" only while the terms page is switched on, and a business-details line
-only when Dane firmy are filled in (the seed has none).
+- No spacing scale beyond the values above: spacing is set per component, mostly with `clamp()`.
+- No dark theme and no elevation scale.

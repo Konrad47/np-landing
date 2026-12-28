@@ -15,3 +15,19 @@ export function fakeSlotSource(slots: Record<MonthKey, MonthSlots>) {
   } satisfies SlotSource;
   return { source, asked, failing, slots };
 }
+
+// Takes the place of Cal.com for several consultation types: one stand-in source per slug, each
+// with its own hours, and one record of every month asked for, with the slug it was asked for.
+export function fakeSlotSources(slotsBySlug: Record<string, Record<MonthKey, MonthSlots>>) {
+  const asked: { slug: string; month: MonthKey }[] = [];
+  function sourceFor(slug: string): SlotSource {
+    const { source } = fakeSlotSource(slotsBySlug[slug] ?? {});
+    return {
+      month(month, signal) {
+        asked.push({ slug, month });
+        return source.month(month, signal);
+      },
+    };
+  }
+  return { sourceFor, asked };
+}

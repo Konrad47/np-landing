@@ -1,4 +1,4 @@
-import { execFileSync } from 'node:child_process';
+import { spawnSync } from 'node:child_process';
 import { cpSync, existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
@@ -21,17 +21,32 @@ afterEach(() => {
   for (const dir of temporary.splice(0)) rmSync(dir, { recursive: true, force: true });
 });
 
-/** What a run of the step is given besides the seed: its arguments, its settings and a booking overlay. */
-type StepOptions = { argv?: string[]; env?: Record<string, string>; overlay?: string };
+/**
+ * What a run of the step is given besides the seed: its arguments, its settings and a booking overlay.
+ * `sanity`, when given, makes the step read "Sanity" (it then needs the Sanity settings in `env` and no
+ * `--snapshot`): a stand-in client answers with the seed copy, with these ndjson documents' top-level
+ * fields laid over it by `_id`. `calcom` is the HTTP status every `fetch` gets, with `calcomAnswer` as
+ * its JSON body; without it a `fetch`
+ * fails. Either way each `fetch` is written to stderr as `fetch: <address>`, and nothing reaches the network.
+ */
+type StepOptions = { argv?: string[]; env?: Record<string, string>; overlay?: string; sanity?: string; calcom?: number; calcomAnswer?: unknown };
+
+/** ndjson documents with the top-level fields of `overlay`'s documents laid over them by `_id`. */
+function layOver(documents: string, overlay: string): Record<string, unknown>[] {
+  const parse = (text: string) => text.split('\n').filter((line) => line.trim() !== '').map((line) => JSON.parse(line) as Record<string, unknown>);
+  const byId = new Map(parse(overlay).map((document) => [document._id, document]));
+  return parse(documents).map((document) => ({ ...document, ...byId.get(document._id) }));
+}
 
 /**
- * Runs `scripts/content.ts` on a copy of the seed changed by `edit` (unchanged when `edit` is null),
- * writing into a temporary folder. The copy's PDFs and covers point at the committed ones, so nothing
- * is copied but the seed itself. `overlay`, when given, is written there as the booking overlay file.
+ * Runs `scripts/content.ts` (its `main`, as `npm run content` does) on a copy of the seed changed by
+ * `edit` (unchanged when `edit` is null), writing into a temporary folder. The copy's PDFs and covers
+ * point at the committed ones, so nothing is copied but the seed itself. `overlay`, when given, is
+ * written there as the booking overlay file.
  */
 function runContentStep(
   edit: ((seed: string) => string) | null,
-  { argv = ['--snapshot'], env = {}, overlay }: StepOptions = {},
+  { argv = ['--snapshot'], env = {}, overlay, sanity, calcom, calcomAnswer = {} }: StepOptions = {},
 ): { status: number; stderr: string; jsonFile: string; pdfDir: string } {
   const dir = mkdtempSync(path.join(tmpdir(), 'content-step-'));
   temporary.push(dir);
@@ -41,7 +56,8 @@ function runContentStep(
   if (edit) expect(changed, 'the edit changes the copy of the seed').not.toBe(original);
   const covers = path.join(root, 'assets', 'content', 'okladki').replaceAll('\\', '/');
   const seedFile = path.join(dir, 'seed.ndjson');
-  writeFileSync(seedFile, changed.replaceAll('file@file://./materialy/', `file@file://${pdfs}/`).replaceAll('image@file://./okladki/', `image@file://${covers}/`));
+  const seed = changed.replaceAll('file@file://./materialy/', `file@file://${pdfs}/`).replaceAll('image@file://./okladki/', `image@file://${covers}/`);
+  writeFileSync(seedFile, seed);
   const jsonFile = path.join(dir, 'content.generated.json');
   const pdfDir = path.join(dir, 'materialy');
   const script = pathToFileURL(path.join(root, 'scripts', 'content.ts')).href;
@@ -54,14 +70,26 @@ function runContentStep(
   const bookingOverlayFile = path.join(dir, 'booking-on.ndjson');
   if (overlay !== undefined) writeFileSync(bookingOverlayFile, overlay);
   const options = JSON.stringify({ argv, env, seedFile, jsonFile, pdfDir, coverDir, bookingOverlayFile });
-  const code = `const m = await import(${JSON.stringify(script)}); await m.run(${options});`;
-  try {
-    execFileSync(process.execPath, ['--input-type=module', '-e', code], { cwd: root, stdio: 'pipe' });
-    return { status: 0, stderr: '', jsonFile, pdfDir };
-  } catch (error) {
-    const failed = error as { status: number; stderr: Buffer };
-    return { status: failed.status, stderr: failed.stderr.toString(), jsonFile, pdfDir };
+  const prelude: string[] = [];
+  if (sanity !== undefined) {
+    // The live query's answer, all documents under `documents`: the step reads them all alike.
+    const answerFile = path.join(dir, 'sanity-answer.json');
+    writeFileSync(answerFile, JSON.stringify({ documents: layOver(seed, sanity), files: [], articles: [], topics: [] }));
+    const client = path.join(dir, 'sanity-client.mjs');
+    writeFileSync(
+      client,
+      `import { readFileSync } from 'node:fs';\nexport function createClient() { return { fetch: async () => JSON.parse(readFileSync(${JSON.stringify(answerFile)}, 'utf8')) }; }\n`,
+    );
+    const url = JSON.stringify(pathToFileURL(client).href);
+    prelude.push(
+      `(await import('node:module')).registerHooks({ resolve: (specifier, context, next) => (specifier === '@sanity/client' ? { url: ${url}, shortCircuit: true } : next(specifier, context)) });`,
+    );
   }
+  const fetchAnswer = calcom === undefined ? `throw new Error('no network in this test')` : `return new Response(${JSON.stringify(JSON.stringify(calcomAnswer))}, { status: ${calcom} })`;
+  prelude.push(`globalThis.fetch = async (address) => { process.stderr.write(\`fetch: \${address}\\n\`); ${fetchAnswer}; };`);
+  const code = `${prelude.join('\n')}\nconst m = await import(${JSON.stringify(script)}); await m.main(${options});`;
+  const result = spawnSync(process.execPath, ['--input-type=module', '-e', code], { cwd: root, encoding: 'utf8' });
+  return { status: result.status ?? 1, stderr: result.stderr, jsonFile, pdfDir };
 }
 
 // The tests that run the step start a Node process and then import a page cold. Alone the slowest
@@ -103,6 +131,7 @@ type BookingContent = {
   kalendarzRezerwacji: { wlaczony: boolean; linkDoRezerwacji?: string; prywatnosc: unknown[] };
   regulamin: { wlaczony: boolean; tytul: string; tresc: unknown[] };
   daneKontaktowe: { telefon: string; daneFirmy?: { nazwa: string; adres: string; nip: string; regon?: string } };
+  bookingTypes: unknown[];
 };
 
 describe('the booking test build', { timeout: stepTimeout }, () => {
@@ -111,7 +140,7 @@ describe('the booking test build', { timeout: stepTimeout }, () => {
     expect(on.status, on.stderr).toBe(0);
     const generated = JSON.parse(readFileSync(on.jsonFile, 'utf8')) as BookingContent;
     expect(generated.kalendarzRezerwacji.wlaczony).toBe(true);
-    expect(generated.kalendarzRezerwacji.linkDoRezerwacji).toBe('https://cal.com/test-gabinet/konsultacja-online');
+    expect(generated.kalendarzRezerwacji.linkDoRezerwacji).toBe('https://cal.com/test-gabinet');
     expect(generated.regulamin.wlaczony).toBe(true);
     expect(generated.daneKontaktowe.daneFirmy).toMatchObject({ nip: '000-000-00-00', regon: '000000000' });
     // The fields the overlay does not name come from the seed.
@@ -142,6 +171,113 @@ describe('the booking test build', { timeout: stepTimeout }, () => {
     expect(step.status).not.toBe(0);
     expect(step.stderr).toContain('BOOKING_TEST_BUILD=1 cannot be used with Sanity. Leave SANITY_PROJECT_ID and SANITY_DATASET empty.');
     expect(existsSync(step.jsonFile)).toBe(false);
+  });
+});
+
+/** The booking overlay with the calendar switch and the link of Kalendarz rezerwacji set. */
+function bookingWith(calendar: { wlaczony: boolean; link: string }): string {
+  return bookingOverlay
+    .split('\n')
+    .map((line) => {
+      if (!line.includes('"_id":"kalendarzRezerwacji"')) return line;
+      return JSON.stringify({ ...(JSON.parse(line) as object), wlaczony: calendar.wlaczony, linkDoRezerwacji: calendar.link });
+    })
+    .join('\n');
+}
+
+/** Builds from "Sanity" (a stand-in client, see `runContentStep`), never from the seed. */
+const sanityEnv = { SANITY_PROJECT_ID: 'abc123', SANITY_DATASET: 'production' };
+/** A Cal.com user the fixture does not hold. */
+const otherUser = 'inny-gabinet';
+
+describe('the consultation types', { timeout: stepTimeout }, () => {
+  it('are not requested with the calendar off or a one-event link, and the list is empty', () => {
+    const off = runContentStep(null, { argv: [], env: sanityEnv, sanity: bookingWith({ wlaczony: false, link: `https://cal.com/${otherUser}` }), calcom: 200 });
+    const oneEvent = runContentStep(null, { argv: [], env: sanityEnv, sanity: bookingWith({ wlaczony: true, link: `https://cal.com/${otherUser}/konsultacja` }), calcom: 200 });
+
+    for (const step of [off, oneEvent]) {
+      expect(step.status, step.stderr).toBe(0);
+      expect(step.stderr).not.toContain('fetch:');
+      const generated = JSON.parse(readFileSync(step.jsonFile, 'utf8')) as BookingContent & { source: string };
+      expect(generated.source).toBe('live');
+      expect(generated.bookingTypes).toEqual([]);
+    }
+  });
+
+  it('are read from Cal.com in a live build with a profile link, and a profile without public types still builds', () => {
+    const item = (slug: string, hidden = false) => ({ id: 7, slug, title: slug, lengthInMinutes: 30, price: 100, currency: 'pln', hidden });
+    const live = (data: unknown[]) => {
+      const sanity = bookingWith({ wlaczony: true, link: `https://cal.com/${otherUser}` });
+      const step = runContentStep(null, { argv: [], env: sanityEnv, sanity, calcom: 200, calcomAnswer: { status: 'success', data } });
+      expect(step.status, step.stderr).toBe(0);
+      expect(step.stderr).toContain(`fetch: https://api.cal.com/v2/event-types?username=${otherUser}`);
+      return (JSON.parse(readFileSync(step.jsonFile, 'utf8')) as BookingContent).bookingTypes;
+    };
+
+    const kept = (slug: string) => ({ slug, title: slug, minutes: 30, description: '', price: 100, currency: 'pln' });
+    expect(live([item('zebra'), item('ukryta', true), item('alfa')])).toStrictEqual([kept('zebra'), kept('alfa')]);
+    expect(live([])).toEqual([]);
+  });
+
+  it('come from the fixture in the booking test build, in its order, without a request', () => {
+    const step = runContentStep(null, { env: { BOOKING_TEST_BUILD: '1' }, overlay: bookingOverlay });
+    expect(step.status, step.stderr).toBe(0);
+    expect(step.stderr).not.toContain('fetch:');
+
+    const generated = JSON.parse(readFileSync(step.jsonFile, 'utf8')) as BookingContent;
+    expect(generated.bookingTypes).toStrictEqual([
+      {
+        slug: 'konsultacja-online',
+        title: 'Konsultacja online',
+        minutes: 50,
+        description: 'Rozmowa przez internet o tym, z czym przychodzisz, i o możliwych dalszych krokach.',
+        price: 15000,
+        currency: 'pln',
+      },
+      {
+        slug: 'sesja-diagnostyczna',
+        title: 'Sesja diagnostyczna',
+        minutes: 90,
+        description: 'Spotkanie testowe: wstępne rozpoznanie trudności i ustalenie planu diagnozy.',
+        price: 0,
+        currency: 'pln',
+      },
+    ]);
+  });
+
+  it('stop a seed build whose calendar is on with another user’s profile, and nothing is written', () => {
+    const step = runContentStep(null, { env: { BOOKING_TEST_BUILD: '1' }, overlay: bookingWith({ wlaczony: true, link: `https://cal.com/${otherUser}` }) });
+
+    expect(step.status).toBe(1);
+    expect(step.stderr).toMatch(/^content: /m);
+    expect(step.stderr).toContain(otherUser);
+    expect(step.stderr).toContain('test-gabinet');
+    expect(step.stderr).toContain('SANITY_PROJECT_ID');
+    expect(step.stderr).toContain('SANITY_DATASET');
+    expect(step.stderr).not.toContain('fetch:');
+    expect(existsSync(step.jsonFile)).toBe(false);
+    expect(existsSync(step.pdfDir)).toBe(false);
+  });
+
+  it('do not stop a seed build with another user’s profile while the calendar is off', () => {
+    const step = runContentStep((seed) =>
+      seed.replace('"_type":"kalendarzRezerwacji","wlaczony":false', `"_type":"kalendarzRezerwacji","wlaczony":false,"linkDoRezerwacji":"https://cal.com/${otherUser}"`),
+    );
+
+    expect(step.status, step.stderr).toBe(0);
+    const generated = JSON.parse(readFileSync(step.jsonFile, 'utf8')) as BookingContent;
+    expect(generated.kalendarzRezerwacji.linkDoRezerwacji).toBe(`https://cal.com/${otherUser}`);
+    expect(generated.bookingTypes).toEqual([]);
+  });
+
+  it('stop a live build when Cal.com answers with an error, and nothing is written', () => {
+    const step = runContentStep(null, { argv: [], env: sanityEnv, sanity: bookingWith({ wlaczony: true, link: `https://cal.com/${otherUser}` }), calcom: 500 });
+
+    expect(step.status).toBe(1);
+    expect(step.stderr).toContain(`fetch: https://api.cal.com/v2/event-types?username=${otherUser}`);
+    expect(step.stderr).toContain(`content: Could not read the consultation types from Cal.com for user ${otherUser}: HTTP 500`);
+    expect(existsSync(step.jsonFile)).toBe(false);
+    expect(existsSync(step.pdfDir)).toBe(false);
   });
 });
 
