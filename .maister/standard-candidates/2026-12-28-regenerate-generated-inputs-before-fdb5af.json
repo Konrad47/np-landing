@@ -1,0 +1,15 @@
+{
+  "id": "2026-12-28-regenerate-generated-inputs-before-fdb5af",
+  "label": "Regenerate generated inputs before direct test runs",
+  "line": "- Before running tests directly (outside `npm test`) after a build variant, regenerate the build-time generated inputs from the committed snapshot with `npm run pretest` — why: a test build leaves its overlaid content on disk, and a direct test run then reads a state the tests do not assume; where: any direct `npx vitest run` after an e2e build (site, form or booking suite); shown by: a direct run after the booking e2e build read the calendar switched on",
+  "action": "new",
+  "extends": null,
+  "destination": "README.md",
+  "guards": null,
+  "caught_by": null,
+  "state": "open",
+  "closed": null,
+  "seen_in": [
+    {"run":"development/2026-12-28-contact-form-cms-switches","date":"2026-12-28","evidence":"group 9"}
+  ]
+}

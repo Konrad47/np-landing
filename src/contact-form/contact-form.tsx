@@ -129,6 +129,12 @@ function Outcome({ status, ...ways }: { status: FormResult['status'] } & Ways) {
           Nie udało się potwierdzić wysyłki. Skontaktuj się ze mną <PhoneOrEmail {...ways} />.
         </>
       );
+    case 'rate-limited':
+      return (
+        <>
+          Za dużo prób. Spróbuj ponownie za kilka minut lub zadzwoń: <a href={ways.phone.href}>{ways.phone.text}</a>.
+        </>
+      );
   }
 }
 

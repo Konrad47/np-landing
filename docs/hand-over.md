@@ -11,8 +11,11 @@ The site is built and tested on this computer, but some things can only be prove
 - That the first deployment works end to end. Nothing has been deployed.
 - The noindex header on PDF files at a `workers.dev` address. The check for it in `scripts/verify-live.mjs` runs only on Cloudflare, so the first deployment proves it.
 - The processor time per request on Cloudflare. The first deployment shows the figure; nothing before it does.
-- That a real message from the contact form arrives in the practice's mailbox. Until an email service is chosen (step 6), the form stays off. When it is switched on, a real test message proves delivery.
-- The form on Cloudflare itself, with real Turnstile keys and a real email service. On this computer the form's browser tests passed in Chromium and WebKit with JavaScript on, against the local Cloudflare runtime, Turnstile's test keys and a stand-in sender. They cover a sent message, wrong fields, a failed sending, a lost connection, a page older than the published version and a blocked Turnstile script.
+- That a real message from the contact form arrives in the practice's mailbox. The form stays off until step 6, and only the test message there proves delivery through Cloudflare Email Service.
+- That Turnstile accepts a `workers.dev` hostname. It does not matter here, because the form needs the domain anyway.
+- That the Workers Free plan accepts the form's rate-limit binding (`ratelimits` in `wrangler.jsonc`). The first Deploy shows it; if it fails on that entry, see step 6, "If Cloudflare refuses the rate limit".
+- That Cloudflare accepts the form's email binding (`send_email` in `wrangler.jsonc`) before the domain is onboarded to Email Service. The first Deploy shows it; if it fails on that entry, see step 6, "If Cloudflare refuses the email binding".
+- The form on Cloudflare itself, with real Turnstile keys and Cloudflare Email Service. On this computer the form's browser tests passed in Chromium and WebKit with JavaScript on, against the local Cloudflare runtime, Turnstile's test keys and a stand-in sender. They cover a sent message, wrong fields, a failed sending, a lost connection, a page older than the published version and a blocked Turnstile script.
 - That Natalia approves the texts ("Wording") and the right to quote the 15 reviews. The site must not go live with the texts unapproved.
 - A1, for the booking calendar (step 7): that Cal.com's `/v2/slots` answers the visitor's browser without an API key, and that `/v2/event-types` answers the build without one. No test here calls the real Cal.com; the browser tests answer in its place, and the test builds read `tests/fixtures/booking-types.json` instead of `/v2/event-types`.
 - A2: that a link to a chosen hour opens the Cal.com booking page on that hour, in Polish time. Cal.com does not document the link's parameters.
@@ -84,21 +87,58 @@ Natalia edits most texts in Sanity, not in the project. Follow [docs/sanity.md](
 
    With `SITE_URL` set, the check expects the pages to be indexable, with canonical links, a sitemap and a `Sitemap` line in `robots.txt`. Without it, the check expects every page to be hidden from search engines, so it would fail on the domain.
 8. In Google Search Console, add the domain as a property and submit the sitemap, at `https://example.com/sitemap.xml`.
+9. In the Cloudflare dashboard, onboard the domain to Email Service for sending. Email Service needs the domain on Cloudflare DNS, which step 1 gives. The contact form sends from `formularz@` and the domain (without `www.`).
+10. In your Cloudflare account, add the e-mail address from Dane kontaktowe (the document in the Studio) as a verified destination address. Cloudflare sends a confirmation message to it; Natalia clicks the link. The form can send only to verified addresses. Do this again after every change of that address: until the new one is verified, visitors get "sending failed".
 
 ## 6. To switch the form on
 
-The form is off in the first version. Switch it on only after the steps below are done in this order.
+The form is switched on in the Studio, with **Formularz kontaktowy na stronie** in the document Kontakt. It is off until someone switches it on, and the site then keeps the "Zadzwoń lub napisz" card. It needs step 5 done (the domain, Email Service and the verified address), and the Studio set up as in [docs/sanity.md](sanity.md), including its switch script. Do the steps below in this order.
 
-1. Choose an email service that will send the messages to the practice's mailbox.
-2. Fill in `src/contact-form/email-sender.ts`. This is the only file where an email service is added. It must export one object with the service's name, which the privacy policy shows, and one `send` function. The function receives one email with `subject`, `replyTo` (the visitor's `name` and `address`) and `message`, and it must fail if the service does not confirm the email within 10 seconds.
-3. In Cloudflare, create Turnstile keys for the domain. The site key is public: save it as the GitHub repository variable `TURNSTILE_SITE_KEY`. The secret key is saved as the GitHub secret `TURNSTILE_SECRET_KEY`. Never put the secret key in a `.env` file or in any file of the repository.
-4. Add the limit on attempts before the form is switched on. The old site allowed 8 submissions per address in 10 minutes. The site cannot keep that count itself, because Cloudflare Workers do not share memory between requests. Use either Cloudflare's rate-limiting binding (periods of 10 or 60 seconds only) or a rate-limiting rule on the domain. Write the message a visitor sees when the limit is reached.
-5. Check Turnstile's cookies against the privacy policy. The privacy policy says the site uses no advertising or analytics cookies. If Turnstile sets cookies, the policy must say so before the form is switched on.
-6. In GitHub, set the repository variable `CONTACT_FORM` to `on`. The value is read at build time, so the site must be deployed again after the change.
-7. Run the Deploy workflow. The build stops with a message that names what is missing if the sender, the site key or the secret key is absent, or if a Turnstile test key is used. The privacy policy then shows the service's name.
-8. Send a real test message through the form from another address. Check that it arrives, then reply to it. The reply must reach the visitor's address. Only this test proves that messages are delivered.
+### 1. Create the Turnstile keys and save them in GitHub
 
-To switch the form off again, set `CONTACT_FORM` to empty or to `off`, and run the Deploy workflow.
+In Cloudflare, create Turnstile keys for the domain. The site key is public: save it as the GitHub repository variable `TURNSTILE_SITE_KEY`. The secret key is saved as the GitHub secret `TURNSTILE_SECRET_KEY`. Never put the secret key in a `.env` file or in any file of the repository. Test keys do not work: with the form on, the build stops.
+
+### 2. Check the cookies against the privacy policy
+
+The privacy policy says the site uses no advertising or analytics cookies. If Turnstile sets cookies, the policy must say so before the form is switched on.
+
+### 3. For Natalia: switch the form on in the Studio
+
+In Kontakt, she switches on **Formularz kontaktowy na stronie**, clicks **Opublikuj**, then presses **Opublikuj zmiany na stronie**. That starts Deploy. The privacy policy then shows the version with the form, which names Cloudflare Email Service.
+
+### 4. Read the Deploy summary
+
+The run's summary holds one line about the form:
+
+- "Formularz kontaktowy: włączony." The form is on the site.
+- "Formularz kontaktowy: wyłączony w Studio." The switch was not published.
+- "Formularz kontaktowy: włączony w Studio, ale strona pokazuje kartę kontaktu – brakuje: …" The run also shows a warning and still succeeds. Add what it names (`SITE_URL`, `TURNSTILE_SITE_KEY`, `TURNSTILE_SECRET_KEY`) and deploy again.
+
+The build cannot see whether Email Service is fully set up. Only the next step shows that.
+
+### 5. Send a real test message
+
+Send a message through the form, giving another e-mail address as the visitor's. Check that it arrives at the Dane kontaktowe address, then reply to it. The reply must reach the visitor's address. Only this test proves that messages are delivered.
+
+If the form says the sending failed, open the Worker's logs in Cloudflare. A line `contact: sending-failed E_…` gives Cloudflare's error code; `E_RECIPIENT_NOT_ALLOWED` means the address is not verified (step 5.10).
+
+The form allows 3 messages per 60 seconds from one visitor address. The next try shows "Za dużo prób" with the phone number.
+
+### Switching the form off
+
+Switch off **Formularz kontaktowy na stronie** in Kontakt, click **Opublikuj**, then press **Opublikuj zmiany na stronie**. The contact card is back after that Deploy.
+
+### Delete the old CONTACT_FORM variable
+
+The form used to be switched by the GitHub repository variable `CONTACT_FORM`. Nothing reads it now. If it exists, delete it in GitHub under Settings, Secrets and variables, Actions, the Variables tab.
+
+### If Cloudflare refuses the rate limit
+
+If Deploy fails on `ratelimits`, delete that entry from `wrangler.jsonc` in a pull request. The form keeps working without the per-address limit: Turnstile still checks every message, and messages go only to the practice. The Worker logs `contact: rate-limit-unavailable` for each message. Then add the domain's free rate-limiting rule in Cloudflare instead, on requests that send the form (POST).
+
+### If Cloudflare refuses the email binding
+
+If Deploy fails on `send_email`, delete that entry from `wrangler.jsonc` in a pull request. Deploy and the Studio's publishing then work again. Without the entry the form cannot send: if it is switched on, every message ends in "sending failed", and the Worker logs `contact: sending-failed`. Nothing is sent anywhere. Keep the form off until the entry is back. Once the domain is onboarded to Email Service (step 5.9), put the entry back in a pull request, before Natalia switches the form on.
 
 ## 7. To switch the booking calendar on
 
@@ -215,5 +255,7 @@ The terms (Regulamin › Treść), the settings in Cal.com and the settings in S
 | `npm run test:e2e:form` | Test build with the form on, a check that the marker is in it, then its browser tests |
 | `npm run test:e2e:booking` | Test build with the booking calendar on, then its browser tests |
 | `npm run verify -- <address>` | Check of a live address |
+| `npm run --silent form-state` | Says whether the built site has the contact form on, and what is missing (run after a build; Deploy adds the line to its summary) |
+| `npm run set-switches` (in `studio/`) | Fills the missing show and hide switches in Sanity, once ([docs/sanity.md](sanity.md)) |
 
-The workflow named Checks runs on every push and pull request. It runs everything in the table except `dev` and `verify`.
+The workflow named Checks runs on every push and pull request. It runs everything in the table except `dev`, `verify`, `form-state` and `set-switches`.

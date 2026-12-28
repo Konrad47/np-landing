@@ -1,6 +1,7 @@
 import { renderToStaticMarkup } from 'react-dom/server';
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { InlineRichText, RichText, fillText, fillTokens, type TokenValues } from '@/components/rich-text';
+import generated from '@/content/content.generated.json';
 import type { Block, LinkDef, Span } from '@/content/shared';
 
 const values: TokenValues = {
@@ -79,5 +80,54 @@ describe('rich text lists', () => {
     const item = (text: string, listItem: 'bullet' | 'number'): Block => ({ ...block([span(text)]), listItem, level: 1 });
     const html = render([item('a', 'bullet'), item('b', 'bullet'), block([span('między')]), item('1', 'number')]);
     expect(html).toBe('<ul><li>a</li><li>b</li></ul><p>między</p><ol><li>1</li></ol>');
+  });
+});
+
+describe('links to hidden parts in the loaded content', () => {
+  afterEach(() => {
+    vi.doUnmock('@/content/content.generated.json');
+    vi.resetModules();
+  });
+
+  type Generated = typeof generated;
+
+  /** The content as the site loads it, from a copy of the build's file changed by `edit`. */
+  async function load(edit: (data: Generated) => void) {
+    const data = structuredClone(generated);
+    edit(data);
+    vi.resetModules();
+    vi.doMock('@/content/content.generated.json', () => ({ default: data }));
+    return { ...(await import('@/content/content')), ...(await import('@/content/support')) };
+  }
+
+  const hide = (part: object) => Object.assign(part, { wlaczony: false });
+  const wordsOf = (html: string) => html.replace(/<[^>]*>/g, '');
+
+  it('shows the FAQ link to hidden Terminy as plain text with the same words, and keeps #kontakt', async () => {
+    const shown = render((await load(() => {})).pytaniaFaq.pytania[0]!.odpowiedz);
+    const hidden = render((await load((data) => hide(data.terminy))).pytaniaFaq.pytania[0]!.odpowiedz);
+
+    expect(shown).toContain('href="#terminy"');
+    expect(hidden).not.toContain('href="#terminy"');
+    expect(hidden).toContain('href="#kontakt"');
+    expect(wordsOf(hidden)).toBe(wordsOf(shown));
+  });
+
+  it('removes a link to a hidden page from an article body, and keeps /prywatnosc', async () => {
+    const { articles } = await load((data) => {
+      hide(data.dlaPacjenta);
+      data.articles[0]!.tresc.push(block([span('Ankiety', 'a'), span(' i '), span('prywatność', 'b')], [link('a', '/dla-pacjenta'), link('b', '/prywatnosc')]) as never);
+    });
+    const html = articles.map((article) => render(article.tresc)).join('');
+
+    expect(html).not.toContain('href="/dla-pacjenta"');
+    expect(html).toContain('<p>Ankiety i <a href="/prywatnosc">prywatność</a></p>');
+  });
+
+  it('shows a Jak pomagam area without its link when the link leads to a hidden part', async () => {
+    const linksOf = async (edit: (data: Generated) => void) => (await load(edit)).supportAreas.flatMap(({ link }) => (link ? [link.href] : []));
+
+    expect(await linksOf(() => {})).toEqual(['#adhd']);
+    expect(await linksOf((data) => hide(data.diagnozaAdhd))).toEqual([]);
   });
 });

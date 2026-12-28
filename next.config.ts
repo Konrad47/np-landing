@@ -2,17 +2,19 @@ import { readFileSync } from 'node:fs';
 import type { NextConfig } from 'next';
 import type { BookingSettings } from './src/booking/switch.ts';
 import { bookingConnectSources, bookingSwitch } from './src/booking/switch.ts';
-import { isFormOn } from './src/contact-form/switch.ts';
+import { contactFormSwitch, formSettings } from './src/contact-form/switch.ts';
+import { visibilityOf, type VisibilitySwitches } from './src/content/visibility.ts';
 import { siteOrigin } from './src/lib/origin.ts';
 
 // A domain that is not a plain https address stops the build here, with a message.
 const origin = siteOrigin(process.env.SITE_URL);
 
-// The full switch, with the email sender, runs while the home page is prerendered.
-const turnstile = isFormOn(process.env.CONTACT_FORM) ? ['https://challenges.cloudflare.com'] : [];
-
-// The form's test build uses a stand-in that accepts messages without sending them.
-const testAlias = { '@/contact-form/email-sender': './tests/fakes/email-sender.ts' };
+// The form's test build uses stand-ins: a sender that accepts messages without sending them, and a
+// rate limit that refuses only its agreed name.
+const testAlias = {
+  '@/contact-form/email-sender': './tests/fakes/email-sender.ts',
+  '@/contact-form/rate-limit': './tests/fakes/rate-limit.ts',
+};
 
 const isDev = process.env.NODE_ENV === 'development';
 
@@ -29,20 +31,33 @@ function deviceSizes(): number[] {
   return [...widths].sort((a, b) => a - b);
 }
 
-/** The booking calendar's settings, from the content the content step wrote before the build. */
-function bookingSettings(): BookingSettings {
-  let content: { kalendarzRezerwacji: BookingSettings };
+/** The switches this file needs, from the content the content step wrote before the build. */
+type GeneratedContent = VisibilitySwitches & {
+  kalendarzRezerwacji: BookingSettings;
+  kontakt: { formularzWlaczony?: boolean };
+  articles: unknown[];
+};
+
+function generatedContent(): GeneratedContent {
   try {
-    content = JSON.parse(readFileSync(new URL('./src/content/content.generated.json', import.meta.url), 'utf8'));
+    return JSON.parse(readFileSync(new URL('./src/content/content.generated.json', import.meta.url), 'utf8'));
   } catch {
     throw new Error('src/content/content.generated.json is missing. Run "npm run content" first.');
   }
-  return content.kalendarzRezerwacji;
 }
 
-// A calendar that is on without a Cal.com link stops the build here, with a message.
-const booking = bookingSettings();
-const calendarOn = bookingSwitch(booking).on;
+const content = generatedContent();
+
+// A calendar that is on without a Cal.com link stops the build here, with a message. The calendar's
+// code and Cal.com's source ship only while Terminy, the section that holds it, is shown.
+const booking = content.kalendarzRezerwacji;
+const calendarOn = bookingSwitch(booking).on && visibilityOf(content, content.articles.length).terminy;
+
+// The form is on only when the Studio switch is on and the domain and both keys exist. A missing
+// one keeps the contact card and the build goes on; scripts/form-state.ts names it in the summary.
+// A missing switch counts as off.
+const form = contactFormSwitch(content.kontakt.formularzWlaczony === true, { ...formSettings(), SITE_URL: origin });
+const turnstile = form.on ? ['https://challenges.cloudflare.com'] : [];
 
 /**
  * Content-Security-Policy. To allow one more source (for example Turnstile, whose
@@ -79,10 +94,12 @@ const config: NextConfig = {
   // Written into the build. TURNSTILE_SECRET_KEY must never be listed here.
   env: {
     SITE_URL: origin,
-    CONTACT_FORM: process.env.CONTACT_FORM ?? '',
+    // From the content and the settings, not the environment: the contact section loads the form only when "on".
+    FORM_ON: form.on ? 'on' : '',
     FORM_TEST_BUILD: process.env.FORM_TEST_BUILD ?? '',
     TURNSTILE_SITE_KEY: process.env.TURNSTILE_SITE_KEY ?? '',
-    // From the content, not the environment: the booking section loads the calendar only when "on".
+    // From the content, not the environment: the booking section loads the calendar only when "on",
+    // which needs the calendar on and Terminy shown.
     BOOKING_CALENDAR: calendarOn ? 'on' : '',
   },
   images: {
@@ -101,7 +118,7 @@ const config: NextConfig = {
           { key: 'Referrer-Policy', value: 'same-origin' },
           { key: 'Permissions-Policy', value: 'camera=(), microphone=(), geolocation=()' },
           { key: 'Strict-Transport-Security', value: 'max-age=31536000' },
-          { key: 'Content-Security-Policy', value: contentSecurityPolicy({ script: turnstile, frame: turnstile, connect: bookingConnectSources(booking) }) },
+          { key: 'Content-Security-Policy', value: contentSecurityPolicy({ script: turnstile, frame: turnstile, connect: calendarOn ? bookingConnectSources(booking) : [] }) },
           // Without a domain search engines stay out; with one, the header is dropped.
           ...(origin ? [] : [{ key: 'X-Robots-Tag', value: 'noindex, nofollow' }]),
         ],

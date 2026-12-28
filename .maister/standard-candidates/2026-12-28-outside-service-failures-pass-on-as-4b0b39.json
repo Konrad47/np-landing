@@ -1,0 +1,15 @@
+{
+  "id": "2026-12-28-outside-service-failures-pass-on-as-4b0b39",
+  "label": "Outside-service failures pass on as fixed codes",
+  "line": "- An outside service's failure is passed on only as a fixed code checked against a strict pattern, never as the service's message — why: provider error texts can carry a visitor's address or a token, which then reach logs, callers or the page; where: any server code that calls an outside service (Turnstile verification, Cal.com, Sanity, Workers bindings such as the e-mail sender); shown by: the e-mail sender keeps only codes matching `^E_[A-Z_]+$`",
+  "action": "new",
+  "extends": null,
+  "destination": ".maister/docs/standards/global/error-handling.md",
+  "guards": "security",
+  "caught_by": null,
+  "state": "open",
+  "closed": null,
+  "seen_in": [
+    {"run":"development/2026-12-28-contact-form-cms-switches","date":"2026-12-28","evidence":"group 2"}
+  ]
+}

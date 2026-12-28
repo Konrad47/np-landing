@@ -8,6 +8,7 @@ import PatientPage from '@/app/dla-pacjenta/page';
 import { articles, articlesPage } from '@/content/content';
 import { scales } from '@/content/scales';
 import { pdfHref, polishDate, scoringCardsHref } from '@/content/shared';
+import type { VisibilitySwitches } from '@/content/visibility';
 import newTexts from '../fixtures/new-texts.json';
 import oldTexts from '../fixtures/old-texts.json';
 import { applyChanges, textOf } from './text-of';
@@ -160,9 +161,12 @@ describe('terms page and footer', () => {
     if (termsOn) {
       vi.doMock('@/content/content', async (importOriginal) => {
         const original = await importOriginal<typeof import('@/content/content')>();
+        const { visibilityOf } = await import('@/content/visibility');
+        const regulamin = { ...original.regulamin, wlaczony: true };
         return {
           ...original,
-          regulamin: { ...original.regulamin, wlaczony: true },
+          regulamin,
+          visibility: visibilityOf({ ...original, artykulyStrona: original.articlesPage, regulamin }, original.articles.length),
           daneKontaktowe: { ...original.daneKontaktowe, daneFirmy: firm },
         };
       });
@@ -173,7 +177,7 @@ describe('terms page and footer', () => {
       import('@/lib/site'),
       import('@/content/content'),
     ]);
-    const footers = (['full', 'short'] as const).map((variant) => renderToStaticMarkup(<footer.SiteFooter variant={variant} hasArticles />));
+    const footers = (['full', 'short'] as const).map((variant) => renderToStaticMarkup(<footer.SiteFooter variant={variant} />));
     return { Page: page.default, footers, pages: site.pages, content };
   }
 
@@ -226,5 +230,72 @@ describe('terms page and footer', () => {
       // The line is the last child of the footer's row.
       expect(html).toMatch(new RegExp(`<p[^>]*>${details}</p></div></footer>$`));
     }
+  });
+});
+
+describe('hidden parts on the subpages', () => {
+  const slug = articles[0]!.adres;
+  const props = { params: Promise.resolve({ slug }) };
+  const notFoundError = /NEXT_HTTP_ERROR_FALLBACK;404/;
+
+  // Loads the subpages afresh, with the given switches stored over the seed's and the terms page on.
+  async function load(switches: VisibilitySwitches) {
+    vi.resetModules();
+    vi.doMock('@/content/content', async (importOriginal) => {
+      const original = await importOriginal<typeof import('@/content/content')>();
+      const { visibilityOf } = await import('@/content/visibility');
+      const regulamin = { ...original.regulamin, wlaczony: true };
+      const switched = { ...original, artykulyStrona: original.articlesPage, regulamin, ...switches };
+      return { ...original, regulamin, visibility: visibilityOf(switched, original.articles.length) };
+    });
+    const [patientPage, list, article, terms, missing] = await Promise.all([
+      import('@/app/dla-pacjenta/page'),
+      import('@/app/artykuly/page'),
+      import('@/app/artykuly/[slug]/page'),
+      import('@/app/regulamin/page'),
+      import('@/app/not-found'),
+    ]);
+    return { Patient: patientPage.default, List: list.default, article, Terms: terms.default, Missing: missing.default };
+  }
+
+  afterEach(() => {
+    vi.doUnmock('@/content/content');
+    vi.resetModules();
+  });
+
+  it('answers /dla-pacjenta with the 404 page while it is hidden, and no subpage header or footer links it', async () => {
+    const { Patient, List, article, Missing } = await load({ dlaPacjenta: { wlaczony: false } });
+
+    expect(() => Patient()).toThrow(notFoundError);
+    for (const html of [renderToStaticMarkup(<List />), renderToStaticMarkup(await article.default(props)), renderToStaticMarkup(<Missing />)]) {
+      // The header and the footer: what an article's own text links is the content's concern.
+      const around = html.replace(/<main[\s>][\s\S]*<\/main>/, '');
+      expect(around).toContain('<footer');
+      expect(around).not.toContain('href="/dla-pacjenta"');
+    }
+  });
+
+  it('answers the list and every article with the 404 page while Artykuły is hidden, and prerenders no article', async () => {
+    const { Patient, List, article } = await load({ artykulyStrona: { wlaczony: false } });
+
+    expect(() => List()).toThrow(notFoundError);
+    await expect(article.default(props)).rejects.toThrow(notFoundError);
+    await expect(article.generateMetadata(props)).rejects.toThrow(notFoundError);
+    expect(article.generateStaticParams()).toEqual([]);
+    expect(renderToStaticMarkup(<Patient />)).not.toContain('href="/artykuly');
+  });
+
+  it('leads every booking button and the terms back link to Kontakt while Terminy is hidden', async () => {
+    const { Patient, List, article, Terms, Missing } = await load({ terminy: { wlaczony: false } });
+    const pages = [
+      renderToStaticMarkup(<Patient />),
+      renderToStaticMarkup(<List />),
+      renderToStaticMarkup(await article.default(props)),
+    ];
+    const terms = renderToStaticMarkup(<Terms />);
+
+    for (const html of pages) expect(html).toMatch(/href="\/#kontakt">Umów wizytę/);
+    expect(terms).toContain('<a href="/#kontakt">← Wróć do kontaktu</a>');
+    for (const html of [...pages, terms, renderToStaticMarkup(<Missing />)]) expect(html).not.toContain('#terminy');
   });
 });

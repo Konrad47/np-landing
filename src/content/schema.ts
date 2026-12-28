@@ -12,6 +12,8 @@ import {
   checkTokens,
   collections,
   documents,
+  emailMessage,
+  emailPattern,
   findDuplicateIds,
   hasFirmDetails,
   httpsPattern,
@@ -130,12 +132,15 @@ function valueRule(field: ValueField): z.ZodType {
   const { kind, min, max } = field;
   switch (kind) {
     case 'tekst':
-    case 'akapit':
+    case 'akapit': {
       // Trimmed, as the page shows it; refused when nothing is left.
-      return z
+      const text = z
         .string({ error: expected('text') })
         .trim()
         .refine((value) => !isBlankText(value), 'required text is empty');
+      // The Studio refuses the same value with the same message.
+      return field.email ? text.refine((value) => isBlankText(value) || emailPattern.test(value), emailMessage) : text;
+    }
     case 'akcent':
     case 'opis':
     case 'wiersz':

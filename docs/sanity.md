@@ -38,6 +38,14 @@ Run it again before the booking calendar change is merged, from the branch with 
 
 The import skips every document that is already in the dataset, so it never overwrites what Natalia has published. It adds only documents that are missing. That has one consequence to check first: an example article that Natalia deleted comes back, already published, when you run the import again. If she has deleted one, delete it again in the Studio and press **Opublikuj zmiany na stronie**.
 
+**Show and hide switches.** After the change that adds them is merged, run the switch script once. In `studio/`, with `SANITY_STUDIO_PROJECT_ID` set as for `import-seed` (step 2, item 3 above) and after `npx sanity login`:
+
+```sh
+npm run set-switches
+```
+
+It fills only the switches a document does not hold yet, in the published version and in a draft: sections and pages on, the contact form off. It never changes a switch that is already set, and it prints what it added. Then deploy the Studio again (step 3).
+
 ## 3. Deploy the Studio
 
 1. In `studio/`, run `npm run build`.

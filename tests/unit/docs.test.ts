@@ -1,7 +1,7 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { webhookTypes } from '@/content/model';
+import { documents, optionalSwitches, webhookTypes } from '@/content/model';
 
 // The guides under docs/ and the Studio's files must match the code: the webhook filter names the
 // model's webhook types, the editing guide has its Artykuły section, .env.example never sets a
@@ -70,6 +70,40 @@ describe('the guides', () => {
     expect(readme).toMatch(/https:\/\/cal\.com\/nazwa-uzytkownika(?![\w/-])/);
     expect(readme).toContain('https://cal.com/nazwa-uzytkownika/nazwa-konsultacji');
     expect(readme).toContain('tests/fixtures/booking-types.json');
+  });
+
+  it('names every show and hide switch by its Studio title in the editing guide', () => {
+    const part = read('docs/edycja-tresci.md').split(/^## Pokazywanie i ukrywanie części strony\r?$/m)[1]?.split(/^## /m)[0];
+    expect(part, 'docs/edycja-tresci.md holds the part on showing and hiding').toBeDefined();
+    for (const { document, field } of optionalSwitches()) {
+      const title = documents.find((d) => d.type === document)?.fields.find((f) => f.name === field)?.title;
+      expect(part).toContain(`**${title}**`);
+    }
+  });
+
+  it('gives the steps for switching the form on and off in the hand-over guide', () => {
+    const part = read('docs/hand-over.md').split(/^## 6\. To switch the form on\r?$/m)[1]?.split(/^## /m)[0] ?? '';
+    expect(part.match(/^### .+?(?=\r?$)/gm)).toEqual([
+      '### 1. Create the Turnstile keys and save them in GitHub',
+      '### 2. Check the cookies against the privacy policy',
+      '### 3. For Natalia: switch the form on in the Studio',
+      '### 4. Read the Deploy summary',
+      '### 5. Send a real test message',
+      '### Switching the form off',
+      '### Delete the old CONTACT_FORM variable',
+      '### If Cloudflare refuses the rate limit',
+      '### If Cloudflare refuses the email binding',
+    ]);
+    expect(read('docs/sanity.md')).toContain('npm run set-switches');
+  });
+
+  it('tells nobody to fill in email-sender.ts or to set CONTACT_FORM, apart from the step that deletes it', () => {
+    const handOver = read('docs/hand-over.md').replace(/^### Delete the old CONTACT_FORM variable[\s\S]*?(?=^##)/m, '');
+    const guides = [handOver, ...['README.md', 'CLAUDE.md', '.env.example', 'docs/sanity.md', 'docs/edycja-tresci.md'].map(read)];
+    for (const guide of guides) {
+      expect(guide).not.toContain('CONTACT_FORM');
+      expect(guide).not.toMatch(/fill in [^\n]*email-sender/i);
+    }
   });
 
   it('keeps every token pattern out of docs/ and studio/', () => {

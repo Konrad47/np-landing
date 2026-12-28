@@ -14,6 +14,7 @@ import generated from './content.generated.json';
 import { collections, documents, textKinds, tokens, type Field, type ValueKind } from './model';
 import type { Cover } from './schema';
 import type { Block, Content } from './shared';
+import { isHiddenHref, visibilityOf, type Visibility } from './visibility';
 
 export type { Cover } from './schema';
 
@@ -30,6 +31,9 @@ export const source = raw.source;
  * them. Empty with the calendar off, with a one-event link, or when the profile has no public type.
  */
 export const bookingTypes: ConsultationType[] = raw.bookingTypes;
+
+/** Which parts of the site are shown, from the Studio's switches: computed once, when the build loads the content. */
+export const visibility: Visibility = visibilityOf(raw, raw.articles.length);
 
 // ---- Tokens, filled once here --------------------------------------------------------------
 
@@ -57,10 +61,25 @@ const leftAsWritten: readonly string[] = tokens.flatMap((token) => (values[token
 
 const isText = (kind: ValueKind) => (textKinds as readonly string[]).includes(kind);
 
-/** One text value filled: plain text through `fillText`, formatted blocks through `fillTokens`. */
+/** The blocks with every link to a hidden part taken off their words, which stay as plain text. */
+function unlinkHidden(blocks: readonly Block[]): Block[] {
+  return blocks.map((block) => {
+    const hidden = new Set(block.markDefs.filter((def) => isHiddenHref(def.href, visibility)).map((def) => def._key));
+    if (hidden.size === 0) return block;
+    return {
+      ...block,
+      children: block.children.map((span) => ({ ...span, marks: span.marks.filter((mark) => !hidden.has(mark)) })),
+      markDefs: block.markDefs.filter((def) => !hidden.has(def._key)),
+    };
+  });
+}
+
+/** One text value filled: plain text through `fillText`, formatted blocks through `fillTokens` and `unlinkHidden`. */
 function fillValue(kind: ValueKind, value: unknown, path: string): unknown {
-  if (!isText(kind) || value === undefined || leftAsWritten.includes(path)) return value;
-  return typeof value === 'string' ? fillText(value, values) : fillTokens(value as Block[], values);
+  if (!isText(kind) || value === undefined) return value;
+  const asWritten = leftAsWritten.includes(path);
+  if (typeof value === 'string') return asWritten ? value : fillText(value, values);
+  return unlinkHidden(asWritten ? (value as Block[]) : fillTokens(value as Block[], values));
 }
 
 /** The fields of one object, by the model: text kinds filled, everything else (ids, addresses, PDFs, numbers) as it is. */

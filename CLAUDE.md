@@ -12,7 +12,7 @@ The website of a psychologist's practice (Natalia Pisarek, Lublin): Next.js 16.5
 ## Rules of the project
 
 - Every page is prerendered. The Workers free plan allows 10 ms of processor time per request, so do not add work at request time without a reason.
-- Settings are read at build time (`SITE_URL`, `CONTACT_FORM`, the Turnstile keys). Secrets go only into GitHub secrets, never into a file or `.env`.
+- Settings are read at build time (`SITE_URL`, the Turnstile keys), and so are the Studio's switches, the contact form's among them. Secrets go only into GitHub secrets, never into a file or `.env`.
 - The editable texts live in Sanity, and the build reads them through `scripts/content.ts`. The committed copy of today's content is `assets/content/seed.ndjson`; tests and Checks use it, and it changes only by a deliberate commit. `SANITY_PROJECT_ID` and `SANITY_DATASET` are public variables, set only for Deploy.
 - Prefer an existing, maintained library to hand-written behaviour.
 - Links between pages are plain `<a>` elements, not `next/link`, because the page fade relies on `@view-transition`.

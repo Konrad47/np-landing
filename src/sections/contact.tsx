@@ -3,19 +3,19 @@ import { DirectContact } from '@/components/direct-contact';
 import { Icon } from '@/components/icon';
 import { InlineRichText } from '@/components/rich-text';
 import { Wave } from '@/components/wave';
-import { emailSender } from '@/contact-form/email-sender';
 import { contactFormSwitch, formSettings } from '@/contact-form/switch';
 import { contact } from '@/content/contact';
 import { kontakt } from '@/content/content';
 import { privacyLink } from '@/content/navigation';
 import styles from './contact.module.css';
 
-// The condition is settled at build time, so a build with the form off contains neither the form nor Turnstile.
+// FORM_ON is settled at build time (next.config.ts), so a build with the form off contains neither the
+// form nor Turnstile, and shows the contact card.
 const ContactForm =
-  process.env.CONTACT_FORM === 'on' ? dynamic(() => import('@/contact-form/contact-form').then((module) => module.ContactForm)) : null;
+  process.env.FORM_ON === 'on' ? dynamic(() => import('@/contact-form/contact-form').then((module) => module.ContactForm)) : null;
 
 export function Contact() {
-  const form = contactFormSwitch(formSettings(), emailSender);
+  const form = contactFormSwitch(process.env.FORM_ON === 'on', formSettings());
   const { phone, email, instagram, addresses } = contact;
   return (
     <section id="kontakt" className={`section ${styles.contact}`}>

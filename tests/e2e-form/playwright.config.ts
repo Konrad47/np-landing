@@ -28,8 +28,8 @@ export default defineConfig({
         command: `npm run build:worker && npx opennextjs-cloudflare preview -- --port ${port} --var TURNSTILE_SECRET_KEY:${secretKey}`,
         cwd: '../..',
         env: {
+          // Also lays tests/fixtures/form-on.ndjson over the seed, which switches the form on in the content.
           FORM_TEST_BUILD: '1',
-          CONTACT_FORM: 'on',
           TURNSTILE_SITE_KEY: siteKey,
           TURNSTILE_SECRET_KEY: secretKey,
           SITE_URL: '',

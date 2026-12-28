@@ -23,6 +23,8 @@ import {
   collections,
   collectionTypes,
   documents,
+  emailMessage,
+  emailPattern,
   findDuplicateIds,
   hasFirmDetails,
   httpsPattern,
@@ -78,6 +80,9 @@ const idRule = (value: { current?: string } | undefined) => {
   if (isReservedId(id)) return `Identyfikator „${id}” jest zajęty: tak nazywa się plik z kartami punktacji. Wybierz inny.`;
   return true;
 };
+
+/** An e-mail address the build accepts: the model's pattern, checked on the trimmed text as the build checks it. */
+const emailRule = (value: unknown) => (typeof value !== 'string' || isBlankText(value) || emailPattern.test(value.trim()) ? true : emailMessage);
 
 const addressRule = (https: boolean) => (value: unknown) => {
   if (typeof value !== 'string' || value === '') return true;
@@ -136,8 +141,11 @@ const bookingLinkRule = (value: unknown) => {
   return switchProblems({ kalendarzOn: false, link: value, regulaminOn: false, firmDetails: false })[0]?.message ?? true;
 };
 
-/** The fields whose change can break the booking chain, each checked against the other published documents. */
-const chainPaths: readonly string[] = ['kalendarzRezerwacji.wlaczony', 'regulamin.wlaczony', 'daneKontaktowe.daneFirmy'];
+/**
+ * The fields whose change can break the booking chain, each checked against the other published
+ * documents. Exported so that a test pins it: no section or page switch belongs here.
+ */
+export const chainPaths: readonly string[] = ['kalendarzRezerwacji.wlaczony', 'regulamin.wlaczony', 'daneKontaktowe.daneFirmy'];
 
 type ChainDocument = { _id: string; wlaczony?: unknown; linkDoRezerwacji?: unknown; daneFirmy?: unknown };
 
@@ -232,6 +240,7 @@ function valueField(field: ValueField, path: string): FieldDefinition {
         validation: (rule) => [
           required ? rule.required() : rule,
           rule.custom(textRule(path)),
+          ...(field.email ? [rule.custom(emailRule)] : []),
           // The build refuses two topics with one name.
           ...(path === 'tematArtykulu.nazwa' ? [rule.custom(uniqueTopicNameRule)] : []),
         ],
@@ -333,10 +342,11 @@ function valueField(field: ValueField, path: string): FieldDefinition {
       return defineField({
         ...base,
         type: 'boolean',
-        initialValue: false,
+        // An optional switch starts at what the site does while it is missing; a required one starts off.
+        initialValue: field.whenMissing ?? false,
         options: { layout: 'switch' },
         validation: (rule) => [
-          rule.required(),
+          required ? rule.required() : rule,
           ...(chainPaths.includes(path) ? [rule.custom((_value: unknown, context: ValidationContext) => chainRule(path, context))] : []),
         ],
       });

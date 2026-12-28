@@ -1,14 +1,18 @@
-import type { EmailSender } from '@/contact-form/email-sender';
+// Read by next.config.ts and scripts/form-state.ts at load, so it imports nothing.
 
 export type FormSettings = {
   SITE_URL?: string;
-  CONTACT_FORM?: string;
+  /** "on" when next.config.ts found the Studio switch on with the domain and both keys; "" otherwise. */
+  FORM_ON?: string;
   FORM_TEST_BUILD?: string;
   TURNSTILE_SITE_KEY?: string;
   TURNSTILE_SECRET_KEY?: string;
 };
 
-export type ContactFormSwitch = { on: false } | { on: true; siteKey: string; sender: EmailSender };
+export type ContactFormSwitch =
+  | { on: false; reason: 'studio-off' }
+  | { on: false; reason: 'missing'; missing: string[] }
+  | { on: true; siteKey: string };
 
 /**
  * The settings of this build. Each name is written out, because Next replaces only
@@ -18,25 +22,22 @@ export type ContactFormSwitch = { on: false } | { on: true; siteKey: string; sen
 export function formSettings(): FormSettings {
   return {
     SITE_URL: process.env.SITE_URL,
-    CONTACT_FORM: process.env.CONTACT_FORM,
+    FORM_ON: process.env.FORM_ON,
     FORM_TEST_BUILD: process.env.FORM_TEST_BUILD,
     TURNSTILE_SITE_KEY: process.env.TURNSTILE_SITE_KEY,
     TURNSTILE_SECRET_KEY: process.env.TURNSTILE_SECRET_KEY,
   };
 }
 
-/** Reads CONTACT_FORM: empty or "off" is off, "on" is on, anything else stops the build. */
-export function isFormOn(value: string | undefined): boolean {
-  if (!value || value === 'off') return false;
-  if (value === 'on') return true;
-  throw new Error(`CONTACT_FORM must be empty, "off" or "on", not "${value}".`);
-}
-
 // Turnstile's official test keys: a digit, "x" and a row of zeros. Real keys begin with "0x4".
 const isTestKey = (key: string) => /^[1-9]x0{20}/.test(key);
 
-/** Decides whether the form is on. Throws, naming the reason, when the settings do not fit together. */
-export function contactFormSwitch(settings: FormSettings, sender: EmailSender | null): ContactFormSwitch {
+/**
+ * Decides whether the form is on: the Studio switch (`studioOn`), then the domain and both Turnstile
+ * keys. A missing one keeps the contact card and is named, so the build goes on. Settings that do not
+ * fit together throw, naming the reason.
+ */
+export function contactFormSwitch(studioOn: boolean, settings: FormSettings): ContactFormSwitch {
   const { TURNSTILE_SITE_KEY: siteKey, TURNSTILE_SECRET_KEY: secretKey } = settings;
   const testBuild = settings.FORM_TEST_BUILD === '1';
 
@@ -46,18 +47,17 @@ export function contactFormSwitch(settings: FormSettings, sender: EmailSender | 
   if (testBuild && [siteKey, secretKey].some((key) => key && !isTestKey(key))) {
     throw new Error('FORM_TEST_BUILD=1 cannot be used with a real Turnstile key.');
   }
-  if (!isFormOn(settings.CONTACT_FORM)) return { on: false };
+  if (!studioOn) return { on: false, reason: 'studio-off' };
 
-  if (!sender || !siteKey || !secretKey) {
-    const missing = [
-      ...(sender ? [] : ['an email sender (src/contact-form/email-sender.ts)']),
-      ...(siteKey ? [] : ['TURNSTILE_SITE_KEY']),
-      ...(secretKey ? [] : ['TURNSTILE_SECRET_KEY']),
-    ];
-    throw new Error(`CONTACT_FORM is on, but these are missing: ${missing.join(', ')}.`);
-  }
+  // The test build has no domain: it sends from a reserved one.
+  const missing = [
+    ...(settings.SITE_URL || testBuild ? [] : ['SITE_URL']),
+    ...(siteKey ? [] : ['TURNSTILE_SITE_KEY']),
+    ...(secretKey ? [] : ['TURNSTILE_SECRET_KEY']),
+  ];
+  if (!siteKey || !secretKey || missing.length > 0) return { on: false, reason: 'missing', missing };
   if (!testBuild && (isTestKey(siteKey) || isTestKey(secretKey))) {
-    throw new Error('CONTACT_FORM is on with a Turnstile test key. Use the real keys.');
+    throw new Error('The contact form is on with a Turnstile test key. Use the real keys.');
   }
-  return { on: true, siteKey, sender };
+  return { on: true, siteKey };
 }

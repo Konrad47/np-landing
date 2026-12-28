@@ -10,7 +10,6 @@ next-env.d.ts
 # cloudflare / opennext
 /.open-next/
 /.wrangler/
-cloudflare-env.d.ts
 
 # env files (never commit secrets)
 .env*

@@ -8,18 +8,19 @@ import { SiteFooter } from '@/components/site-footer';
 import { SiteHeader } from '@/components/site-header';
 import bandStyles from '@/components/title-band.module.css';
 import { Wave } from '@/components/wave';
-import { articles, articlesPage, usedTopics } from '@/content/content';
+import { articles, articlesPage, usedTopics, visibility } from '@/content/content';
+import { bookingHref } from '@/content/navigation';
 import { pageMetadata } from '@/lib/site';
 import styles from './articles-page.module.css';
 
 export const metadata = pageMetadata({ path: '/artykuly', title: articlesPage.seoTytul, description: articlesPage.seoOpis });
 
 export default function ArticlesPage() {
-  // With no published article there is no section: the page is prerendered as not found.
-  if (articles.length === 0) notFound();
+  // Switched off, or with no published article, there is no section: the page is prerendered as not found.
+  if (!visibility.artykuly) notFound();
   return (
     <>
-      <SiteHeader variant="short" hasArticles />
+      <SiteHeader variant="short" />
       <main>
         <div className={bandStyles.band}>
           <a className={bandStyles.back} href="/">
@@ -39,12 +40,12 @@ export default function ArticlesPage() {
         </section>
         <div className={styles.end}>
           <p>{articlesPage.zakonczenie}</p>
-          <a className={`button ${styles.call}`} href="/#terminy">
+          <a className={`button ${styles.call}`} href={bookingHref(visibility.terminy, false)}>
             Umów wizytę <Icon name="arrow" />
           </a>
         </div>
       </main>
-      <SiteFooter variant="short" hasArticles />
+      <SiteFooter variant="short" />
       <Reveals />
     </>
   );

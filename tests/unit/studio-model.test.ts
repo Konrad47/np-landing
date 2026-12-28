@@ -100,10 +100,26 @@ describe('the booking switches in the Studio', () => {
   const schema = read('schemas/index.ts');
   const fieldsOf = (type: string) => documents.find((d) => d.type === type)?.fields ?? [];
 
-  it('makes each on/off switch a required Sanity boolean that starts off, shown as a switch', () => {
+  it('makes each on/off switch a Sanity boolean shown as a switch, required unless optional, starting at its missing value', () => {
     const switches = documents.flatMap((d) => d.fields.filter((f) => f.kind === 'przelacznik').map((f) => `${d.type}.${f.name}`));
-    expect(switches).toEqual(['kalendarzRezerwacji.wlaczony', 'regulamin.wlaczony']);
-    expect(schema).toMatch(/case 'przelacznik':\s*return defineField\(\{\s*\.\.\.base,\s*type: 'boolean',\s*initialValue: false,\s*options: \{ layout: 'switch' \},\s*validation: \(rule\) => \[\s*rule\.required\(\)/);
+    expect(switches).toEqual([
+      'cytat.wlaczony',
+      'oMnie.wlaczony',
+      'jakPomagam.wlaczony',
+      'diagnozaAdhd.wlaczony',
+      'opinieNaglowek.wlaczony',
+      'faqNaglowek.wlaczony',
+      'terminy.wlaczony',
+      'kalendarzRezerwacji.wlaczony',
+      'kontakt.formularzWlaczony',
+      'dlaPacjenta.wlaczony',
+      'artykulyStrona.wlaczony',
+      'artykulyStrona.zajawkaWlaczona',
+      'regulamin.wlaczony',
+    ]);
+    expect(schema).toMatch(
+      /case 'przelacznik':\s*return defineField\(\{\s*\.\.\.base,\s*type: 'boolean',\s*(?:\/\/[^\n]*\s*)?initialValue: field\.whenMissing \?\? false,\s*options: \{ layout: 'switch' \},\s*validation: \(rule\) => \[\s*required \? rule\.required\(\) : rule,/,
+    );
     expect(fieldsOf('kalendarzRezerwacji').map((f) => [f.name, f.title, f.kind])).toEqual([
       ['wlaczony', 'Kalendarz na stronie', 'przelacznik'],
       ['linkDoRezerwacji', 'Link do rezerwacji', 'adres'],
@@ -134,6 +150,22 @@ describe('the booking switches in the Studio', () => {
     for (const path of ['kalendarzRezerwacji.wlaczony', 'regulamin.wlaczony', 'daneKontaktowe.daneFirmy', 'kalendarzRezerwacji.linkDoRezerwacji']) {
       expect(schema, path).toContain(`'${path}'`);
     }
+  });
+
+  it('keeps the chain as it is: no section or page switch joins it', () => {
+    // The chain query reads exactly the three documents, once, and chainPaths lists exactly their three fields.
+    expect(schema.match(/\*\[_id in \[[^\]]*\]\]\{_id, wlaczony, linkDoRezerwacji, daneFirmy\}/g)).toEqual([
+      '*[_id in ["kalendarzRezerwacji", "regulamin", "daneKontaktowe"]]{_id, wlaczony, linkDoRezerwacji, daneFirmy}',
+    ]);
+    expect(schema).toContain("export const chainPaths: readonly string[] = ['kalendarzRezerwacji.wlaczony', 'regulamin.wlaczony', 'daneKontaktowe.daneFirmy'];");
+    expect(schema.match(/chainPaths\.includes\(path\)/g)).toHaveLength(2);
+    // Hiding Terminy while the calendar is on is allowed: switchProblems never reads a section switch.
+    expect(switchProblems({ kalendarzOn: true, link: 'https://cal.com/natalia', regulaminOn: true, firmDetails: true })).toEqual([]);
+  });
+
+  it('refuses a Dane kontaktowe e-mail that is not an address, with the build’s pattern and message', () => {
+    expect(schema).toMatch(/const emailRule = [\s\S]{0,200}emailPattern\.test\(value\.trim\(\)\) \? true : emailMessage/);
+    expect(schema).toMatch(/\.\.\.\(field\.email \? \[rule\.custom\(emailRule\)\] : \[\]\)/);
   });
 });
 

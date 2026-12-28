@@ -29,12 +29,6 @@ vi.mock('react', async (importOriginal) => {
   };
 });
 
-// The real content, with a list of articles a test can empty.
-vi.mock('@/content/content', async (importOriginal) => {
-  const content = await importOriginal<typeof import('@/content/content')>();
-  return { ...content, articles: [...content.articles] };
-});
-
 const items = [
   { id: 'a', topics: ['Sen'], card: <p>Karta A</p> },
   { id: 'b', topics: ['ADHD', 'Diagnoza'], card: <p>Karta B</p> },
@@ -136,13 +130,21 @@ describe('list page and home teaser', () => {
     expect(html).toMatch(/href="\/#terminy">Umów wizytę/);
   });
 
-  it('is not found without articles, and the teaser is left out', () => {
-    const all = articles.splice(0);
+  it('is not found without articles, and the teaser is left out', async () => {
+    vi.resetModules();
+    vi.doMock('@/content/content', async (importOriginal) => {
+      const original = await importOriginal<typeof import('@/content/content')>();
+      const { visibilityOf } = await import('@/content/visibility');
+      return { ...original, articles: [], visibility: visibilityOf({ ...original, artykulyStrona: original.articlesPage }, 0) };
+    });
     try {
-      expect(() => renderToStaticMarkup(<ArticlesPage />)).toThrow('NEXT_HTTP_ERROR_FALLBACK;404');
-      expect(renderToStaticMarkup(<LatestArticles />)).toBe('');
+      const { default: EmptyList } = await import('@/app/artykuly/page');
+      const { LatestArticles: EmptyTeaser } = await import('@/sections/latest-articles');
+      expect(() => renderToStaticMarkup(<EmptyList />)).toThrow('NEXT_HTTP_ERROR_FALLBACK;404');
+      expect(renderToStaticMarkup(<EmptyTeaser />)).toBe('');
     } finally {
-      articles.push(...all);
+      vi.doUnmock('@/content/content');
+      vi.resetModules();
     }
   });
 

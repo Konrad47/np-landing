@@ -147,6 +147,28 @@ describe('booking section with the calendar on', () => {
   });
 });
 
+describe('booking section with the calendar on and Terminy hidden', () => {
+  it('is left out of the home page with every link to Cal.com, and "Umów wizytę" leads to Kontakt', async () => {
+    // next.config.ts writes BOOKING_CALENDAR empty in this state, so the calendar's code stays out too.
+    vi.stubEnv('BOOKING_CALENDAR', '');
+    vi.resetModules();
+    vi.doMock('@/content/content', async (importOriginal) => {
+      const content = await importOriginal<typeof import('@/content/content')>();
+      const { visibilityOf } = await import('@/content/visibility');
+      const terminy = { ...content.terminy, wlaczony: false };
+      const kalendarzRezerwacji = { ...content.kalendarzRezerwacji, wlaczony: true, linkDoRezerwacji: link };
+      const visibility = visibilityOf({ ...content, artykulyStrona: content.articlesPage, terminy }, content.articles.length);
+      return { ...content, terminy, kalendarzRezerwacji, visibility };
+    });
+    const { default: HomePage } = await import('@/app/page');
+    const page = html(<HomePage />);
+    expect(page).not.toContain('id="terminy"');
+    expect(page).not.toContain('cal.com');
+    expect(page).not.toContain('Zarezerwuj termin');
+    expect(page).toMatch(/<a class="button [^"]*" href="#kontakt"><svg/);
+  });
+});
+
 /** The opening tags of the links to Cal.com, in order. */
 const calLinks = (markup: string) => markup.match(/<a [^>]*href="https:\/\/cal\.com[^"]*"[^>]*>/g) ?? [];
 /** The markup with React's generated ids blanked, which differ between a prerender and a plain render. */

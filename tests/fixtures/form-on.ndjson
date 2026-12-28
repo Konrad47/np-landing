@@ -1,0 +1,5 @@
+{"_id":"kontakt","_type":"kontakt","formularzWlaczony":true}
+{"_id":"opinieNaglowek","_type":"opinieNaglowek","wlaczony":false}
+{"_id":"faqNaglowek","_type":"faqNaglowek","wlaczony":false}
+{"_id":"terminy","_type":"terminy","wlaczony":false}
+{"_id":"dlaPacjenta","_type":"dlaPacjenta","wlaczony":false}

@@ -4,7 +4,8 @@ import { SiteFooter } from '@/components/site-footer';
 import { InlineRichText } from '@/components/rich-text';
 import { SiteHeader } from '@/components/site-header';
 import { contact } from '@/content/contact';
-import { articles, opinieNaglowek } from '@/content/content';
+import { opinieNaglowek, visibility } from '@/content/content';
+import { menuLinksFor } from '@/content/navigation';
 import { reviews } from '@/content/reviews';
 import { pageMetadata, pages } from '@/lib/site';
 import { structuredDataJson } from '@/lib/structured-data';
@@ -22,28 +23,30 @@ import { Support } from '@/sections/support';
 export const metadata = pageMetadata(pages.home);
 
 export default function HomePage() {
-  const hasArticles = articles.length > 0;
+  // Each part switched off in the Studio is left out; hiding O mnie also hides Liczby, which it holds.
   return (
     <>
       <a className="skip" href="#tresc">Przejdź do treści</a>
-      <SiteHeader hasArticles={hasArticles} />
+      <SiteHeader menu={menuLinksFor(visibility)} />
       <main id="tresc">
         <Hero />
-        <Intro />
-        <About />
-        <Support />
-        <Adhd />
-        <Reviews
-          heading={<InlineRichText block={opinieNaglowek.naglowek[0]} />}
-          reviews={reviews}
-          allReviewsHref={contact.znanyLekarz.reviewsHref}
-        />
-        <LatestArticles />
-        <Faq />
-        <Booking />
+        {visibility.cytat && <Intro />}
+        {visibility.oMnie && <About />}
+        {visibility.jakPomagam && <Support />}
+        {visibility.diagnozaAdhd && <Adhd />}
+        {visibility.opinie && (
+          <Reviews
+            heading={<InlineRichText block={opinieNaglowek.naglowek[0]} />}
+            reviews={reviews}
+            allReviewsHref={contact.znanyLekarz.reviewsHref}
+          />
+        )}
+        {visibility.zajawkaArtykulow && <LatestArticles />}
+        {visibility.faq && <Faq />}
+        {visibility.terminy && <Booking />}
         <Contact />
       </main>
-      <SiteFooter hasArticles={hasArticles} />
+      <SiteFooter />
       <Reveals />
       <Disclosures />
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: structuredDataJson() }} />

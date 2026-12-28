@@ -9,6 +9,8 @@
 //
 // With BOOKING_TEST_BUILD=1 the seed's documents get the fields of tests/fixtures/booking-on.ndjson,
 // which switch the booking calendar, the terms and the business details on for the booking test build.
+// With FORM_TEST_BUILD=1 they get those of tests/fixtures/form-on.ndjson, which switch the contact form
+// on and hide Opinie, FAQ, Terminy and Dla pacjenta for the form test build. Both may apply together.
 //
 // With the calendar on and a Cal.com profile link, the public consultation types are read too: from
 // Cal.com for a live build, from tests/fixtures/booking-types.json for a seed build.
@@ -35,6 +37,7 @@ export const jsonFile = path.join(root, 'src', 'content', 'content.generated.jso
 export const pdfDir = path.join(root, 'public', 'materialy');
 export const coverDir = path.join(root, 'public', 'img', 'artykuly');
 export const bookingOverlayFile = path.join(root, 'tests', 'fixtures', 'booking-on.ndjson');
+export const formOverlayFile = path.join(root, 'tests', 'fixtures', 'form-on.ndjson');
 /** Cal.com's event-types answer for one fictitious user, read by seed builds in place of Cal.com. */
 export const bookingTypesFile = path.join(root, 'tests', 'fixtures', 'booking-types.json');
 /** The only user whose types the fixture holds; a test passing its own fixture writes it for this user too. */
@@ -378,6 +381,8 @@ export type RunOptions = {
   seedFile?: string;
   /** Read only with BOOKING_TEST_BUILD=1; tests/fixtures/booking-on.ndjson by default. */
   bookingOverlayFile?: string;
+  /** Read only with FORM_TEST_BUILD=1; tests/fixtures/form-on.ndjson by default. */
+  formOverlayFile?: string;
   /** Read by seed builds with the calendar on and a profile link; tests/fixtures/booking-types.json by default. */
   bookingTypesFile?: string;
 };
@@ -385,13 +390,15 @@ export type RunOptions = {
 /** Reads, checks and writes the content. Every check runs before the first file is written. */
 export async function run(options: RunOptions): Promise<{ source: 'snapshot' | 'live'; pdfs: number; articles: number; coverFiles: number; bookingTypes: number }> {
   const source = chooseSource(options.argv, options.env);
-  const bookingTestBuild = options.env.BOOKING_TEST_BUILD === '1';
-  if (bookingTestBuild && source.kind === 'live') {
-    throw new Error('BOOKING_TEST_BUILD=1 cannot be used with Sanity. Leave SANITY_PROJECT_ID and SANITY_DATASET empty.');
+  const overlays = [
+    { setting: 'BOOKING_TEST_BUILD', file: options.bookingOverlayFile ?? bookingOverlayFile },
+    { setting: 'FORM_TEST_BUILD', file: options.formOverlayFile ?? formOverlayFile },
+  ].filter(({ setting }) => options.env[setting] === '1');
+  for (const { setting } of overlays) {
+    if (source.kind === 'live') throw new Error(`${setting}=1 cannot be used with Sanity. Leave SANITY_PROJECT_ID and SANITY_DATASET empty.`);
   }
   const seed = options.seedFile ?? seedFile;
-  const overlay = options.bookingOverlayFile ?? bookingOverlayFile;
-  const seedDocuments = () => (bookingTestBuild ? mergeOverlay(readSeed(seed), readSeed(overlay), overlay) : readSeed(seed));
+  const seedDocuments = () => overlays.reduce((documents, { file }) => mergeOverlay(documents, readSeed(file), file), readSeed(seed));
   const input =
     source.kind === 'seed'
       ? toContentInput(seedDocuments(), [], path.dirname(seed))
@@ -429,7 +436,11 @@ export async function run(options: RunOptions): Promise<{ source: 'snapshot' | '
 export async function main(options: RunOptions): Promise<void> {
   try {
     const result = await run(options);
-    const overlay = options.env.BOOKING_TEST_BUILD === '1' ? ' with tests/fixtures/booking-on.ndjson' : '';
+    const overlays = [
+      ...(options.env.BOOKING_TEST_BUILD === '1' ? ['tests/fixtures/booking-on.ndjson'] : []),
+      ...(options.env.FORM_TEST_BUILD === '1' ? ['tests/fixtures/form-on.ndjson'] : []),
+    ];
+    const overlay = overlays.length > 0 ? ` with ${overlays.join(' and ')}` : '';
     const where = result.source === 'live' ? `live, dataset ${options.env.SANITY_DATASET?.trim()}` : `snapshot, assets/content/seed.ndjson${overlay}`;
     console.log(
       `content: ${where}; ${result.pdfs} PDFs in public/materialy/; ${result.articles} articles, ${result.coverFiles} new cover files in public/img/artykuly/; ${result.bookingTypes} consultation types`,

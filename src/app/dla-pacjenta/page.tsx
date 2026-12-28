@@ -1,3 +1,4 @@
+import { notFound } from 'next/navigation';
 import { Icon } from '@/components/icon';
 import { Reveals } from '@/components/reveals';
 import { InlineRichText, RichText } from '@/components/rich-text';
@@ -5,7 +6,8 @@ import { SiteFooter } from '@/components/site-footer';
 import { SiteHeader } from '@/components/site-header';
 import bandStyles from '@/components/title-band.module.css';
 import { Wave } from '@/components/wave';
-import { articles, dlaPacjenta } from '@/content/content';
+import { dlaPacjenta, visibility } from '@/content/content';
+import { bookingHref } from '@/content/navigation';
 import { scales, topics } from '@/content/scales';
 import { scoringCardsHref } from '@/content/shared';
 import { pageMetadata, pages } from '@/lib/site';
@@ -15,10 +17,11 @@ import styles from './patient-page.module.css';
 export const metadata = pageMetadata(pages.patient);
 
 export default function PatientPage() {
-  const hasArticles = articles.length > 0;
+  // Switched off, the page is prerendered as not found.
+  if (!visibility.dlaPacjenta) notFound();
   return (
     <>
-      <SiteHeader variant="short" hasArticles={hasArticles} />
+      <SiteHeader variant="short" />
       <main>
         <div className={bandStyles.band}>
           <a className={bandStyles.back} href="/">
@@ -47,12 +50,12 @@ export default function PatientPage() {
         </section>
         <div className={styles.end}>
           <p>{dlaPacjenta.zakonczenie}</p>
-          <a className={`button ${styles.call}`} href="/#terminy">
+          <a className={`button ${styles.call}`} href={bookingHref(visibility.terminy, false)}>
             Umów wizytę <Icon name="arrow" />
           </a>
         </div>
       </main>
-      <SiteFooter variant="short" hasArticles={hasArticles} />
+      <SiteFooter variant="short" />
       <Reveals />
     </>
   );

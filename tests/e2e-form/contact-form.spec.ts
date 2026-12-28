@@ -2,7 +2,8 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
-import { failingName } from '../fakes/email-sender';
+import { emailSender, failingName } from '../fakes/email-sender';
+import { limitReachedName } from '../fakes/rate-limit';
 
 const root = join(import.meta.dirname, '../..');
 const texts = JSON.parse(readFileSync(join(root, 'tests/fixtures/new-texts.json'), 'utf8')) as {
@@ -66,10 +67,12 @@ async function expectFailure(form: Form, key: 'sendingFailed' | 'turnstileFailed
   );
 }
 
-test('the build under test contains the marker of the stand-in sender', () => {
+test('the build under test contains the markers of the stand-in sender and the stand-in rate limit', () => {
   const folder = join(root, '.open-next');
   const files = readdirSync(folder, { recursive: true, withFileTypes: true }).filter((entry) => entry.isFile());
-  expect(files.some((file) => readFileSync(join(file.parentPath, file.name)).includes(failingName))).toBe(true);
+  const contents = files.map((file) => readFileSync(join(file.parentPath, file.name)));
+  for (const marker of [failingName, limitReachedName])
+    expect(contents.some((content) => content.includes(marker)), marker).toBe(true);
 });
 
 test('a sent form shows the thank-you message and is emptied', async ({ page }) => {
@@ -173,6 +176,22 @@ test('after a failed sending or a lost connection the text stays, phone and emai
   });
 });
 
+test('rate-limited: past the limit the form says so with the phone, keeps the typed text, and a second try works', async ({ page }) => {
+  await page.goto('/');
+  const form = parts(page);
+  await fill(form, { name: limitReachedName });
+  await sendAndRenew(page, form);
+
+  await expect(form.status).toHaveText(text('rateLimited'));
+  await expect(form.status.getByRole('link', { name: '+48 731 003 886' })).toHaveAttribute('href', 'tel:+48731003886');
+  await expectTyped(form, { name: limitReachedName });
+
+  await form.name.fill(visitor.name);
+  await checked(form);
+  await form.button.click();
+  await expect(form.status).toHaveText(text('sent'));
+});
+
 test('with the Turnstile script blocked the form shows its own message with phone and email', async ({ page }) => {
   await page.route(turnstile, (route) => route.abort('blockedbyclient'));
   await page.goto('/');
@@ -209,7 +228,8 @@ test('the contact section has no accessibility violations and the page causes no
 test('the privacy page shows the version for a form that is on', async ({ page }) => {
   await page.goto('/prywatnosc');
   for (const line of texts.privacyWithForm) {
-    const expected = line.replace('{nazwa usługi pocztowej}', 'Test');
+    // The fixture names the real service; the test build's stand-in sender gives its own name.
+    const expected = line.replace('usługa Cloudflare Email Service.', `usługa ${emailSender.service}.`);
     await expect(page.getByText(expected, { exact: true }).first()).toBeVisible();
   }
 });

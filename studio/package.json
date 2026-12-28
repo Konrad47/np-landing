@@ -11,7 +11,8 @@
     "build": "sanity build",
     "deploy": "sanity deploy",
     "typecheck": "tsc --noEmit",
-    "import-seed": "node scripts/import-seed.mjs"
+    "import-seed": "node scripts/import-seed.mjs",
+    "set-switches": "sanity exec scripts/set-switches.ts --with-user-token"
   },
   "dependencies": {
     "@sanity/locale-pl-pl": "^1.2.38",
