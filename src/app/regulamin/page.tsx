@@ -1,7 +1,8 @@
 import { notFound } from 'next/navigation';
 import { RichText } from '@/components/rich-text';
-import { regulamin } from '@/content/content';
+import { regulamin, visibility } from '@/content/content';
 import { contact } from '@/content/contact';
+import { bookingHref } from '@/content/navigation';
 import { pageMetadata, pages } from '@/lib/site';
 import privacyStyles from '../prywatnosc/privacy.module.css';
 import styles from './terms.module.css';
@@ -15,7 +16,7 @@ export default function TermsPage() {
   const { firm, email, phone } = contact;
   return (
     <main className={`wrap section ${privacyStyles.privacy}`}>
-      <a href="/#terminy">← Wróć do terminów</a>
+      <a href={bookingHref(visibility.terminy, false)}>{visibility.terminy ? '← Wróć do terminów' : '← Wróć do kontaktu'}</a>
       <h1>{regulamin.tytul}</h1>
       {firm && (
         <p className={styles.firm}>

@@ -1,0 +1,15 @@
+{
+  "id": "2026-12-28-new-cms-fields-need-a-missing-value-6f07fe",
+  "label": "New CMS fields need a missing-value default",
+  "line": "- A field added to an existing CMS document type is absent from every document already stored until a `setIfMissing` migration fills it, since the Studio's `initialValue` applies only to new documents and an import with `--missing` never adds fields to existing ones; the build treats the missing value as a defined default — why: an optional field without that default turns existing content off, or fails the build, on the first publish after the change; where: any new field in the content model, such as a future field on articles or the site settings; shown by: the section and page switches needed a when-missing default plus the one-time set-switches script",
+  "action": "new",
+  "extends": null,
+  "destination": ".maister/docs/standards/content/sanity-model.md",
+  "guards": null,
+  "caught_by": null,
+  "state": "open",
+  "closed": null,
+  "seen_in": [
+    {"run":"development/2026-12-28-contact-form-cms-switches","date":"2026-12-28","evidence":"group 1"}
+  ]
+}

@@ -3,9 +3,9 @@
 // to the same plain https address the build used. Without it every page must be noindex.
 // Exit code 0 when every check passes, 1 with the first failed check named.
 
+// The pages that always exist.
 const pages = [
   { path: '/', indexed: true },
-  { path: '/dla-pacjenta', indexed: true },
   { path: '/prywatnosc', indexed: false },
 ];
 
@@ -106,6 +106,19 @@ async function run(address, siteUrl) {
     checkPage(page, response, html);
   }
 
+  // The patient page exists only while it is switched on: then the home page links it and it is an indexed page.
+  // Unlinked, /dla-pacjenta answers 404.
+  const patientShown = (htmlOf['/'] ?? '').includes('href="/dla-pacjenta"');
+  const patient = await get('/dla-pacjenta', patientShown ? 200 : 404);
+  if (patientShown) {
+    const html = await patient.text();
+    htmlOf['/dla-pacjenta'] = html;
+    checkPage({ path: '/dla-pacjenta', indexed: true }, patient, html);
+  } else {
+    await patient.body?.cancel();
+    console.log('/: no link to /dla-pacjenta, the page is switched off and its PDF checks are skipped');
+  }
+
   // The articles exist only while one is published: then /artykuly and each article are indexed pages.
   // Without one /artykuly answers 404 and nothing links to it. The article checked is the list's first card.
   const articlePaths = [];
@@ -165,18 +178,20 @@ async function run(address, siteUrl) {
   check(/nosniff/i.test(header(hashed, 'x-content-type-options')), `${asset}: header x-content-type-options is missing`);
   await hashed.body?.cancel();
 
-  const files = [...new Set([...(htmlOf['/dla-pacjenta'] ?? '').matchAll(/href="(\/materialy\/[\w-]+\.pdf)"/g)].map((m) => m[1]))];
-  // The number of questionnaires is edited in Sanity; the scoring cards are always there.
-  check(!files.includes('/materialy/kwestionariusze.pdf'), '/dla-pacjenta: /materialy/kwestionariusze.pdf must not be linked');
-  check(files.includes('/materialy/punktacja.pdf'), '/dla-pacjenta: /materialy/punktacja.pdf is not linked');
-  check(files.length >= 2, `/dla-pacjenta: expected at least 2 PDF files, found ${files.length}`);
-  for (const file of files) {
-    const pdf = await get(file);
-    check(/^application\/pdf/.test(header(pdf, 'content-type')), `${file}: content-type is "${header(pdf, 'content-type')}", expected application/pdf`);
-    check(/nosniff/i.test(header(pdf, 'x-content-type-options')), `${file}: header x-content-type-options is missing`);
-    const bytes = new Uint8Array(await pdf.arrayBuffer());
-    check(new TextDecoder().decode(bytes.slice(0, 5)) === '%PDF-', `${file}: the file is not a PDF`);
-    if (onWorkersDev) check(/noindex/i.test(header(pdf, 'x-robots-tag')), `${file}: the workers.dev address lacks the X-Robots-Tag noindex header`);
+  if (patientShown) {
+    const files = [...new Set([...(htmlOf['/dla-pacjenta'] ?? '').matchAll(/href="(\/materialy\/[\w-]+\.pdf)"/g)].map((m) => m[1]))];
+    // The number of questionnaires is edited in Sanity; the scoring cards are always there.
+    check(!files.includes('/materialy/kwestionariusze.pdf'), '/dla-pacjenta: /materialy/kwestionariusze.pdf must not be linked');
+    check(files.includes('/materialy/punktacja.pdf'), '/dla-pacjenta: /materialy/punktacja.pdf is not linked');
+    check(files.length >= 2, `/dla-pacjenta: expected at least 2 PDF files, found ${files.length}`);
+    for (const file of files) {
+      const pdf = await get(file);
+      check(/^application\/pdf/.test(header(pdf, 'content-type')), `${file}: content-type is "${header(pdf, 'content-type')}", expected application/pdf`);
+      check(/nosniff/i.test(header(pdf, 'x-content-type-options')), `${file}: header x-content-type-options is missing`);
+      const bytes = new Uint8Array(await pdf.arrayBuffer());
+      check(new TextDecoder().decode(bytes.slice(0, 5)) === '%PDF-', `${file}: the file is not a PDF`);
+      if (onWorkersDev) check(/noindex/i.test(header(pdf, 'x-robots-tag')), `${file}: the workers.dev address lacks the X-Robots-Tag noindex header`);
+    }
   }
 
   const icon = await get('/favicon.ico');
@@ -188,7 +203,9 @@ async function run(address, siteUrl) {
   if (site) {
     check(robots.includes(`Sitemap: ${site}/sitemap.xml`), `/robots.txt: lacks "Sitemap: ${site}/sitemap.xml"`);
     const sitemap = await (await get('/sitemap.xml')).text();
-    check(sitemap.includes(`<loc>${site}/</loc>`) && sitemap.includes(`<loc>${site}/dla-pacjenta</loc>`), '/sitemap.xml: lacks the home page or /dla-pacjenta');
+    check(sitemap.includes(`<loc>${site}/</loc>`), '/sitemap.xml: lacks the home page');
+    const listsPatient = sitemap.includes(`<loc>${site}/dla-pacjenta</loc>`);
+    check(listsPatient === patientShown, `/sitemap.xml: ${patientShown ? 'lacks' : 'lists'} /dla-pacjenta`);
     check(!sitemap.includes('/prywatnosc'), '/sitemap.xml: lists /prywatnosc');
     check(!sitemap.includes('/regulamin'), '/sitemap.xml: lists /regulamin');
     for (const path of articlePaths) check(sitemap.includes(`<loc>${site}${path}</loc>`), `/sitemap.xml: lacks ${path}`);

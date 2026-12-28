@@ -62,7 +62,6 @@ jobs:
     timeout-minutes: 30
     env:
       SITE_URL: ${{ vars.SITE_URL }}
-      CONTACT_FORM: ${{ vars.CONTACT_FORM }}
       TURNSTILE_SITE_KEY: ${{ vars.TURNSTILE_SITE_KEY }}
       SANITY_PROJECT_ID: ${{ vars.SANITY_PROJECT_ID }}
       SANITY_DATASET: ${{ vars.SANITY_DATASET }}
@@ -89,7 +88,8 @@ jobs:
           cache: npm
       - run: npm ci
 
-      # The build only checks that the secret key exists; it does not write it anywhere.
+      # The build only checks that the secret key exists; it does not write it anywhere. The contact
+      # form's switch is in the Studio (Kontakt), read from the content like the other switches.
       - name: Build
         env:
           TURNSTILE_SECRET_KEY: ${{ secrets.TURNSTILE_SECRET_KEY }}
@@ -104,21 +104,31 @@ jobs:
             echo "Treści: seed" >> "$GITHUB_STEP_SUMMARY"
           fi
 
-      # grep answers 1 only when it read everything and found nothing.
-      - name: Stop if the test version's email sender is in the build
+      # On, off, or on in the Studio while the domain or a key is missing (then also a warning). Only
+      # whether the secret exists is checked; its value is never printed.
+      - name: Write the contact form's state to the summary
         env:
-          # The same text as failingName in tests/fakes/email-sender.ts.
-          MARKER: stand-in-sender-must-fail
+          TURNSTILE_SECRET_KEY: ${{ secrets.TURNSTILE_SECRET_KEY }}
+        run: npm run --silent form-state
+
+      # grep answers 1 only when it read everything and found neither.
+      - name: Stop if a test version's stand-in is in the build
+        env:
+          # The same texts as failingName in tests/fakes/email-sender.ts and limitReachedName in
+          # tests/fakes/rate-limit.ts.
+          SENDER_MARKER: stand-in-sender-must-fail
+          LIMIT_MARKER: stand-in-limit-reached
         run: |
           test -f .open-next/worker.js
           answer=0
-          grep -rqF -- "$MARKER" .open-next || answer=$?
+          grep -rqF -e "$SENDER_MARKER" -e "$LIMIT_MARKER" .open-next || answer=$?
           if [ "$answer" -ne 1 ]; then
-            echo "::error::The build contains the stand-in email sender, or could not be searched. Nothing was deployed."
+            echo "::error::The build contains a stand-in email sender or rate limit, or could not be searched. Nothing was deployed."
             exit 1
           fi
 
       # The secret goes through a JSON file outside the project, because Wrangler expands "$" in the .env format.
+      # It is uploaded whenever it exists, so the form works as soon as the Studio switch turns it on.
       - name: Deploy
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
@@ -127,7 +137,7 @@ jobs:
           WRANGLER_OUTPUT_FILE_PATH: ${{ runner.temp }}/wrangler-output.jsonl
         run: |
           options=()
-          if [ "$CONTACT_FORM" = "on" ]; then
+          if [ -n "$TURNSTILE_SECRET_KEY" ]; then
             secrets="$RUNNER_TEMP/worker-secrets.json"
             trap 'rm -f "$secrets"' EXIT
             node -e '

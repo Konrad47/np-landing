@@ -11,7 +11,8 @@ import { bookingTypes, kalendarzRezerwacji, terminy } from '@/content/content';
 import { termsLink } from '@/content/navigation';
 import styles from './booking.module.css';
 
-// The condition is settled at build time, so a build with the calendar off contains none of its code.
+// The condition is settled at build time, so a build with the calendar off, or with Terminy hidden,
+// contains none of its code.
 const BookingCalendar =
   process.env.BOOKING_CALENDAR === 'on' ? dynamic(() => import('@/booking/booking-calendar').then((module) => module.BookingCalendar)) : null;
 

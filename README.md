@@ -21,6 +21,10 @@ Run these from the project folder.
 | `npm run test:e2e:form` | Test build with the form on, a check that the marker is in it, then its browser tests |
 | `npm run test:e2e:booking` | Test build with the booking calendar on, then its browser tests |
 | `npm run verify -- <address>` | Check of a live address |
+| `npm run --silent form-state` | Says whether the built site has the contact form on, and what is missing (run after a build) |
+| `npm run set-switches` (in `studio/`) | Fills the missing show and hide switches in Sanity, once ([docs/sanity.md](docs/sanity.md)) |
+
+`next dev` has no Cloudflare context, so sending the contact form fails there. Use `npm run preview` or `npm run test:e2e:form` to try the form.
 
 The resized photos in `public/img/foto/`, the sharing image `public/udostepnianie.jpg` and the list `src/lib/photos.generated.json` are made from the originals in `assets/photos/` by `scripts/images.mjs`. The generated files are git-ignored. The script runs by itself before `dev`, `build`, `typecheck` and `test`.
 
@@ -32,7 +36,7 @@ The resized photos in `public/img/foto/`, the sharing image `public/udostepniani
 - **The seed**: `assets/content/seed.ndjson` holds today's texts, one Sanity document per line, including the four example articles and their topics. `assets/content/materialy/` holds the PDFs and `assets/content/okladki/` the placeholder covers of the example articles. The tests, the Checks workflow and any build without the Sanity settings use the seed. It changes only by a deliberate commit.
 - **Build step**: `npm run content` reads the live dataset, or the seed when the Sanity settings are empty, checks it against the model and writes `src/content/content.generated.json`, `public/materialy/` and the article covers in `public/img/artykuly/`. These generated paths are git-ignored. The step runs by itself before `dev`, `build`, `typecheck` and `test`.
 - **What stays in code**: the navigation and footer in `src/content/navigation.ts`, every button and link label, the aria labels, the back links, the contact labels, the 5 stars, and the contact-form messages in `src/contact-form/`.
-- **Privacy policy**: its two versions are texts in Sanity. The form switch is in `src/contact-form/switch.ts`.
+- **Privacy policy**: its two versions are texts in Sanity. The version with the form is shown only when the form is on; `src/contact-form/switch.ts` decides that.
 - **Expected texts for the tests**: `tests/fixtures/`. `old-texts.json` holds the texts of the old site and is a fixed reference; `new-texts.json` holds the expected texts of the new pages and the changes made to the old ones.
 
 ## Updating `tests/fixtures/` after a wording change
@@ -46,5 +50,7 @@ The unit tests compare the rendered pages with the texts in `tests/fixtures/`. A
 ## Settings
 
 The settings are read at build time and written into the build. The names are in `.env.example`, which says which ones are secret. Never put a secret in a `.env` file; the secret key for the form is given only as a GitHub secret or as a variable of the terminal.
+
+The contact form is not switched by a setting. Its switch is **Formularz kontaktowy na stronie** in the Studio (Kontakt), and it is off while missing. The form shows only when that switch is on and `SITE_URL` and both Turnstile keys exist; otherwise the site keeps the contact card. It sends through Cloudflare Email Service. The other sections and pages have their own show and hide switches in the Studio. Switching the form on is step 6 of [docs/hand-over.md](docs/hand-over.md).
 
 The booking calendar is not one of these settings. It follows the switch in the content (Kalendarz rezerwacji), and so does the Content-Security-Policy: `connect-src` allows `https://api.cal.com` only while the calendar is on. With the calendar on and a profile link, the content step of the build reads the public consultation types from `https://api.cal.com/v2/event-types` (no token). If Cal.com does not answer, the build stops and the live site stays as it was. Test builds read `tests/fixtures/booking-types.json` instead and never the network.

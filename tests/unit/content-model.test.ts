@@ -5,6 +5,7 @@ import {
   collectionTypes,
   documents,
   documentTypes,
+  emailPattern,
   findDuplicateIds,
   isBlankBlocks,
   isBlankText,
@@ -32,6 +33,8 @@ function sample(field: Field, index = 0): unknown {
     case 'lista':
       return [0, 1].map((i) => (typeof field.item === 'string' ? sample({ name: 'x', title: 'x', kind: field.item }, i) : sampleObject(field.item.fields, i)));
     case 'tekst':
+      // A field marked as an e-mail address must hold one.
+      return 'email' in field && field.email ? 'gabinet@example.pl' : 'Tekst';
     case 'akapit':
       return 'Tekst';
     case 'akcent':
@@ -257,6 +260,97 @@ describe('content schema', () => {
   });
 });
 
+describe('the show/hide switches', () => {
+  const linksSentence = 'Linki do ukrytej części w tekstach stają się zwykłym tekstem.';
+  const publishSentence = 'Zmiana działa po „Opublikuj zmiany na stronie”.';
+  const fieldsOf = (type: string): readonly Field[] => documents.find((d) => d.type === type)!.fields;
+  const switchOf = (type: string, name: string) => fieldsOf(type).find((f) => f.name === name)!;
+
+  it('gives eight sections and two pages an optional "… na stronie" switch that counts as shown while missing', () => {
+    const shown = documents.flatMap((d) =>
+      d.fields.flatMap((f) => (f.kind === 'przelacznik' && 'whenMissing' in f && f.whenMissing === true ? [[d.type, f.name, f.title, f.optional]] : [])),
+    );
+    expect(shown).toEqual([
+      ['cytat', 'wlaczony', 'Cytat na stronie', true],
+      ['oMnie', 'wlaczony', 'O mnie na stronie', true],
+      ['jakPomagam', 'wlaczony', 'Jak pomagam na stronie', true],
+      ['diagnozaAdhd', 'wlaczony', 'Diagnoza ADHD na stronie', true],
+      ['opinieNaglowek', 'wlaczony', 'Opinie na stronie', true],
+      ['faqNaglowek', 'wlaczony', 'FAQ na stronie', true],
+      ['terminy', 'wlaczony', 'Terminy na stronie', true],
+      ['dlaPacjenta', 'wlaczony', 'Dla pacjenta na stronie', true],
+      ['artykulyStrona', 'wlaczony', 'Artykuły na stronie', true],
+      ['artykulyStrona', 'zajawkaWlaczona', 'Najnowsze artykuły na stronie głównej', true],
+    ]);
+    for (const [type, name] of shown as [string, string][]) {
+      const hint = (switchOf(type, name) as { hint?: string }).hint ?? '';
+      expect(hint.endsWith(`${linksSentence} ${publishSentence}`), `${type}.${name}`).toBe(true);
+    }
+    expect((switchOf('oMnie', 'wlaczony') as { hint?: string }).hint).toMatch(/Liczby/);
+    expect((switchOf('terminy', 'wlaczony') as { hint?: string }).hint).toMatch(/kalendarz[\s\S]*„Umów wizytę”[\s\S]*Kontakt/);
+    expect((switchOf('artykulyStrona', 'wlaczony') as { hint?: string }).hint).toMatch(/wszystkie artykuły[\s\S]*najnowsze artykuły na stronie głównej/i);
+  });
+
+  it('puts each switch first in its document, the teaser’s directly before its heading', () => {
+    for (const type of ['cytat', 'oMnie', 'jakPomagam', 'diagnozaAdhd', 'opinieNaglowek', 'faqNaglowek', 'terminy', 'dlaPacjenta', 'artykulyStrona']) {
+      expect(fieldsOf(type)[0]?.name, type).toBe('wlaczony');
+    }
+    const page = fieldsOf('artykulyStrona').map((f) => f.name);
+    expect(page.indexOf('zajawkaWlaczona') + 1).toBe(page.indexOf('naglowekZajawki'));
+    expect(fieldsOf('kontakt')[0]).toEqual({
+      name: 'formularzWlaczony',
+      title: 'Formularz kontaktowy na stronie',
+      kind: 'przelacznik',
+      optional: true,
+      whenMissing: false,
+      hint: 'Formularz działa dopiero po podłączeniu domeny i kluczy (docs/hand-over.md § 6). Do tego czasu strona pokazuje kartę „Zadzwoń lub napisz”. Zmiana działa po „Opublikuj zmiany na stronie”.',
+    });
+    // The booking chain's switches stay required, and the pages without a switch get none.
+    for (const type of ['kalendarzRezerwacji', 'regulamin']) expect(switchOf(type, 'wlaczony'), type).not.toHaveProperty('optional');
+    for (const type of ['powitanie', 'prywatnosc', 'strona404', 'liczby']) {
+      expect(fieldsOf(type).some((f) => f.kind === 'przelacznik'), type).toBe(false);
+    }
+  });
+
+  it('accepts content with every optional switch missing, and still refuses a switch stored as text', () => {
+    const data = content();
+    delete data.cytat!.wlaczony;
+    delete data.kontakt!.formularzWlaczony;
+    delete data.artykulyStrona!.zajawkaWlaczona;
+    const parsed = parseContent(data);
+    expect([parsed.cytat.wlaczony, parsed.kontakt.formularzWlaczony, parsed.artykulyStrona.zajawkaWlaczona]).toEqual([undefined, undefined, undefined]);
+    data.terminy!.wlaczony = 'false';
+    expect(problem(data)).toMatch(/document "terminy", field "wlaczony" \(Terminy na stronie\): must be on or off/);
+  });
+});
+
+describe('the practice e-mail', () => {
+  const message = 'Wpisz adres e-mail, na przykład gabinet@example.pl.';
+  const seed = readFileSync(new URL('../../assets/content/seed.ndjson', import.meta.url), 'utf8');
+  const seedEmail = (JSON.parse(seed.split('\n').find((line) => line.includes('"_id":"daneKontaktowe"'))!) as { email: string }).email;
+
+  it('refuses a value that is not an e-mail address with the fixed message, and accepts the seed’s address', () => {
+    expect(emailPattern.source).toBe('^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$');
+    for (const value of ['gabinet', 'a@b', 'a b@c.pl']) {
+      const data = content();
+      data.daneKontaktowe!.email = value;
+      expect(problem(data), value).toBe(`Content check failed: document "daneKontaktowe", field "email" (E-mail): ${message}`);
+    }
+    const data = content();
+    data.daneKontaktowe!.email = seedEmail;
+    expect(parseContent(data).daneKontaktowe.email).toBe(seedEmail);
+  });
+
+  it('marks only Dane kontaktowe › E-mail as an address, with the hint about confirming it in Cloudflare', () => {
+    const emailFields = documents.flatMap((d) => d.fields.filter((f) => 'email' in f && f.email === true).map((f) => `${d.type}.${f.name}`));
+    expect(emailFields).toEqual(['daneKontaktowe.email']);
+    const field = documents.find((d) => d.type === 'daneKontaktowe')!.fields.find((f) => f.name === 'email')!;
+    expect(field.hint).toBe(
+      'Na ten adres przychodzą wiadomości z formularza. Nowy adres trzeba najpierw potwierdzić w Cloudflare (poproś o dodanie go i kliknij link z e-maila) – do tego czasu wysyłanie z formularza się nie uda.',
+    );
+  });
+});
+
 describe('articles in the content model', () => {
   it('samples the kinds obraz, tematy and tresc, and parses articles and topics beside the documents', () => {
     const parsed = parseContent(withArticles());
@@ -335,8 +429,10 @@ describe('articles in the content model', () => {
     const page = documents.find((d) => d.type === 'artykulyStrona')!;
     expect(page.title).toBe('Artykuły – strona');
     expect(page.fields.map((f) => [f.name, f.kind])).toEqual([
+      ['wlaczony', 'przelacznik'],
       ['naglowek', 'akcent'],
       ['wstep', 'akapit'],
+      ['zajawkaWlaczona', 'przelacznik'],
       ['naglowekZajawki', 'akcent'],
       ['zakonczenie', 'akapit'],
       ['seoTytul', 'tekst'],

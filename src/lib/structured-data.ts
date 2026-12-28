@@ -1,6 +1,6 @@
 import type { BlogPosting, Graph, LocalBusiness, Person, PostalAddress, Thing, WebSite, WithContext } from 'schema-dts';
 import { contact } from '@/content/contact';
-import { type Article, diagnozaAdhd, ustawieniaSeo } from '@/content/content';
+import { type Article, diagnozaAdhd, ustawieniaSeo, visibility } from '@/content/content';
 import { packageNoun } from '@/content/shared';
 import photos from '@/lib/photos.generated.json';
 import { currentOrigin } from '@/lib/site';
@@ -12,16 +12,14 @@ const personName = 'Natalia Pisarek';
 /** The person's id in both graphs; relative without a domain. */
 const personIdOf = (origin: string) => `${origin}/#natalia-pisarek`;
 
-/** The services offered, as the home page lists them; the third is the ADHD package, with its price. */
+/** The services offered, as the home page lists them; the third is the ADHD package, with its price, while Diagnoza ADHD is shown. */
 function services(): { name: string; price?: string }[] {
   const { usluga1, usluga2 } = ustawieniaSeo.daneWyszukiwarek;
+  const offered = [{ name: usluga1 }, { name: usluga2 }];
+  if (!visibility.diagnozaAdhd) return offered;
   const { naglowek, cena, liczbaSpotkan } = diagnozaAdhd;
   const heading = naglowek[0].children.map((span) => span.text).join('');
-  return [
-    { name: usluga1 },
-    { name: usluga2 },
-    { name: `${heading} – pakiet ${liczbaSpotkan} ${packageNoun(liczbaSpotkan)}`, price: `${cena}.00` },
-  ];
+  return [...offered, { name: `${heading} – pakiet ${liczbaSpotkan} ${packageNoun(liczbaSpotkan)}`, price: `${cena}.00` }];
 }
 
 /** One typed graph of the practice and its psychologist; the site as well, with a domain. */

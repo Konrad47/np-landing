@@ -1,12 +1,15 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
-import { contactLink, menuLinksFor } from '@/content/navigation';
+import { contactLink, type NavigationLink } from '@/content/navigation';
 import { Icon } from './icon';
 import styles from './site-header.module.css';
 
-/** The header of every page but the privacy policy. Full: the home page, with the menu. Short: brand and "Kontakt". */
-export function SiteHeader({ variant = 'full', hasArticles }: { variant?: 'full' | 'short'; hasArticles: boolean }) {
+/**
+ * The header of every page but the privacy policy. Full: the home page, with the menu it is given, ready
+ * built from the visibility map. Short: brand and "Kontakt".
+ */
+export function SiteHeader({ variant = 'full', menu = [] }: { variant?: 'full' | 'short'; menu?: readonly NavigationLink[] }) {
   const full = variant === 'full';
   const headerRef = useRef<HTMLElement>(null);
   const toggleRef = useRef<HTMLButtonElement>(null);
@@ -64,7 +67,7 @@ export function SiteHeader({ variant = 'full', hasArticles }: { variant?: 'full'
         </a>
         {full && (
           <nav id="menu" aria-label="Główne" className={styles.nav} data-open={open ? '' : undefined}>
-            {menuLinksFor(hasArticles).map((link) => (
+            {menu.map((link) => (
               <a key={link.href} href={link.href}>{link.text}</a>
             ))}
           </nav>

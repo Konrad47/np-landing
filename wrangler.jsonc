@@ -10,5 +10,10 @@
   // Only fixed outcome codes are logged, never a record of each request.
   "observability": { "logs": { "enabled": true, "invocation_logs": false } },
   "assets": { "directory": ".open-next/assets", "binding": "ASSETS" },
-  "services": [{ "binding": "WORKER_SELF_REFERENCE", "service": "w-drodze-do-siebie" }]
+  "services": [{ "binding": "WORKER_SELF_REFERENCE", "service": "w-drodze-do-siebie" }],
+  // The contact form's email, through Cloudflare Email Service. It reaches only verified addresses.
+  "send_email": [{ "name": "EMAIL" }],
+  // 3 form messages per 60 seconds per visitor address. If the plan refuses this binding, delete the
+  // entry: the form then sends without the limit (docs/hand-over.md § 6).
+  "ratelimits": [{ "name": "FORM_RATE_LIMIT", "namespace_id": "1001", "simple": { "limit": 3, "period": 60 } }]
 }

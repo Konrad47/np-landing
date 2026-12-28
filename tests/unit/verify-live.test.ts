@@ -19,7 +19,10 @@ type Fault =
   | 'terms-indexed'
   | 'terms-in-sitemap'
   | 'terms-linked-while-off'
-  | 'terms-wrong-status';
+  | 'terms-wrong-status'
+  | 'patient-hidden'
+  | 'patient-served-unlinked'
+  | 'patient-hidden-in-sitemap';
 // The article the fake list links first.
 const article = '/artykuly/pierwszy-tekst';
 const cover = '/img/artykuly/pierwszy-tekst-0a1b2c3d-1600.webp';
@@ -36,6 +39,7 @@ const pageHeaders: Record<string, string> = {
 /** A small server that answers like the finished site, with or without a domain, articles and the terms page, and one fault on demand. */
 function fakeSite(withDomain: boolean, fault: Fault, files: string[], articles: boolean, terms: boolean): Promise<Server> {
   const noindex = !withDomain;
+  const patient = !fault.startsWith('patient-');
   function page(res: ServerResponse, path: string, status: number, body: string) {
     const headers = { ...pageHeaders, 'content-type': 'text/html' };
     if (fault === 'no-hsts') delete (headers as Record<string, string>)['strict-transport-security'];
@@ -46,16 +50,18 @@ function fakeSite(withDomain: boolean, fault: Fault, files: string[], articles: 
     const robots = !indexed || (noindex && fault !== 'indexed-without-domain') ? '<meta name="robots" content="noindex, nofollow"/>' : '';
     const canonical = withDomain && indexed ? `<link rel="canonical" href="${domain}${path}"/>` : '';
     const extra = fault === 'foreign-script' ? '<script src="https://static.cloudflareinsights.com/beacon.min.js"></script>' : '';
+    // The home page links the patient page only while it is shown; the PDF links are that page's.
+    const patientPageLink = patient ? '<a href="/dla-pacjenta">Dla pacjenta</a>' : '';
     const pdfLinks = files.map((f) => `<a href="/materialy/${f}">${f}</a>`).join('');
     const articleLinks = articles ? '<a href="/artykuly">Artykuły</a>' : '';
     const termsLink = terms || fault === 'terms-linked-while-off' ? '<footer><a href="/regulamin">Regulamin</a></footer>' : '';
-    return `<html><head>${robots}${canonical}<script src="/_next/static/chunks/app-abc123.js"></script>${extra}</head><body><a href="${contact.email.href}">mail</a>${articleLinks}${pdfLinks}${termsLink}</body></html>`;
+    return `<html><head>${robots}${canonical}<script src="/_next/static/chunks/app-abc123.js"></script>${extra}</head><body><a href="${contact.email.href}">mail</a>${patientPageLink}${articleLinks}${pdfLinks}${termsLink}</body></html>`;
   }
   const articlePaths = articles ? ['/artykuly', article] : [];
   const server = createServer((req, res) => {
     const path = req.url ?? '/';
     if (path === '/') return page(res, path, fault === 'wrong-status' ? 500 : 200, html(path, true));
-    if (path === '/dla-pacjenta') return page(res, path, 200, html(path, true));
+    if (path === '/dla-pacjenta' && (patient || fault === 'patient-served-unlinked')) return page(res, path, 200, html(path, true));
     if (path === '/prywatnosc') return page(res, path, 200, html(path, false));
     if (path === '/regulamin' && (terms || fault === 'terms-wrong-status')) {
       return page(res, path, fault === 'terms-wrong-status' ? 500 : 200, html(path, fault === 'terms-indexed'));
@@ -82,7 +88,7 @@ function fakeSite(withDomain: boolean, fault: Fault, files: string[], articles: 
       return void res.writeHead(200, { 'content-type': 'text/plain' }).end(`User-Agent: *\nAllow: /\n${withDomain ? `\nSitemap: ${domain}/sitemap.xml\n` : ''}`);
     }
     if (path === '/sitemap.xml' && withDomain) {
-      const urls = ['/', '/dla-pacjenta', ...articlePaths, ...(fault === 'terms-in-sitemap' ? ['/regulamin'] : [])].map((p) => `<url><loc>${domain}${p}</loc></url>`).join('');
+      const urls = ['/', ...(patient || fault === 'patient-hidden-in-sitemap' ? ['/dla-pacjenta'] : []), ...articlePaths, ...(fault === 'terms-in-sitemap' ? ['/regulamin'] : [])].map((p) => `<url><loc>${domain}${p}</loc></url>`).join('');
       return void res.writeHead(200, { 'content-type': 'application/xml' }).end(`<urlset>${urls}</urlset>`);
     }
     page(res, path, 404, '<html><head><meta name="robots" content="noindex"/></head></html>');
@@ -202,5 +208,29 @@ describe('scripts/verify-live.mjs', () => {
       expect(result.code, fault).toBe(1);
       expect(result.err, fault).toMatch(message);
     }
+  });
+
+  it('checks /dla-pacjenta with its PDF files while the home page links it, and expects 404 without them otherwise', async () => {
+    for (const withDomain of [false, true]) {
+      const shown = await verify(await start(withDomain), withDomain ? domain : '');
+      expect(shown.err).toBe('');
+      expect(shown.out).toContain('200 /dla-pacjenta\n');
+      expect(shown.out).toContain('200 /materialy/punktacja.pdf\n');
+      // No PDF link at all: the PDF checks would fail if they ran.
+      const hidden = await verify(await start(withDomain, 'patient-hidden', []), withDomain ? domain : '');
+      expect(hidden.err).toBe('');
+      expect(hidden.code).toBe(0);
+      expect(hidden.out).toContain('404 /dla-pacjenta\n');
+      expect(hidden.out).not.toContain('/materialy/');
+    }
+  });
+
+  it('fails when an unlinked /dla-pacjenta still answers or stays in the sitemap', async () => {
+    const served = await verify(await start(false, 'patient-served-unlinked'), '');
+    expect(served.code).toBe(1);
+    expect(served.err).toMatch(/\/dla-pacjenta: expected status 404, got 200/);
+    const listed = await verify(await start(true, 'patient-hidden-in-sitemap'), domain);
+    expect(listed.code).toBe(1);
+    expect(listed.err).toMatch(/\/sitemap\.xml: lists \/dla-pacjenta/);
   });
 });

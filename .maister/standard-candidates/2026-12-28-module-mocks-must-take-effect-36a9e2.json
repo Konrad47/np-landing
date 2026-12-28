@@ -1,0 +1,15 @@
+{
+  "id": "2026-12-28-module-mocks-must-take-effect-36a9e2",
+  "label": "Module mocks must take effect",
+  "line": "- A test that mocks a module checks the data it mocked: it recomputes every value the module derives from its other exports instead of keeping the spread `importOriginal()` result, and when it mocks the same module again within one test it calls `vi.doUnmock` first and asserts the new mock took effect — why: otherwise the test silently checks the real data or the first mock's data and still passes, and no check catches it; where: any test mocking a module with computed constants or looping over variants of a mocked module (content, settings, bindings); shown by: the subpages mock that changed a page switch without recomputing the visibility map, and the one-switch-at-a-time loop in the hidden-links tests",
+  "action": "new",
+  "extends": null,
+  "destination": ".maister/docs/standards/testing/test-writing.md",
+  "guards": null,
+  "caught_by": null,
+  "state": "open",
+  "closed": null,
+  "seen_in": [
+    {"run":"development/2026-12-28-contact-form-cms-switches","date":"2026-12-28","evidence":"group 4, group 9"}
+  ]
+}

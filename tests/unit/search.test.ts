@@ -95,10 +95,32 @@ describe('robots.txt and sitemap', () => {
   it('leaves the articles out of the sitemap when none is published', async () => {
     withDomain();
     vi.resetModules();
-    vi.doMock('@/content/content', async (importOriginal) => ({ ...(await importOriginal<typeof import('@/content/content')>()), articles: [] }));
+    vi.doMock('@/content/content', async (importOriginal) => {
+      const original = await importOriginal<typeof import('@/content/content')>();
+      const { visibilityOf } = await import('@/content/visibility');
+      return { ...original, articles: [], visibility: visibilityOf({ ...original, artykulyStrona: original.articlesPage }, 0) };
+    });
     try {
       const fresh = (await import('@/app/sitemap')).default;
       expect(fresh().map((entry) => entry.url)).toEqual([`${domain}/`, `${domain}/dla-pacjenta`]);
+    } finally {
+      vi.doUnmock('@/content/content');
+      vi.resetModules();
+    }
+  });
+
+  it('leaves Dla pacjenta and the articles out of the sitemap while they are hidden', async () => {
+    withDomain();
+    vi.resetModules();
+    vi.doMock('@/content/content', async (importOriginal) => {
+      const original = await importOriginal<typeof import('@/content/content')>();
+      const { visibilityOf } = await import('@/content/visibility');
+      const hidden = { wlaczony: false };
+      return { ...original, visibility: visibilityOf({ dlaPacjenta: hidden, artykulyStrona: hidden }, original.articles.length) };
+    });
+    try {
+      const fresh = (await import('@/app/sitemap')).default;
+      expect(fresh().map((entry) => entry.url)).toEqual([`${domain}/`]);
     } finally {
       vi.doUnmock('@/content/content');
       vi.resetModules();
@@ -159,6 +181,31 @@ describe('structured data', () => {
         price: '1200.00',
         itemOffered: { '@type': 'Service', name: 'Diagnoza ADHD u dorosłych – pakiet 3 spotkania' },
       });
+    } finally {
+      vi.doUnmock('@/content/content');
+      vi.resetModules();
+    }
+  });
+
+  it('leaves the ADHD service out while Diagnoza ADHD is hidden', async () => {
+    withoutDomain();
+    vi.resetModules();
+    vi.doMock('@/content/content', async (importOriginal) => {
+      const original = await importOriginal<typeof import('@/content/content')>();
+      const { visibilityOf } = await import('@/content/visibility');
+      const diagnozaAdhd = { ...original.diagnozaAdhd, wlaczony: false };
+      const visibility = visibilityOf({ ...original, artykulyStrona: original.articlesPage, diagnozaAdhd }, original.articles.length);
+      return { ...original, diagnozaAdhd, visibility };
+    });
+    try {
+      const fresh = await import('@/lib/structured-data');
+      const [business] = fresh.structuredData()['@graph'] as unknown as Node[];
+      const offers = (business?.hasOfferCatalog as { itemListElement: Record<string, unknown>[] }).itemListElement;
+      expect(offers.map((offer) => (offer.itemOffered as { name: string }).name)).toEqual([
+        'Psychoterapia poznawczo-behawioralna online i w Lublinie',
+        'Konsultacje psychologiczne',
+      ]);
+      expect(fresh.structuredDataJson()).not.toMatch(/ADHD|PLN/);
     } finally {
       vi.doUnmock('@/content/content');
       vi.resetModules();

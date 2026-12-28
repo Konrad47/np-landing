@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "built": "2026-12-28T18:01:59Z",
+  "built": "2026-12-28T22:53:39Z",
   "sources": [
     {
       "path": "src/app/globals.css",
@@ -19,7 +19,7 @@
     },
     {
       "path": "src/components/site-header.tsx",
-      "hash": "aa4c70acef698e8da54ae8d0e5572a0953cb8608",
+      "hash": "7a89288ee3e50c0b7c82778b3d5fc94cccb86e73",
       "kind": "shell"
     },
     {
@@ -29,7 +29,7 @@
     },
     {
       "path": "src/components/site-footer.tsx",
-      "hash": "ef2e1e4dd2fb3f4982585ff4e06b963b8f728997",
+      "hash": "ab753d632daedb263dfa4c06c23be8d4f1cf0e82",
       "kind": "shell"
     },
     {
@@ -59,22 +59,32 @@
     },
     {
       "path": "src/content/navigation.ts",
-      "hash": "78234487c50fe3c63bcf5e14c1d4ef28c8a327b1",
+      "hash": "884a147d26d71f40999078d39bba8ce4f62f560c",
+      "kind": "shell"
+    },
+    {
+      "path": "src/content/visibility.ts",
+      "hash": "92f46d0447ddb2e516891aa929bc6dd372203a65",
       "kind": "shell"
     },
     {
       "path": "assets/content/seed.ndjson",
-      "hash": "dc308715c286c4692e10ef555d1b7169e00550ac",
+      "hash": "974ff40ef5c3078bed36f237aba98a0f322196ee",
+      "kind": "i18n"
+    },
+    {
+      "path": "src/content/model.ts",
+      "hash": "7ebd3acea99458c9c1b61722f8e158f810e654c3",
       "kind": "i18n"
     },
     {
       "path": "src/app/page.tsx",
-      "hash": "960481203fd852125570c45b6350871248c6c2cb",
+      "hash": "920b77636d7d2788dbfa73467c3d53fb0ed17252",
       "kind": "screen"
     },
     {
       "path": "src/sections/hero.tsx",
-      "hash": "2d3088f3f569850b535d6f02a13184647d1990b8",
+      "hash": "383bc934df7e676cdbfdc832be7d6c0997b2bd02",
       "kind": "screen"
     },
     {
@@ -179,7 +189,7 @@
     },
     {
       "path": "src/sections/booking.tsx",
-      "hash": "51f2efce5b105862bb349e9caeb119dc39bb1aa9",
+      "hash": "24e1f2e3fbec0372fc4dbd22bd9d04c8c166782a",
       "kind": "screen"
     },
     {
@@ -189,7 +199,7 @@
     },
     {
       "path": "src/sections/contact.tsx",
-      "hash": "0239cd88cb1f60d32f332a87f2caba0a3421fb65",
+      "hash": "0621afa9ecfb12928881465e14c8c2c448f4eb56",
       "kind": "screen"
     },
     {
@@ -224,7 +234,7 @@
     },
     {
       "path": "src/content/content.ts",
-      "hash": "813920813330769307ac2658fa1fc917e1447134",
+      "hash": "7e23838550829280e9cf866d52793647d507033e",
       "kind": "screen"
     },
     {
@@ -244,7 +254,7 @@
     },
     {
       "path": "src/content/support.ts",
-      "hash": "eb53bcec8589d95f8fdfc9aacf029354434dc5ca",
+      "hash": "fcbe1c3fb73dba7e959b443255ce69f235108dda",
       "kind": "screen"
     },
     {
@@ -309,7 +319,7 @@
     },
     {
       "path": "src/contact-form/contact-form.tsx",
-      "hash": "8e33c4ce89de36fe2e076c0fa4183697a633b759",
+      "hash": "b235b824fb1ecdeef8097e2b66213f2bf2f8c1ca",
       "kind": "screen"
     },
     {
@@ -324,27 +334,37 @@
     },
     {
       "path": "src/contact-form/switch.ts",
-      "hash": "b31aaea46f7bd3ea31351aeeb30d48968f7b864b",
+      "hash": "41a06500312b458f3d45e9133329abea46099c16",
       "kind": "screen"
     },
     {
       "path": "src/contact-form/submit.ts",
-      "hash": "ddbf0f12eb1d63d2797c7e3c72e13245faa861b7",
+      "hash": "69d73e51ec60c5f0cfb5c2ebfbf42485d37446be",
       "kind": "screen"
     },
     {
-      "path": "src/contact-form/email-sender.ts",
-      "hash": "b279dfdfe2f05342d677061c1f3760dae54ceabc",
+      "path": "src/contact-form/action.ts",
+      "hash": "20e897a0301768a9eb8ce7b095587c1cd4aaed30",
+      "kind": "screen"
+    },
+    {
+      "path": "src/contact-form/rate-limit.ts",
+      "hash": "c59dcbad4cc50cdbfcfeeb2586b5ee9ad112bff2",
       "kind": "screen"
     },
     {
       "path": "src/app/prywatnosc/page.tsx",
-      "hash": "40ecf668eb3c0d5e187f291ca204307ee1959cc2",
+      "hash": "58dfb720008afc8c836f4ea3583a4677b5fe8690",
       "kind": "screen"
     },
     {
       "path": "src/app/prywatnosc/privacy.module.css",
       "hash": "38b2ae0a64a8a06eadee4c5b630a1b7d95f0f85f",
+      "kind": "screen"
+    },
+    {
+      "path": "src/contact-form/email-sender.ts",
+      "hash": "dc72acbc178205b176eb5e5f5a0f94a9dd33209c",
       "kind": "screen"
     },
     {
@@ -354,7 +374,7 @@
     },
     {
       "path": "src/app/regulamin/page.tsx",
-      "hash": "238c63995e317cf910dcfcc27b5539f5fb11dabb",
+      "hash": "8e0996ebee0ce14bf281dec3dd653cd3d978e5d4",
       "kind": "screen"
     },
     {
@@ -363,13 +383,8 @@
       "kind": "screen"
     },
     {
-      "path": "src/content/model.ts",
-      "hash": "1d8a805dd17a2d5b783e2b85be8744ef5cce7777",
-      "kind": "screen"
-    },
-    {
       "path": "src/app/dla-pacjenta/page.tsx",
-      "hash": "0bcc6664995cd5d5e392302294fd798e3559140f",
+      "hash": "ede13bb2152a5cbd53d90508b91ee71ca84f8baf",
       "kind": "screen"
     },
     {
@@ -394,7 +409,7 @@
     },
     {
       "path": "src/app/artykuly/page.tsx",
-      "hash": "8f17035d8dfb4e424d56a4b1260f516f6da55d6a",
+      "hash": "a5f7ace977430822045030bb319d8d927b688937",
       "kind": "screen"
     },
     {
@@ -409,12 +424,22 @@
     },
     {
       "path": "src/app/artykuly/[slug]/page.tsx",
-      "hash": "071fab49fa056d983cffc6ff6b4ab0378b1e2cd8",
+      "hash": "c1c147d001432f9306fcffdcf3aeae22f5b4c53a",
       "kind": "screen"
     },
     {
       "path": "src/app/artykuly/[slug]/article-page.module.css",
       "hash": "fe3c52d37527ee21fcce758bb479fc8471b07f41",
+      "kind": "screen"
+    },
+    {
+      "path": "src/app/not-found.tsx",
+      "hash": "864ec7dcb14fe6347deb0dfb846207b44514bfa6",
+      "kind": "screen"
+    },
+    {
+      "path": "src/app/not-found.module.css",
+      "hash": "545f20ec985678da03e5e4be2a15502fec59a801",
       "kind": "screen"
     }
   ],
@@ -505,7 +530,9 @@
         "src/content/faq.tsx",
         "src/content/reviews.ts",
         "src/content/support.ts",
-        "src/content/shared.ts"
+        "src/content/shared.ts",
+        "src/content/visibility.ts",
+        "src/content/navigation.ts"
       ]
     },
     {
@@ -524,14 +551,11 @@
         "src/booking/type-picker.tsx",
         "src/booking/consultation-types.ts",
         "src/components/direct-contact.tsx",
-        "src/sections/faq.tsx",
-        "src/sections/faq.module.css",
-        "src/sections/contact.tsx",
         "src/sections/contact.module.css",
         "src/components/rich-text.tsx",
         "src/content/content.ts",
-        "src/content/faq.tsx",
         "src/content/contact.ts",
+        "src/content/navigation.ts",
         "tests/fixtures/booking-on.ndjson",
         "tests/fixtures/booking-types.json"
       ]
@@ -548,9 +572,11 @@
         "src/contact-form/schema.ts",
         "src/contact-form/switch.ts",
         "src/contact-form/submit.ts",
-        "src/contact-form/email-sender.ts",
+        "src/contact-form/action.ts",
+        "src/contact-form/rate-limit.ts",
         "src/content/contact.ts",
-        "src/content/content.ts"
+        "src/content/content.ts",
+        "src/content/navigation.ts"
       ]
     },
     {
@@ -577,6 +603,8 @@
         "src/components/rich-text.tsx",
         "src/content/content.ts",
         "src/content/contact.ts",
+        "src/content/navigation.ts",
+        "src/content/model.ts",
         "src/lib/site.ts",
         "tests/fixtures/booking-on.ndjson"
       ]
@@ -591,6 +619,7 @@
         "src/content/contact.ts",
         "src/content/content.ts",
         "src/content/model.ts",
+        "src/content/visibility.ts",
         "src/components/icon.tsx",
         "tests/fixtures/booking-on.ndjson"
       ]
@@ -607,7 +636,8 @@
         "src/components/reveals.tsx",
         "src/content/scales.ts",
         "src/content/content.ts",
-        "src/content/shared.ts"
+        "src/content/shared.ts",
+        "src/content/navigation.ts"
       ]
     },
     {
@@ -624,7 +654,8 @@
         "src/patient/scale-catalogue.module.css",
         "src/components/reveals.tsx",
         "src/content/content.ts",
-        "src/content/shared.ts"
+        "src/content/shared.ts",
+        "src/content/navigation.ts"
       ]
     },
     {
@@ -637,9 +668,21 @@
         "src/articles/article-meta.tsx",
         "src/components/rich-text.tsx",
         "src/content/content.ts",
-        "src/content/shared.ts"
+        "src/content/shared.ts",
+        "src/content/navigation.ts"
+      ]
+    },
+    {
+      "slug": "strona-404",
+      "title": "Strona 404",
+      "sources": [
+        "src/app/not-found.tsx",
+        "src/app/not-found.module.css",
+        "src/components/title-band.module.css",
+        "src/content/content.ts",
+        "src/lib/site.ts"
       ]
     }
   ],
-  "digest": "8d28b06e95871626cb7978b08f60b191fd326513"
+  "digest": "2aadd1c1bf4e4cc315bf97585e760d6ba2505811"
 }

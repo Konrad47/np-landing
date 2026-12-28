@@ -54,6 +54,38 @@ Listy to opinie, kwestionariusze, pytania FAQ, obszary pomocy i wykształcenie. 
 
 Liczniki, na przykład „10 z 10”, i filtry tematów strona liczy sama.
 
+## Pokazywanie i ukrywanie części strony
+
+Sekcje strony głównej i niektóre strony można wyłączyć i włączyć z powrotem. Teksty zostają w edytorze. Jak każda zmiana, przełącznik działa po **Opublikuj** i **Opublikuj zmiany na stronie**.
+
+| Przełącznik | Gdzie jest | Co znika po wyłączeniu |
+|---|---|---|
+| **Cytat na stronie** | Cytat | cytat na stronie głównej |
+| **O mnie na stronie** | O mnie | sekcja O mnie i razem z nią Liczby, pozycja w menu |
+| **Jak pomagam na stronie** | Jak pomagam | sekcja i pozycja w menu |
+| **Diagnoza ADHD na stronie** | Diagnoza ADHD | sekcja, pozycja w menu i ta usługa w danych dla wyszukiwarek |
+| **Opinie na stronie** | Opinie – nagłówek | sekcja Opinie i pozycja w menu |
+| **FAQ na stronie** | FAQ – nagłówek | sekcja FAQ i pozycja w menu |
+| **Terminy na stronie** | Terminy | cała sekcja Terminy razem z kalendarzem rezerwacji |
+| **Dla pacjenta na stronie** | Dla pacjenta | strona Dla pacjenta, jej pozycja w menu i link w stopce |
+| **Artykuły na stronie** | Artykuły – strona | strona Artykuły, wszystkie artykuły, linki w menu i w stopce, najnowsze artykuły na stronie głównej |
+| **Najnowsze artykuły na stronie głównej** | Artykuły – strona, obok pola **Nagłówek na stronie głównej** | tylko najnowsze artykuły na stronie głównej; strona Artykuły zostaje |
+
+Co dzieje się poza tym:
+
+- **Menu i stopka** nie pokazują ukrytych części.
+- **Przyciski „Umów wizytę”** przy wyłączonych Terminach prowadzą do sekcji Kontakt, a na stronie regulaminu link powrotny prowadzi do kontaktu.
+- **Linki w tekstach** do ukrytej części stają się zwykłym tekstem. Słowa zostają. Po włączeniu części linki wracają.
+- **Adres ukrytej strony** (Dla pacjenta, Artykuły, artykuł) pokazuje stronę 404.
+
+Powitanie, Kontakt, Polityka prywatności i Strona 404 są zawsze na stronie.
+
+### Formularz kontaktowy
+
+Przełącznik **Formularz kontaktowy na stronie** jest w dokumencie **Kontakt** i na początku jest wyłączony. Włącz go dopiero, gdy programista potwierdzi, że domena i klucze są podłączone. Do tego czasu strona pokazuje kartę „Zadzwoń lub napisz”, także przy włączonym przełączniku.
+
+Wiadomości z formularza przychodzą na adres z pola **E-mail** w **Dane kontaktowe**. Po każdej zmianie tego adresu nowy trzeba ponownie potwierdzić: poproś programistę o dodanie go w Cloudflare i kliknij link w e-mailu, który przyjdzie. Do tego czasu wysyłanie z formularza się nie uda.
+
 ## Artykuły
 
 Artykuły i tematy artykułów to dwie listy w edytorze. Dokument **Artykuły – strona** zawiera nagłówek i wstęp strony z artykułami, zakończenie, nagłówek sekcji na stronie głównej oraz tytuł i opis dla wyszukiwarek.
@@ -112,7 +144,7 @@ Temat, którego żaden opublikowany artykuł nie używa, nie ma przycisku na str
 
 ### Kiedy sekcja Artykuły znika
 
-Dopóki żaden artykuł nie jest opublikowany, sekcja Artykuły nie jest na stronie. Nie ma linku Artykuły w menu i w stopce, nie ma sekcji na stronie głównej, a adres `/artykuly` pokazuje stronę błędu 404. Gdy opublikujesz pierwszy artykuł, sekcja wraca.
+Dopóki żaden artykuł nie jest opublikowany, sekcja Artykuły nie jest na stronie. Nie ma linku Artykuły w menu i w stopce, nie ma sekcji na stronie głównej, a adres `/artykuly` pokazuje stronę błędu 404. Gdy opublikujesz pierwszy artykuł, sekcja wraca. Artykuły można też ukryć przełącznikiem, patrz [Pokazywanie i ukrywanie części strony](#pokazywanie-i-ukrywanie-części-strony).
 
 ## Pliki PDF
 
@@ -208,7 +240,7 @@ Regulamin i część polityki o rezerwacji to także teksty prawne. Zanim je wł
 
 ## Co pozostaje stałe
 
-Menu, stopka (także linki Artykuły i Regulamin), nazwy przycisków, etykiety formularza i komunikaty formularza zmienia programista w kodzie. Zdjęć na stronach też nie wymienia się w edytorze; wyjątkiem są okładki artykułów. Można zmienić tylko opis zdjęcia dla osób niewidzących.
+Menu i stopkę (poza ukrywaniem części strony przełącznikami), nazwy przycisków, etykiety formularza i komunikaty formularza zmienia programista w kodzie. Zdjęć na stronach też nie wymienia się w edytorze; wyjątkiem są okładki artykułów. Można zmienić tylko opis zdjęcia dla osób niewidzących.
 
 Jeśli chcesz zmienić coś z tej listy, napisz do programisty.
 

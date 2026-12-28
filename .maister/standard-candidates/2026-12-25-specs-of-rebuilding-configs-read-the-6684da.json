@@ -11,5 +11,6 @@
   "closed": null,
   "seen_in": [
     {"run":"development/2026-12-25-booking-calendar-calcom","date":"2026-12-25","evidence":"group 8 (narrows the queued 2026-12-23-node-run-code-imports-only-what-node-f1b5ea's clause that a spec reads build data from the generated file)"}
+  , {"run":"development/2026-12-28-contact-form-cms-switches","date":"2026-12-28","evidence":"group 8"}
   ]
 }

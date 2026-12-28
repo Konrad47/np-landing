@@ -64,6 +64,13 @@ export type ValueField = FieldBase & {
   readonly from?: string;
   /** For `adres`: allow `https://` addresses only. */
   readonly https?: true;
+  /** For `tekst`: the value must be an e-mail address (`emailPattern`). */
+  readonly email?: true;
+  /**
+   * For an optional `przelacznik`: what the site does while the switch is missing (true: shown, false:
+   * off). The Studio starts a new document with it, and the one-time script fills it in.
+   */
+  readonly whenMissing?: boolean;
 };
 
 /** A fixed set of fields shown together. */
@@ -120,6 +127,10 @@ export const listTitles = { bullet: 'Lista', number: 'Lista numerowana' } as con
 /** A link address, in text and in `adres` fields. */
 export const addressPattern = /^(https:\/\/|mailto:|tel:|#|\/)/;
 export const httpsPattern = /^https:\/\//;
+/** An e-mail address, in `tekst` fields marked `email: true`. */
+export const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+/** What the Studio and the build say about a value that is not an e-mail address. */
+export const emailMessage = 'Wpisz adres e-mail, na przykład gabinet@example.pl.';
 /** An `id`: lowercase letters and digits, words joined by single hyphens. */
 export const idPattern = /^[a-z0-9]+(-[a-z0-9]+)*$/;
 /**
@@ -337,6 +348,11 @@ const nadtytul = { name: 'nadtytul', title: 'Nadtytuł', kind: 'tekst', hint: 'M
 const naglowek = { name: 'naglowek', title: 'Nagłówek', kind: 'akcent', hint: 'Zaznacz słowa i wybierz „Akcent”, aby je wyróżnić.' } as const;
 const opisZdjecia = { name: 'opisZdjecia', title: 'Opis zdjęcia', kind: 'tekst', hint: 'Dla osób, które nie widzą zdjęcia.' } as const;
 
+/** How the hint of every "… na stronie" switch of a section or page ends. */
+const switchHintEnd = 'Linki do ukrytej części w tekstach stają się zwykłym tekstem. Zmiana działa po „Opublikuj zmiany na stronie”.';
+/** The switch of a home section that the menu links to. */
+const sectionHint = `Wyłączona sekcja znika ze strony głównej i z menu. ${switchHintEnd}`;
+
 const stat = [
   { name: 'tekst', title: 'Tekst', kind: 'tekst', hint: 'Na przykład „ponad”. Liczba, jeśli jest, stoi po nim.' },
   { name: 'liczba', title: 'Liczba', kind: 'liczba', min: 0, max: 1000000, optional: true, hint: 'Liczona w górę po wejściu na sekcję.' },
@@ -363,6 +379,7 @@ export const documents = [
     title: 'Cytat',
     group: 'sekcje',
     fields: [
+      { name: 'wlaczony', title: 'Cytat na stronie', kind: 'przelacznik', optional: true, whenMissing: true, hint: `Wyłączony cytat znika ze strony głównej. ${switchHintEnd}` },
       { name: 'tresc', title: 'Treść', kind: 'akcent' },
       { name: 'podpis', title: 'Podpis', kind: 'tekst' },
       { name: 'rola', title: 'Rola', kind: 'tekst' },
@@ -373,6 +390,14 @@ export const documents = [
     title: 'O mnie',
     group: 'sekcje',
     fields: [
+      {
+        name: 'wlaczony',
+        title: 'O mnie na stronie',
+        kind: 'przelacznik',
+        optional: true,
+        whenMissing: true,
+        hint: `Wyłączona sekcja znika ze strony głównej i z menu, a razem z nią sekcja Liczby. ${switchHintEnd}`,
+      },
       nadtytul,
       naglowek,
       { name: 'opis', title: 'Opis', kind: 'opis' },
@@ -396,6 +421,7 @@ export const documents = [
     title: 'Jak pomagam',
     group: 'sekcje',
     fields: [
+      { name: 'wlaczony', title: 'Jak pomagam na stronie', kind: 'przelacznik', optional: true, whenMissing: true, hint: sectionHint },
       nadtytul,
       naglowek,
       { name: 'wstep', title: 'Wstęp', kind: 'akapit' },
@@ -430,6 +456,7 @@ export const documents = [
     title: 'Diagnoza ADHD',
     group: 'sekcje',
     fields: [
+      { name: 'wlaczony', title: 'Diagnoza ADHD na stronie', kind: 'przelacznik', optional: true, whenMissing: true, hint: sectionHint },
       nadtytul,
       naglowek,
       { name: 'cena', title: 'Cena pakietu (zł)', kind: 'liczba', min: 1, max: 100000, hint: 'Pełne złote. Ta sama cena trafia do opisu strony dla wyszukiwarek.' },
@@ -441,19 +468,27 @@ export const documents = [
     type: 'opinieNaglowek',
     title: 'Opinie – nagłówek',
     group: 'sekcje',
-    fields: [naglowek],
+    fields: [{ name: 'wlaczony', title: 'Opinie na stronie', kind: 'przelacznik', optional: true, whenMissing: true, hint: sectionHint }, naglowek],
   },
   {
     type: 'faqNaglowek',
     title: 'FAQ – nagłówek',
     group: 'sekcje',
-    fields: [nadtytul, naglowek],
+    fields: [{ name: 'wlaczony', title: 'FAQ na stronie', kind: 'przelacznik', optional: true, whenMissing: true, hint: sectionHint }, nadtytul, naglowek],
   },
   {
     type: 'terminy',
     title: 'Terminy',
     group: 'sekcje',
     fields: [
+      {
+        name: 'wlaczony',
+        title: 'Terminy na stronie',
+        kind: 'przelacznik',
+        optional: true,
+        whenMissing: true,
+        hint: `Wyłączona sekcja znika ze strony głównej razem z kalendarzem rezerwacji, a przyciski „Umów wizytę” prowadzą wtedy do sekcji Kontakt. ${switchHintEnd}`,
+      },
       nadtytul,
       naglowek,
       { name: 'opis', title: 'Opis', kind: 'opis' },
@@ -492,6 +527,14 @@ export const documents = [
     title: 'Kontakt',
     group: 'sekcje',
     fields: [
+      {
+        name: 'formularzWlaczony',
+        title: 'Formularz kontaktowy na stronie',
+        kind: 'przelacznik',
+        optional: true,
+        whenMissing: false,
+        hint: 'Formularz działa dopiero po podłączeniu domeny i kluczy (docs/hand-over.md § 6). Do tego czasu strona pokazuje kartę „Zadzwoń lub napisz”. Zmiana działa po „Opublikuj zmiany na stronie”.',
+      },
       nadtytul,
       naglowek,
       { name: 'wstep', title: 'Wstęp', kind: 'akapit' },
@@ -506,6 +549,14 @@ export const documents = [
     title: 'Dla pacjenta',
     group: 'strony',
     fields: [
+      {
+        name: 'wlaczony',
+        title: 'Dla pacjenta na stronie',
+        kind: 'przelacznik',
+        optional: true,
+        whenMissing: true,
+        hint: `Wyłączona strona znika z menu, ze stopki i z mapy strony, a jej adres pokazuje stronę 404. ${switchHintEnd}`,
+      },
       naglowek,
       { name: 'wstep', title: 'Wstęp', kind: 'akapit' },
       { name: 'naglowekSekcji', title: 'Nagłówek sekcji', kind: 'akcent' },
@@ -518,8 +569,24 @@ export const documents = [
     title: 'Artykuły – strona',
     group: 'strony',
     fields: [
+      {
+        name: 'wlaczony',
+        title: 'Artykuły na stronie',
+        kind: 'przelacznik',
+        optional: true,
+        whenMissing: true,
+        hint: `Wyłączona strona Artykuły znika z menu, ze stopki i z mapy strony. Znikają też wszystkie artykuły i najnowsze artykuły na stronie głównej. ${switchHintEnd}`,
+      },
       naglowek,
       { name: 'wstep', title: 'Wstęp', kind: 'akapit' },
+      {
+        name: 'zajawkaWlaczona',
+        title: 'Najnowsze artykuły na stronie głównej',
+        kind: 'przelacznik',
+        optional: true,
+        whenMissing: true,
+        hint: `Trzy najnowsze artykuły pod nagłówkiem poniżej. Wyłączone znikają ze strony głównej, a strona Artykuły zostaje. ${switchHintEnd}`,
+      },
       {
         name: 'naglowekZajawki',
         title: 'Nagłówek na stronie głównej',
@@ -576,7 +643,13 @@ export const documents = [
     group: 'dane',
     fields: [
       { name: 'telefon', title: 'Telefon', kind: 'tekst', hint: 'Tak, jak ma się wyświetlać. Link do dzwonienia powstaje sam.' },
-      { name: 'email', title: 'E-mail', kind: 'tekst' },
+      {
+        name: 'email',
+        title: 'E-mail',
+        kind: 'tekst',
+        email: true,
+        hint: 'Na ten adres przychodzą wiadomości z formularza. Nowy adres trzeba najpierw potwierdzić w Cloudflare (poproś o dodanie go i kliknij link z e-maila) – do tego czasu wysyłanie z formularza się nie uda.',
+      },
       {
         name: 'instagram',
         title: 'Instagram',
@@ -757,6 +830,40 @@ export type DocumentType = (typeof documents)[number]['type'];
 
 /** The fixed document types in Studio order. */
 export const documentTypes: readonly DocumentType[] = documents.map((d) => d.type);
+
+// ---- Optional switches -------------------------------------------------------------------
+
+/** An optional switch and what the site does while it is missing. */
+export type OptionalSwitch = { readonly document: string; readonly field: string; readonly whenMissing: boolean };
+
+/** Every optional switch of the fixed documents, in Studio order. The booking chain's switches are required, so not listed. */
+export function optionalSwitches(): OptionalSwitch[] {
+  return documents.flatMap((document) =>
+    (document.fields as readonly Field[]).flatMap((field) =>
+      field.kind === 'przelacznik' && field.optional ? [{ document: document.type, field: field.name, whenMissing: field.whenMissing ?? false }] : [],
+    ),
+  );
+}
+
+/** One document's patch: the switches to set, each only where the document does not hold it yet. */
+export type SwitchPatch = { readonly id: string; readonly setIfMissing: Readonly<Record<string, boolean>> };
+
+/**
+ * The patches of the one-time script (studio/scripts/set-switches.ts): one per document, each switch
+ * at its missing value. A fixed document's id equals its type. Pure, so tests need no Sanity client.
+ */
+export function switchPatches(switches: readonly OptionalSwitch[] = optionalSwitches()): SwitchPatch[] {
+  const patches: { id: string; setIfMissing: Record<string, boolean> }[] = [];
+  for (const { document, field, whenMissing } of switches) {
+    let patch = patches.find((p) => p.id === document);
+    if (!patch) {
+      patch = { id: document, setIfMissing: {} };
+      patches.push(patch);
+    }
+    patch.setIfMissing[field] = whenMissing;
+  }
+  return patches;
+}
 
 // ---- Collections, in Studio order --------------------------------------------------------
 

@@ -6,25 +6,27 @@ import { RichText } from '@/components/rich-text';
 import { SiteFooter } from '@/components/site-footer';
 import { SiteHeader } from '@/components/site-header';
 import bandStyles from '@/components/title-band.module.css';
-import { type Article, articles, articlesPage } from '@/content/content';
+import { type Article, articles, articlesPage, visibility } from '@/content/content';
+import { bookingHref } from '@/content/navigation';
 import { currentOrigin, pageMetadata } from '@/lib/site';
 import { articleStructuredData, structuredDataJson } from '@/lib/structured-data';
 import styles from './article-page.module.css';
 
 // One page per published article, all prerendered. An address that is not an article's answers with
-// the prerendered 404 page, never with a render at request time; with no article, none is prerendered.
+// the prerendered 404 page, never with a render at request time; with Artykuły switched off or no article,
+// none is prerendered.
 export const dynamicParams = false;
 
 type Props = { readonly params: Promise<{ slug: string }> };
 
 export function generateStaticParams(): { slug: string }[] {
-  return articles.map((article) => ({ slug: article.adres }));
+  return visibility.artykuly ? articles.map((article) => ({ slug: article.adres })) : [];
 }
 
 async function articleOf({ params }: Props): Promise<Article> {
   const { slug } = await params;
   const article = articles.find((a) => a.adres === slug);
-  if (!article) notFound();
+  if (!visibility.artykuly || !article) notFound();
   return article;
 }
 
@@ -46,7 +48,7 @@ export default async function ArticlePage(props: Props) {
   const cover = article.okladka;
   return (
     <>
-      <SiteHeader variant="short" hasArticles />
+      <SiteHeader variant="short" />
       <main>
         <div className={`${bandStyles.band} ${styles.band}`}>
           <a className={bandStyles.back} href="/artykuly">
@@ -80,12 +82,12 @@ export default async function ArticlePage(props: Props) {
         </article>
         <div className={styles.end}>
           <p>{articlesPage.zakonczenie}</p>
-          <a className={`button ${styles.call}`} href="/#terminy">
+          <a className={`button ${styles.call}`} href={bookingHref(visibility.terminy, false)}>
             Umów wizytę <Icon name="arrow" />
           </a>
         </div>
       </main>
-      <SiteFooter variant="short" hasArticles />
+      <SiteFooter variant="short" />
       {currentOrigin() ? (
         <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: structuredDataJson(articleStructuredData(article)) }} />
       ) : null}

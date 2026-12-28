@@ -1,0 +1,15 @@
+{
+  "id": "2026-12-28-switchable-parts-join-the-hidden-link-a40214",
+  "label": "Switchable parts join the hidden-link list",
+  "line": "- A page or home-page section that can be switched off adds its address to the list the content load uses to strip editor-typed links to hidden parts, in the same change — why: editors' links are free text, so a missed address stays on the site as a dead link with no build error; where: any new switchable page or section, mapped in the content visibility module; shown by: the address mapping added for the hidden pages and sections",
+  "action": "new",
+  "extends": null,
+  "destination": ".maister/docs/project/architecture.md",
+  "guards": null,
+  "caught_by": null,
+  "state": "open",
+  "closed": null,
+  "seen_in": [
+    {"run":"development/2026-12-28-contact-form-cms-switches","date":"2026-12-28","evidence":"group 1, group 4, group 6"}
+  ]
+}

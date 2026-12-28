@@ -23,7 +23,8 @@
     "test:e2e": "playwright test",
     "test:e2e:form": "playwright test --config tests/e2e-form/playwright.config.ts",
     "test:e2e:booking": "playwright test --config tests/e2e-booking/playwright.config.ts",
-    "verify": "node scripts/verify-live.mjs"
+    "verify": "node scripts/verify-live.mjs",
+    "form-state": "node scripts/form-state.ts"
   },
   "dependencies": {
     "@marsidev/react-turnstile": "^1.7.0",

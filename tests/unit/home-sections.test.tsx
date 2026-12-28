@@ -1,9 +1,9 @@
 import { readFileSync } from 'node:fs';
 import { renderToStaticMarkup } from 'react-dom/server';
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { InlineRichText } from '@/components/rich-text';
 import { contact } from '@/content/contact';
-import { liczby, opinie, opinieNaglowek, statItems } from '@/content/content';
+import { liczby, opinie, opinieNaglowek, statItems, visibility } from '@/content/content';
 import { reviews } from '@/content/reviews';
 import HomePage from '@/app/page';
 import { About } from '@/sections/about';
@@ -11,7 +11,7 @@ import { Adhd } from '@/sections/adhd';
 import { Booking } from '@/sections/booking';
 import { Contact } from '@/sections/contact';
 import { Faq } from '@/sections/faq';
-import { Hero } from '@/sections/hero';
+import { Hero, scrollCueOf } from '@/sections/hero';
 import { Intro } from '@/sections/intro';
 import { Reviews } from '@/sections/reviews';
 import { Stats } from '@/sections/stats';
@@ -111,5 +111,75 @@ describe('home page sections', () => {
       const imports = [...source.matchAll(/^import\b[^;]*?from '([^']+)'/gm)].map((match) => match[1]);
       expect(imports.filter((path) => path?.startsWith('@/content/') && path !== '@/content/shared'), file).toEqual([]);
     }
+  });
+});
+
+/** The ids of the sections on a page, in order. */
+const sectionIds = (markup: string) => [...markup.matchAll(/<section\b[^>]*?\sid="([^"]+)"/g)].map((match) => match[1]);
+/** The words of the links in order; the brand is the first one. */
+const linkTexts = (markup: string) => [...markup.matchAll(/<a [^>]*>(.*?)<\/a>/g)].map((m) => (m[1] ?? '').replace(/<[^>]*>/g, '').trim());
+
+/**
+ * The home page, header and footer built from content with these switches stored, as Natalia would set
+ * them in the Studio. The generated file is replaced, so content.ts computes its map as the build does.
+ */
+async function homeWith(switches: Record<string, Record<string, boolean>>) {
+  vi.resetModules();
+  vi.doMock('@/content/content.generated.json', async (importOriginal) => {
+    const original = (await importOriginal<{ default: Record<string, Record<string, unknown>> }>()).default;
+    const changed = Object.fromEntries(Object.entries(switches).map(([document, values]) => [document, { ...original[document], ...values }]));
+    return { default: { ...original, ...changed } };
+  });
+  const [{ default: Page }, { SiteFooter }] = await Promise.all([import('@/app/page'), import('@/components/site-footer')]);
+  return { page: renderToStaticMarkup(<Page />), footer: renderToStaticMarkup(<SiteFooter />) };
+}
+
+const mockupState = { opinieNaglowek: { wlaczony: false }, faqNaglowek: { wlaczony: false }, terminy: { wlaczony: false }, dlaPacjenta: { wlaczony: false } };
+
+describe('home page with parts switched off', () => {
+  afterEach(() => {
+    vi.doUnmock('@/content/content.generated.json');
+    vi.resetModules();
+  });
+
+  it('in the mockup state, leaves out Opinie, FAQ and Terminy, and shows the four-item menu', async () => {
+    const { page } = await homeWith(mockupState);
+    expect(sectionIds(page)).toEqual(['poznajmy', 'o-mnie', 'wsparcie', 'adhd', 'artykuly', 'kontakt']);
+    const menu = page.match(/<nav id="menu"[^>]*>(.*?)<\/nav>/)?.[1] ?? '';
+    expect(linkTexts(menu)).toEqual(['O mnie', 'Jak pomagam', 'Diagnoza ADHD', 'Artykuły']);
+    expect(page).not.toContain('5 na 5 gwiazdek');
+  });
+
+  it('in the mockup state, leads the hero’s "Umów wizytę" to Kontakt and links no hidden part', async () => {
+    const { page } = await homeWith(mockupState);
+    expect(page).toMatch(/<a class="button [^"]*" href="#kontakt"><svg[^]*?<\/svg> Umów wizytę<\/a>/);
+    const hrefs = [...page.matchAll(/\shref="([^"]*)"/g)].map((match) => match[1]);
+    expect(hrefs.filter((href) => /^\/?#(opinie|faq|terminy)$|^\/dla-pacjenta/.test(href ?? ''))).toEqual([]);
+  });
+
+  it('in the mockup state, keeps Dla pacjenta out of the full footer', async () => {
+    const { page, footer } = await homeWith(mockupState);
+    const instagram = linkTexts(footer)[2] as string;
+    expect(linkTexts(footer)).toEqual(['Natalia Pisarek', 'Artykuły', instagram, 'Polityka prywatności', 'Wróć na górę']);
+    // Rendered alone, the footer starts with React's hint for its picture; in the page it went to the top.
+    expect(page).toContain(footer.replace(/^(?:<link rel="preload"[^>]*>)+/, ''));
+  });
+
+  it('hides Liczby with O mnie, the teaser with its switch, and moves the scroll cue past a hidden quote', async () => {
+    const { page } = await homeWith({ oMnie: { wlaczony: false }, cytat: { wlaczony: false }, artykulyStrona: { zajawkaWlaczona: false } });
+    expect(sectionIds(page)).toEqual(['wsparcie', 'adhd', 'opinie', 'faq', 'terminy', 'kontakt']);
+    expect(page).not.toContain('ponad 3000');
+    expect(page).toMatch(/<a class="[^"]*" href="#wsparcie" aria-label="Przewiń do następnej sekcji">/);
+  });
+
+  it('leads the scroll cue to the first shown section after Powitanie, named as the introduction only for the quote', () => {
+    expect(scrollCueOf(visibility)).toEqual({ href: '#poznajmy', label: 'Przewiń do wprowadzenia' });
+    expect(scrollCueOf({ ...visibility, cytat: false })).toEqual({ href: '#o-mnie', label: 'Przewiń do następnej sekcji' });
+    expect(scrollCueOf({ ...visibility, cytat: false, oMnie: false, jakPomagam: false, diagnozaAdhd: false, opinie: false })).toEqual({
+      href: '#artykuly',
+      label: 'Przewiń do następnej sekcji',
+    });
+    const none = Object.fromEntries(Object.keys(visibility).map((key) => [key, false])) as typeof visibility;
+    expect(scrollCueOf(none)).toEqual({ href: '#kontakt', label: 'Przewiń do następnej sekcji' });
   });
 });

@@ -29,7 +29,7 @@ afterEach(() => {
  * its JSON body; without it a `fetch`
  * fails. Either way each `fetch` is written to stderr as `fetch: <address>`, and nothing reaches the network.
  */
-type StepOptions = { argv?: string[]; env?: Record<string, string>; overlay?: string; sanity?: string; calcom?: number; calcomAnswer?: unknown };
+type StepOptions = { argv?: string[]; env?: Record<string, string>; overlay?: string; formOverlay?: string; sanity?: string; calcom?: number; calcomAnswer?: unknown };
 
 /** ndjson documents with the top-level fields of `overlay`'s documents laid over them by `_id`. */
 function layOver(documents: string, overlay: string): Record<string, unknown>[] {
@@ -42,11 +42,11 @@ function layOver(documents: string, overlay: string): Record<string, unknown>[] 
  * Runs `scripts/content.ts` (its `main`, as `npm run content` does) on a copy of the seed changed by
  * `edit` (unchanged when `edit` is null), writing into a temporary folder. The copy's PDFs and covers
  * point at the committed ones, so nothing is copied but the seed itself. `overlay`, when given, is
- * written there as the booking overlay file.
+ * written there as the booking overlay file, and `formOverlay` as the form overlay file.
  */
 function runContentStep(
   edit: ((seed: string) => string) | null,
-  { argv = ['--snapshot'], env = {}, overlay, sanity, calcom, calcomAnswer = {} }: StepOptions = {},
+  { argv = ['--snapshot'], env = {}, overlay, formOverlay, sanity, calcom, calcomAnswer = {} }: StepOptions = {},
 ): { status: number; stderr: string; jsonFile: string; pdfDir: string } {
   const dir = mkdtempSync(path.join(tmpdir(), 'content-step-'));
   temporary.push(dir);
@@ -69,7 +69,9 @@ function runContentStep(
   if (existsSync(generatedCovers)) cpSync(generatedCovers, coverDir, { recursive: true });
   const bookingOverlayFile = path.join(dir, 'booking-on.ndjson');
   if (overlay !== undefined) writeFileSync(bookingOverlayFile, overlay);
-  const options = JSON.stringify({ argv, env, seedFile, jsonFile, pdfDir, coverDir, bookingOverlayFile });
+  const formOverlayFile = path.join(dir, 'form-on.ndjson');
+  if (formOverlay !== undefined) writeFileSync(formOverlayFile, formOverlay);
+  const options = JSON.stringify({ argv, env, seedFile, jsonFile, pdfDir, coverDir, bookingOverlayFile, formOverlayFile });
   const prelude: string[] = [];
   if (sanity !== undefined) {
     // The live query's answer, all documents under `documents`: the step reads them all alike.
@@ -170,6 +172,54 @@ describe('the booking test build', { timeout: stepTimeout }, () => {
     const step = runContentStep(null, { argv: [], env, overlay: bookingOverlay });
     expect(step.status).not.toBe(0);
     expect(step.stderr).toContain('BOOKING_TEST_BUILD=1 cannot be used with Sanity. Leave SANITY_PROJECT_ID and SANITY_DATASET empty.');
+    expect(existsSync(step.jsonFile)).toBe(false);
+  });
+});
+
+const formOverlay = readFileSync(path.join(root, 'tests', 'fixtures', 'form-on.ndjson'), 'utf8');
+
+type SwitchContent = {
+  kontakt: { formularzWlaczony?: boolean; naglowekKarty: string };
+  opinieNaglowek: { wlaczony?: boolean };
+  faqNaglowek: { wlaczony?: boolean };
+  terminy: { wlaczony?: boolean };
+  dlaPacjenta: { wlaczony?: boolean };
+  oMnie: { wlaczony?: boolean };
+  kalendarzRezerwacji: { wlaczony: boolean };
+};
+
+describe('the form test build', { timeout: stepTimeout }, () => {
+  it('lays tests/fixtures/form-on.ndjson over the seed only with FORM_TEST_BUILD=1: the form on, four parts hidden', () => {
+    const on = runContentStep(null, { env: { FORM_TEST_BUILD: '1' }, formOverlay });
+    expect(on.status, on.stderr).toBe(0);
+    const generated = JSON.parse(readFileSync(on.jsonFile, 'utf8')) as SwitchContent;
+    expect(generated.kontakt.formularzWlaczony).toBe(true);
+    for (const part of ['opinieNaglowek', 'faqNaglowek', 'terminy', 'dlaPacjenta'] as const) expect(generated[part].wlaczony, part).toBe(false);
+    // The rest comes from the seed.
+    expect(generated.oMnie.wlaczony).toBe(true);
+    expect(generated.kontakt.naglowekKarty).toBe('Zadzwoń lub napisz');
+
+    const off = runContentStep(null, { env: { FORM_TEST_BUILD: '' }, formOverlay });
+    expect(off.status, off.stderr).toBe(0);
+    const seedOnly = JSON.parse(readFileSync(off.jsonFile, 'utf8')) as SwitchContent;
+    expect(seedOnly.kontakt.formularzWlaczony).toBe(false);
+    expect(seedOnly.terminy.wlaczony).toBe(true);
+  });
+
+  it('combines with the booking overlay', () => {
+    const step = runContentStep(null, { env: { FORM_TEST_BUILD: '1', BOOKING_TEST_BUILD: '1' }, overlay: bookingOverlay, formOverlay });
+    expect(step.status, step.stderr).toBe(0);
+    const generated = JSON.parse(readFileSync(step.jsonFile, 'utf8')) as SwitchContent;
+    expect(generated.kontakt.formularzWlaczony).toBe(true);
+    expect(generated.terminy.wlaczony).toBe(false);
+    expect(generated.kalendarzRezerwacji.wlaczony).toBe(true);
+  });
+
+  it('cannot be used with Sanity', () => {
+    const env = { FORM_TEST_BUILD: '1', SANITY_PROJECT_ID: 'abc123', SANITY_DATASET: 'production' };
+    const step = runContentStep(null, { argv: [], env, formOverlay });
+    expect(step.status).not.toBe(0);
+    expect(step.stderr).toContain('FORM_TEST_BUILD=1 cannot be used with Sanity. Leave SANITY_PROJECT_ID and SANITY_DATASET empty.');
     expect(existsSync(step.jsonFile)).toBe(false);
   });
 });
