@@ -1,7 +1,7 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { collections, contentTypes, documents, documentTypes, groupTitles, imageMimeTypes, publishType, webhookTypes } from '@/content/model';
+import { collections, contentTypes, documents, documentTypes, groupTitles, imageMimeTypes, publishType, switchProblems, webhookTypes } from '@/content/model';
 
 // The Studio (studio/) builds its schema and its list from src/content/model.ts. Root tests cannot
 // load the Studio itself (its packages live in studio/node_modules, which CI does not install), so
@@ -116,6 +116,15 @@ describe('the booking switches in the Studio', () => {
       ['tresc', 'Treść', 'tresc'],
     ]);
     expect(fieldsOf('daneKontaktowe').at(-1)).toMatchObject({ name: 'daneFirmy', title: 'Dane firmy', kind: 'obiekt', optional: true });
+  });
+
+  it('accepts the profile link and refuses a bad one with the message naming both forms', () => {
+    // The Studio's rule is not exported (the schema needs the Studio's packages): it is pinned to
+    // parseBookingLink and switchProblems, which are then called as the rule calls them.
+    expect(schema).toMatch(/const bookingLinkRule = [\s\S]{0,160}parseBookingLink\(value\)\) return true;\s*return switchProblems\(/);
+    const typed = (link: string) => switchProblems({ kalendarzOn: false, link, regulaminOn: false, firmDetails: false }).map((p) => p.message);
+    expect(typed('https://cal.com/natalia-pisarek-ilocws')).toEqual([]);
+    expect(typed('https://cal.com/natalia-pisarek-ilocws?x=1')).toEqual(['Link do rezerwacji musi mieć postać https://cal.com/nazwa-uzytkownika (profil) albo https://cal.com/nazwa-uzytkownika/nazwa-konsultacji, bez niczego po nazwie.']);
   });
 
   it('checks the chain with the build’s own function, reading the three published documents', () => {

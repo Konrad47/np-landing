@@ -1,6 +1,6 @@
 'use client';
 
-import { useId, useLayoutEffect, useRef, type Ref } from 'react';
+import { useId, useLayoutEffect, useRef, type ReactNode, type Ref } from 'react';
 import { Icon } from '@/components/icon';
 import { slotsOf, type CalendarState } from './calendar-state.ts';
 import { addMonths, dayLabel, hourLabel, monthDays, monthName, monthTitle, shortDayLabel } from './dates.ts';
@@ -21,6 +21,8 @@ type CalendarProps = {
   /** The Cal.com page opened on the hour that starts at `start`. */
   slotHref: (start: string) => string;
   termsHref: string;
+  /** Drawn first inside the card, above the month: the consultation types of a profile link. */
+  header?: ReactNode;
   /** The card, so the client entry can tell whether the focus is inside it. */
   ref?: Ref<HTMLDivElement>;
 };
@@ -29,7 +31,7 @@ type CalendarProps = {
  * The month of free hours: days, then the hours of the pressed day, then the chosen hour and its link.
  * It only draws the state it is given; the client entry fetches and holds it.
  */
-export function Calendar({ state, loading, canPrev, canNext, onDay, onHour, onPrev, onNext, slotHref, termsHref, ref }: CalendarProps) {
+export function Calendar({ state, loading, canPrev, canNext, onDay, onHour, onPrev, onNext, slotHref, termsHref, header, ref }: CalendarProps) {
   const hoursLabelId = useId();
   // The last control in the card that had the focus, to tell whether a refresh removed it.
   const focused = useRef<HTMLElement | null>(null);
@@ -62,6 +64,7 @@ export function Calendar({ state, loading, canPrev, canNext, onDay, onHour, onPr
         if (event.relatedTarget && !event.currentTarget.contains(event.relatedTarget)) focused.current = null;
       }}
     >
+      {header}
       <div className={`controls ${styles.controls}`}>
         <button type="button" aria-label="Poprzedni miesiąc" disabled={!canPrev} onClick={onPrev}>
           <Icon name="down" />

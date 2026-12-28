@@ -6,6 +6,7 @@
 // No check runs here: the build step has already checked the file with the zod schema, and parsing
 // it again would only cost the Worker processor time.
 
+import type { ConsultationType } from '@/booking/consultation-types';
 import { emailSender } from '@/contact-form/email-sender';
 import { fillText, fillTokens, type TokenValues } from '@/components/rich-text';
 import type { StatItem } from '@/sections/stats';
@@ -19,10 +20,16 @@ export type { Cover } from './schema';
 /** One article as the pages show it: tokens filled, topic names in the order they were picked, the cover as the site's own files. */
 export type Article = Omit<Content['articles'][number], 'okladka'> & { okladka: Cover };
 
-const raw = generated as unknown as Omit<Content, 'articles'> & { articles: Article[]; source: 'snapshot' | 'live' };
+const raw = generated as unknown as Omit<Content, 'articles'> & { articles: Article[]; source: 'snapshot' | 'live'; bookingTypes: ConsultationType[] };
 
 /** Where this build's content came from: the committed seed, or the published Sanity dataset. */
 export const source = raw.source;
+
+/**
+ * The public Cal.com consultation types the calendar offers, in Cal.com's order, as the build read
+ * them. Empty with the calendar off, with a one-event link, or when the profile has no public type.
+ */
+export const bookingTypes: ConsultationType[] = raw.bookingTypes;
 
 // ---- Tokens, filled once here --------------------------------------------------------------
 

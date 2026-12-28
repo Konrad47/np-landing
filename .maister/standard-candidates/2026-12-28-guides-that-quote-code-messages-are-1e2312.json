@@ -1,0 +1,15 @@
+{
+  "id": "2026-12-28-guides-that-quote-code-messages-are-1e2312",
+  "label": "Guides that quote code messages are tested against the code",
+  "line": "- A guide that quotes a message the code shows is pinned by a test that reads that message from the code's own source, never by a copy of the text in the test — why: a wording change in the code otherwise leaves the guide quoting a message editors or visitors no longer see, and no check notices; where: any document under `docs/` or the README that quotes a user-facing message from `src/`, such as Studio validation messages and the build's refusal lines quoted in the failed-publish advice; shown by: the editing guide's Komunikaty line, which had to change with the content model's link message and is now pinned by a docs test that reads the message from the content model",
+  "action": "new",
+  "extends": null,
+  "destination": ".maister/docs/standards/testing/docs-tests.md",
+  "guards": null,
+  "caught_by": null,
+  "state": "open",
+  "closed": null,
+  "seen_in": [
+    {"run":"development/2026-12-28-calcom-profile-consultation-types","date":"2026-12-28","evidence":"Group 7 (guides): the editing guide's Komunikaty line quoted the old link message from src/content/model.ts; the new tests/unit/docs.test.ts case reads the message from model.ts and failed red before the guide edit"}
+  ]
+}

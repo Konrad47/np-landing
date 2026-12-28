@@ -10,6 +10,9 @@
 // With BOOKING_TEST_BUILD=1 the seed's documents get the fields of tests/fixtures/booking-on.ndjson,
 // which switch the booking calendar, the terms and the business details on for the booking test build.
 //
+// With the calendar on and a Cal.com profile link, the public consultation types are read too: from
+// Cal.com for a live build, from tests/fixtures/booking-types.json for a seed build.
+//
 // Run by Node's type stripping: relative `.ts` imports, `import type` for types, erasable syntax only.
 // Any failure exits non-zero before a file is written, so a broken publish never reaches a build.
 
@@ -18,8 +21,10 @@ import { existsSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, w
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import sharp from 'sharp';
+import type { ConsultationType } from '../src/booking/consultation-types.ts';
+import { checkEventTypes, readEventTypes } from '../src/booking/event-types.ts';
 import type { ImageFile, PdfFile } from '../src/content/model.ts';
-import { checkImageAsset, documentTypes, pdfMagic, pdfMaxBytes, pdfMimeType } from '../src/content/model.ts';
+import { checkImageAsset, documentTypes, parseBookingLink, pdfMagic, pdfMaxBytes, pdfMimeType } from '../src/content/model.ts';
 import type { Content, Cover } from '../src/content/schema.ts';
 import { describeIssue, missingTopicPrefix, parseContent } from '../src/content/schema.ts';
 import { pdfHref, scoringCardsHref } from '../src/content/shared.ts';
@@ -30,6 +35,10 @@ export const jsonFile = path.join(root, 'src', 'content', 'content.generated.jso
 export const pdfDir = path.join(root, 'public', 'materialy');
 export const coverDir = path.join(root, 'public', 'img', 'artykuly');
 export const bookingOverlayFile = path.join(root, 'tests', 'fixtures', 'booking-on.ndjson');
+/** Cal.com's event-types answer for one fictitious user, read by seed builds in place of Cal.com. */
+export const bookingTypesFile = path.join(root, 'tests', 'fixtures', 'booking-types.json');
+/** The only user whose types the fixture holds; a test passing its own fixture writes it for this user too. */
+export const bookingTypesUser = 'test-gabinet';
 
 /** A dated API version, so a later change of Sanity's API cannot change what the query returns. */
 const apiVersion = '2026-12-01';
@@ -108,6 +117,24 @@ async function readLive(source: { projectId: string; dataset: string }): Promise
   } catch (error) {
     throw new Error(`Could not read the content from Sanity (project ${source.projectId}, dataset ${source.dataset}): ${(error as Error).message}`);
   }
+}
+
+/**
+ * The public consultation types the calendar offers, in Cal.com's order. Read only when the calendar
+ * is on with a profile link; a one-event link books that one event, and nothing is requested. A live
+ * build asks Cal.com, a seed build reads the fixture through the same check, and only for its own
+ * user. Throws when Cal.com does not give the expected answer, so nothing is written.
+ */
+async function readBookingTypes(settings: Content['kalendarzRezerwacji'], source: Source, fixture: string): Promise<ConsultationType[]> {
+  const link = settings.wlaczony ? parseBookingLink(settings.linkDoRezerwacji ?? '') : null;
+  if (!link || link.event !== undefined) return [];
+  if (source.kind === 'live') return readEventTypes(link.user);
+  if (link.user !== bookingTypesUser) {
+    throw new Error(
+      `The calendar is on with the Cal.com profile of ${link.user}, but this build reads the seed, and the seed's consultation types come from ${path.relative(root, fixture).replaceAll('\\', '/')}, which holds only those of ${bookingTypesUser}. Set SANITY_PROJECT_ID and SANITY_DATASET to build from Sanity, which reads the real consultations from Cal.com.`,
+    );
+  }
+  return checkEventTypes(JSON.parse(readFileSync(fixture, 'utf8')) as unknown, bookingTypesUser);
 }
 
 // ---- Mapping to Content --------------------------------------------------------------------
@@ -351,10 +378,12 @@ export type RunOptions = {
   seedFile?: string;
   /** Read only with BOOKING_TEST_BUILD=1; tests/fixtures/booking-on.ndjson by default. */
   bookingOverlayFile?: string;
+  /** Read by seed builds with the calendar on and a profile link; tests/fixtures/booking-types.json by default. */
+  bookingTypesFile?: string;
 };
 
 /** Reads, checks and writes the content. Every check runs before the first file is written. */
-export async function run(options: RunOptions): Promise<{ source: 'snapshot' | 'live'; pdfs: number; articles: number; coverFiles: number }> {
+export async function run(options: RunOptions): Promise<{ source: 'snapshot' | 'live'; pdfs: number; articles: number; coverFiles: number; bookingTypes: number }> {
   const source = chooseSource(options.argv, options.env);
   const bookingTestBuild = options.env.BOOKING_TEST_BUILD === '1';
   if (bookingTestBuild && source.kind === 'live') {
@@ -368,6 +397,7 @@ export async function run(options: RunOptions): Promise<{ source: 'snapshot' | '
       ? toContentInput(seedDocuments(), [], path.dirname(seed))
       : await readLive(source).then((live) => toContentInput([...live.documents, ...live.topics, ...live.articles], live.files));
   const content = parseContent(input);
+  const bookingTypes = await readBookingTypes(content.kalendarzRezerwacji, source, options.bookingTypesFile ?? bookingTypesFile);
 
   const pdfs = await Promise.all(
     pdfFiles(content).map(async (pdf) => {
@@ -387,22 +417,27 @@ export async function run(options: RunOptions): Promise<{ source: 'snapshot' | '
   const outJson = options.jsonFile ?? jsonFile;
   const outPdfs = options.pdfDir ?? pdfDir;
   mkdirSync(path.dirname(outJson), { recursive: true });
-  writeFileSync(outJson, `${JSON.stringify({ source: kind, ...content, articles }, null, 2)}\n`);
+  writeFileSync(outJson, `${JSON.stringify({ source: kind, ...content, articles, bookingTypes }, null, 2)}\n`);
   rmSync(outPdfs, { recursive: true, force: true });
   mkdirSync(outPdfs, { recursive: true });
   for (const pdf of pdfs) writeFileSync(path.join(outPdfs, pdf.name), pdf.bytes);
   const coverFiles = await writeCovers(covers, options.coverDir ?? coverDir);
-  return { source: kind, pdfs: pdfs.length, articles: articles.length, coverFiles };
+  return { source: kind, pdfs: pdfs.length, articles: articles.length, coverFiles, bookingTypes: bookingTypes.length };
 }
 
-if (import.meta.main) {
+/** `run` with its report line, or `content: <message>` and exit code 1. The tests call it with their own folders. */
+export async function main(options: RunOptions): Promise<void> {
   try {
-    const result = await run({ argv: process.argv.slice(2), env: process.env });
-    const overlay = process.env.BOOKING_TEST_BUILD === '1' ? ' with tests/fixtures/booking-on.ndjson' : '';
-    const where = result.source === 'live' ? `live, dataset ${process.env.SANITY_DATASET?.trim()}` : `snapshot, assets/content/seed.ndjson${overlay}`;
-    console.log(`content: ${where}; ${result.pdfs} PDFs in public/materialy/; ${result.articles} articles, ${result.coverFiles} new cover files in public/img/artykuly/`);
+    const result = await run(options);
+    const overlay = options.env.BOOKING_TEST_BUILD === '1' ? ' with tests/fixtures/booking-on.ndjson' : '';
+    const where = result.source === 'live' ? `live, dataset ${options.env.SANITY_DATASET?.trim()}` : `snapshot, assets/content/seed.ndjson${overlay}`;
+    console.log(
+      `content: ${where}; ${result.pdfs} PDFs in public/materialy/; ${result.articles} articles, ${result.coverFiles} new cover files in public/img/artykuly/; ${result.bookingTypes} consultation types`,
+    );
   } catch (error) {
     console.error(`content: ${(error as Error).message}`);
     process.exitCode = 1;
   }
 }
+
+if (import.meta.main) await main({ argv: process.argv.slice(2), env: process.env });

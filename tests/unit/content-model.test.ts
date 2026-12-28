@@ -9,6 +9,7 @@ import {
   isBlankBlocks,
   isBlankText,
   isReservedId,
+  parseBookingLink,
   topics,
   webhookTypes,
   contentTypes,
@@ -92,6 +93,46 @@ function problem(data: unknown): string {
   }
   throw new Error('the content was accepted');
 }
+
+describe('the booking link', () => {
+  it('accepts a Cal.com profile or one consultation, with or without a trailing slash, and nothing else', () => {
+    const accepted: [string, { user: string; event?: string }][] = [
+      ['https://cal.com/natalia-pisarek-ilocws', { user: 'natalia-pisarek-ilocws' }],
+      ['https://cal.com/n.pisarek_2/', { user: 'n.pisarek_2' }],
+      ['https://cal.com/natalia-pisarek/konsultacja-online', { user: 'natalia-pisarek', event: 'konsultacja-online' }],
+      ['https://cal.com/n.pisarek_2/sesja-50/', { user: 'n.pisarek_2', event: 'sesja-50' }],
+    ];
+    for (const [link, parsed] of accepted) expect(parseBookingLink(link), link).toStrictEqual(parsed);
+    for (const refused of [
+      'http://cal.com/natalia',
+      'http://cal.com/natalia/konsultacja',
+      'https://app.cal.com/natalia/konsultacja',
+      'https://example.com/natalia',
+      'https://cal.com/natalia?month=2027-01',
+      'https://cal.com/natalia/konsultacja?month=2027-01',
+      'https://cal.com/natalia#termin',
+      'https://cal.com/natalia/konsultacja#termin',
+      'https://cal.com/natalia/konsultacja/50',
+      'https://cal.com/',
+      'https://cal.com//konsultacja',
+      'https://cal.com/natalia//',
+      'https://cal.com/-natalia',
+      'https://cal.com/natalia/-konsultacja',
+      ' https://cal.com/natalia/konsultacja',
+      '',
+    ]) {
+      expect(parseBookingLink(refused), refused).toBeNull();
+    }
+  });
+
+  it('refuses a bad link with a message naming both forms, and the field hint names the profile first', () => {
+    const data = content();
+    data.kalendarzRezerwacji!.linkDoRezerwacji = 'https://cal.com/natalia/konsultacja/50';
+    expect(problem(data)).toContain('Link do rezerwacji musi mieć postać https://cal.com/nazwa-uzytkownika (profil) albo https://cal.com/nazwa-uzytkownika/nazwa-konsultacji, bez niczego po nazwie.');
+    const field = documents.find((d) => d.type === 'kalendarzRezerwacji')!.fields.find((f) => f.name === 'linkDoRezerwacji')!;
+    expect('hint' in field ? field.hint : undefined).toMatch(/profilu.*https:\/\/cal\.com\/nazwa\b(?!\/).*konsultacji.*https:\/\/cal\.com\/nazwa\/konsultacja-online/);
+  });
+});
 
 describe('content schema', () => {
   it('accepts content built from the model', () => {

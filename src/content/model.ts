@@ -150,15 +150,16 @@ export function checkImageAsset(asset: { mimeType?: unknown }): string | null {
 // ---- Booking switches --------------------------------------------------------------------
 
 /**
- * A Cal.com consultation link: `https://cal.com/<user>/<event>`, an optional trailing slash, nothing
- * after it. Each part starts with a letter or digit, then letters, digits, `.`, `_` or `-`.
+ * A Cal.com booking link: a profile, `https://cal.com/<user>`, or one consultation,
+ * `https://cal.com/<user>/<event>`; an optional trailing slash, nothing after it. Each part starts with a letter or digit, then letters, digits, `.`, `_` or `-`.
  */
-const bookingLinkPattern = /^https:\/\/cal\.com\/([A-Za-z0-9][A-Za-z0-9._-]*)\/([A-Za-z0-9][A-Za-z0-9._-]*)\/?$/;
+const bookingLinkPattern = /^https:\/\/cal\.com\/([A-Za-z0-9][A-Za-z0-9._-]*)(?:\/([A-Za-z0-9][A-Za-z0-9._-]*))?\/?$/;
 
-/** The user and event of a Cal.com consultation link, or null when it is not one. */
-export function parseBookingLink(link: string): { user: string; event: string } | null {
-  const match = bookingLinkPattern.exec(link);
-  return match?.[1] && match[2] ? { user: match[1], event: match[2] } : null;
+/** The user of a Cal.com booking link, with the event when it names one, or null when it is not one. */
+export function parseBookingLink(link: string): { user: string; event?: string } | null {
+  const [, user, event] = bookingLinkPattern.exec(link) ?? [];
+  if (!user) return null;
+  return event ? { user, event } : { user };
 }
 
 /** Whether Dane firmy hold the required name, address and NIP. The Studio passes its own loose value. */
@@ -176,7 +177,7 @@ export type SwitchProblem = { readonly document: string; readonly field: string;
 
 /**
  * The problems of the booking chain: Regulamin on needs Dane firmy; Kalendarz on needs Regulamin on
- * and a link; a link must be a Cal.com consultation, even while the calendar is off. Without
+ * and a link; a link must be a Cal.com profile or consultation, even while the calendar is off. Without
  * `changed` (the build) these come in that order. With `changed` (a Studio rule), a reverse move on
  * that field adds its own message: Regulamin switched off under a calendar that is on, or Dane firmy
  * removed under Regulamin that is on.
@@ -207,7 +208,7 @@ export function switchProblems(state: SwitchState, changed?: { readonly document
     problems.push({
       document: 'kalendarzRezerwacji',
       field: 'linkDoRezerwacji',
-      message: 'Link do rezerwacji musi mieć postać https://cal.com/nazwa-uzytkownika/nazwa-konsultacji, bez niczego po nazwie konsultacji.',
+      message: 'Link do rezerwacji musi mieć postać https://cal.com/nazwa-uzytkownika (profil) albo https://cal.com/nazwa-uzytkownika/nazwa-konsultacji, bez niczego po nazwie.',
     });
   }
   if (changed?.document === 'regulamin' && changed.field === 'wlaczony' && calendarWithoutTerms) {
@@ -476,7 +477,7 @@ export const documents = [
         kind: 'adres',
         https: true,
         optional: true,
-        hint: 'Link konsultacji skopiowany z Cal.com, na przykład https://cal.com/nazwa/konsultacja-online.',
+        hint: 'Link do profilu skopiowany z Cal.com, na przykład https://cal.com/nazwa, albo link do jednej konsultacji, na przykład https://cal.com/nazwa/konsultacja-online.',
       },
       {
         name: 'prywatnosc',

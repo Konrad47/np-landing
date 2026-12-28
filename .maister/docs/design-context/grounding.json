@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "built": "2026-12-25T22:37:36Z",
+  "built": "2026-12-28T18:01:59Z",
   "sources": [
     {
       "path": "src/app/globals.css",
@@ -179,7 +179,7 @@
     },
     {
       "path": "src/sections/booking.tsx",
-      "hash": "f43924adf8c6406139d75da6ca992e821b97b892",
+      "hash": "51f2efce5b105862bb349e9caeb119dc39bb1aa9",
       "kind": "screen"
     },
     {
@@ -213,8 +213,18 @@
       "kind": "screen"
     },
     {
+      "path": "src/components/reveals.tsx",
+      "hash": "9c9b2525a1ff750a2bddb2a46639c6a04f2afaf4",
+      "kind": "screen"
+    },
+    {
+      "path": "src/components/disclosures.tsx",
+      "hash": "127d7431da6951c1b9aa495ccb7ebf1de3ef6186",
+      "kind": "screen"
+    },
+    {
       "path": "src/content/content.ts",
-      "hash": "f0fe4a495c46e3de92fd6850fc77e33152056f4c",
+      "hash": "813920813330769307ac2658fa1fc917e1447134",
       "kind": "screen"
     },
     {
@@ -244,17 +254,17 @@
     },
     {
       "path": "src/booking/booking-calendar.tsx",
-      "hash": "d49204a98f34c98fcc15fe3a9a48866c7a55e89d",
+      "hash": "a0297f3a47d9a7dde5bba0683a9fae3ab37a6e6d",
       "kind": "screen"
     },
     {
       "path": "src/booking/calendar.tsx",
-      "hash": "a79b96daffe0655410f649a2a7604d5b5cc4a37a",
+      "hash": "974f22fb3c7f9edeb755d268c19f29c0a8592d40",
       "kind": "screen"
     },
     {
       "path": "src/booking/calendar.module.css",
-      "hash": "5a906c93499bdeb253ba9a325bd692ceb9b8f80e",
+      "hash": "9eee4c42757cd3be14353858b0632997b2098dfc",
       "kind": "screen"
     },
     {
@@ -269,12 +279,32 @@
     },
     {
       "path": "src/booking/booking-link.ts",
-      "hash": "13e9f32a87ba3473fc6089ffd0738182bca482b4",
+      "hash": "4336c323cdf8dacf01d95449b40a5d9d98af21f5",
       "kind": "screen"
     },
     {
       "path": "src/booking/switch.ts",
-      "hash": "38f041e97e54cb45bc3d14e6f29af485bf89e019",
+      "hash": "a97f318654ad7f78f3b0d0ca9a564a1c41abbcf7",
+      "kind": "screen"
+    },
+    {
+      "path": "src/booking/type-picker.tsx",
+      "hash": "235ebeb6e537344530309f99e19f836b96099c09",
+      "kind": "screen"
+    },
+    {
+      "path": "src/booking/consultation-types.ts",
+      "hash": "295f1c3d2f5fc2d0c31515696bc6e2346db8bd22",
+      "kind": "screen"
+    },
+    {
+      "path": "tests/fixtures/booking-on.ndjson",
+      "hash": "fe60f754d9720713710b5377590a40127b97f15a",
+      "kind": "screen"
+    },
+    {
+      "path": "tests/fixtures/booking-types.json",
+      "hash": "ee096365cd71e85e7f18eba3b163086c537b032d",
       "kind": "screen"
     },
     {
@@ -334,7 +364,7 @@
     },
     {
       "path": "src/content/model.ts",
-      "hash": "00d28e24c385e955e8e96476137bb9d494e05d2c",
+      "hash": "1d8a805dd17a2d5b783e2b85be8744ef5cce7777",
       "kind": "screen"
     },
     {
@@ -468,6 +498,8 @@
         "src/components/direct-contact.tsx",
         "src/components/photo.tsx",
         "src/components/rich-text.tsx",
+        "src/components/reveals.tsx",
+        "src/components/disclosures.tsx",
         "src/content/content.ts",
         "src/content/contact.ts",
         "src/content/faq.tsx",
@@ -489,6 +521,8 @@
         "src/booking/dates.ts",
         "src/booking/booking-link.ts",
         "src/booking/switch.ts",
+        "src/booking/type-picker.tsx",
+        "src/booking/consultation-types.ts",
         "src/components/direct-contact.tsx",
         "src/sections/faq.tsx",
         "src/sections/faq.module.css",
@@ -497,7 +531,9 @@
         "src/components/rich-text.tsx",
         "src/content/content.ts",
         "src/content/faq.tsx",
-        "src/content/contact.ts"
+        "src/content/contact.ts",
+        "tests/fixtures/booking-on.ndjson",
+        "tests/fixtures/booking-types.json"
       ]
     },
     {
@@ -541,7 +577,8 @@
         "src/components/rich-text.tsx",
         "src/content/content.ts",
         "src/content/contact.ts",
-        "src/lib/site.ts"
+        "src/lib/site.ts",
+        "tests/fixtures/booking-on.ndjson"
       ]
     },
     {
@@ -554,7 +591,8 @@
         "src/content/contact.ts",
         "src/content/content.ts",
         "src/content/model.ts",
-        "src/components/icon.tsx"
+        "src/components/icon.tsx",
+        "tests/fixtures/booking-on.ndjson"
       ]
     },
     {
@@ -566,6 +604,7 @@
         "src/components/title-band.module.css",
         "src/patient/scale-catalogue.tsx",
         "src/patient/scale-catalogue.module.css",
+        "src/components/reveals.tsx",
         "src/content/scales.ts",
         "src/content/content.ts",
         "src/content/shared.ts"
@@ -583,6 +622,7 @@
         "src/articles/article-card.module.css",
         "src/articles/article-meta.tsx",
         "src/patient/scale-catalogue.module.css",
+        "src/components/reveals.tsx",
         "src/content/content.ts",
         "src/content/shared.ts"
       ]
@@ -601,5 +641,5 @@
       ]
     }
   ],
-  "digest": "8c175808c7adb6c10c31d271003501b22cff8885"
+  "digest": "8d28b06e95871626cb7978b08f60b191fd326513"
 }

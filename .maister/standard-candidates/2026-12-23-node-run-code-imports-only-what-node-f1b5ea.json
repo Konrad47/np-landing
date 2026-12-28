@@ -11,5 +11,6 @@
   "closed": null,
   "seen_in": [
     {"run":"development/2026-12-23-sanity-configurable-text","date":"2026-12-23","evidence":"Group 1: `src/content/schema.ts` loaded by Vitest and by `node scripts/content.ts`; the alias and value-imported types fail only under node type stripping, Group 8: `patient.spec.ts` broke loading by importing `src/content/scales`, Group 10: `reviews.spec.ts` met the same failure"}
+  , {"run":"development/2026-12-28-calcom-profile-consultation-types","date":"2026-12-28","evidence":"Spec-audit fix node-type-stripping: src/booking/event-types.ts, imported by scripts/content.ts, had to follow Node type stripping; Group 2 checked that plain node imports it and reads the fixture"}
   ]
 }

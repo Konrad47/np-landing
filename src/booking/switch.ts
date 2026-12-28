@@ -6,7 +6,7 @@ import { parseBookingLink } from '../content/model.ts';
 /** The booking settings as the content step writes them in content.generated.json. */
 export type BookingSettings = { wlaczony: boolean; linkDoRezerwacji?: string };
 
-export type BookingSwitch = { on: false } | { on: true; user: string; event: string; link: string };
+export type BookingSwitch = { on: false } | { on: true; user: string; event?: string; link: string };
 
 /**
  * Decides whether the calendar is on. The content step has already refused a calendar that is on
@@ -18,7 +18,7 @@ export function bookingSwitch(settings: BookingSettings): BookingSwitch {
   const parsed = parseBookingLink(link);
   if (!parsed) {
     throw new Error(
-      `kalendarzRezerwacji.wlaczony is on, but kalendarzRezerwacji.linkDoRezerwacji is not a Cal.com link (https://cal.com/<user>/<event>): "${link}". Run "npm run content", which checks the content.`,
+      `kalendarzRezerwacji.wlaczony is on, but kalendarzRezerwacji.linkDoRezerwacji is not a Cal.com link (https://cal.com/<user> or https://cal.com/<user>/<event>): "${link}". Run "npm run content", which checks the content.`,
     );
   }
   return { on: true, ...parsed, link };

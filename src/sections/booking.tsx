@@ -1,11 +1,13 @@
 import dynamic from 'next/dynamic';
 import { bookingPageHref } from '@/booking/booking-link';
+import type { ConsultationType } from '@/booking/consultation-types';
 import { bookingSwitch } from '@/booking/switch';
+import { TypePicker } from '@/booking/type-picker';
 import { DirectContact } from '@/components/direct-contact';
 import { Icon } from '@/components/icon';
 import { InlineRichText, RichText } from '@/components/rich-text';
 import { Wave } from '@/components/wave';
-import { kalendarzRezerwacji, terminy } from '@/content/content';
+import { bookingTypes, kalendarzRezerwacji, terminy } from '@/content/content';
 import { termsLink } from '@/content/navigation';
 import styles from './booking.module.css';
 
@@ -15,6 +17,8 @@ const BookingCalendar =
 
 export function Booking() {
   const booking = bookingSwitch(kalendarzRezerwacji);
+  // A one-event link reads no types. A profile without a public one books through its page alone.
+  const types = booking.on && !booking.event ? bookingTypes : [];
   return (
     <section id="terminy" className={`section ${styles.booking}`}>
       <Wave edge="upper" mirrored />
@@ -28,15 +32,16 @@ export function Booking() {
         </div>
         {booking.on ? (
           <div data-reveal>
-            {BookingCalendar ? (
+            {BookingCalendar && (booking.event || types.length > 0) ? (
               <BookingCalendar
                 user={booking.user}
                 event={booking.event}
-                fallback={<Fallback user={booking.user} event={booking.event} />}
+                types={types}
+                fallback={<Fallback user={booking.user} event={booking.event} types={types} />}
                 termsHref={termsLink.href}
               />
             ) : (
-              <Fallback user={booking.user} event={booking.event} />
+              <Fallback user={booking.user} event={booking.event} types={types} />
             )}
           </div>
         ) : (
@@ -50,10 +55,14 @@ export function Booking() {
   );
 }
 
-/** The card in the delivered HTML: the only one without JavaScript, and the one that comes back when Cal.com fails. */
-function Fallback({ user, event }: { user: string; event: string }) {
+/**
+ * The card in the delivered HTML: the only one without JavaScript, and the one that comes back when Cal.com fails.
+ * With a profile link, each type links to its own Cal.com page and the button to the profile.
+ */
+function Fallback({ user, event, types }: { user: string; event?: string; types: ConsultationType[] }) {
   return (
     <div className={`card ${styles.card} ${styles.fallback}`}>
+      {types.length > 0 && <TypePicker user={user} types={types} />}
       <Icon name="calendar" className={styles.icon} />
       <RichText blocks={terminy.wskazowka} className={styles.sentence} />
       <a className="button" href={bookingPageHref({ user, event })}>

@@ -1,0 +1,15 @@
+{
+  "id": "2026-12-28-remount-per-item-client-parts-with-a-key-12204f",
+  "label": "Remount per-item client parts with a key",
+  "line": "- A client component whose requests and choices belong to one selected item is remounted with `key={item}` when the item changes, never reset by hand in effects — why: a hand-written reset misses state, so a day or hour chosen for the old item stays chosen for the new one and the old item's in-flight requests keep running, while a remount runs the old instance's cleanup and starts its state fresh; where: any client component that fetches or holds choices per selected item, such as the booking calendar per consultation type and any future per-item preview or form; shown by: removing the key from the per-type calendar made the type-switch test fail with the old day still chosen",
+  "action": "new",
+  "extends": null,
+  "destination": ".maister/docs/standards/frontend/react.md",
+  "guards": null,
+  "caught_by": null,
+  "state": "open",
+  "closed": null,
+  "seen_in": [
+    {"run":"development/2026-12-28-calcom-profile-consultation-types","date":"2026-12-28","evidence":"Group 5 (per-type calendar): mutation check removing key={slug} failed tests/unit/booking-section.test.tsx \"a plain click on another type starts a fresh calendar...\" with the old day still pressed; the code-risk review confirmed the remount aborts the old requests on unmount"}
+  ]
+}

@@ -2,10 +2,11 @@
 // if one stops working, the booking page still opens, only without the hour set.
 import { warsawDate } from './dates.ts';
 
-type Booking = { user: string; event: string };
+/** A profile (no `event`) or one consultation. */
+type Booking = { user: string; event?: string };
 
 export function bookingPageHref({ user, event }: Booking): string {
-  return `https://cal.com/${user}/${event}`;
+  return event ? `https://cal.com/${user}/${event}` : `https://cal.com/${user}`;
 }
 
 /** The booking page opened on the hour that starts at `start`, shown in Polish time. */

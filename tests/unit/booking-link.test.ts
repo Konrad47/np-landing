@@ -8,6 +8,10 @@ describe('booking links', () => {
     expect(bookingPageHref(booking)).toBe('https://cal.com/jan-testowy/konsultacja');
   });
 
+  it('links to the profile page when there is no event', () => {
+    expect(bookingPageHref({ user: 'jan-testowy' })).toBe('https://cal.com/jan-testowy');
+  });
+
   it('links to one hour, with the month and date as Warsaw has them', () => {
     // 23:30 UTC on 31 January is already 1 February in Warsaw.
     const href = slotHref(booking, '2027-01-31T23:30:00.000Z');

@@ -52,6 +52,26 @@ describe('the guides', () => {
     expect(legal).toContain('Kalendarz rezerwacji i regulamin');
   });
 
+  it('quotes the link message of the model in the editing guide, and no longer the old one', () => {
+    const message = read('src/content/model.ts').match(/'(Link do rezerwacji musi mieć[^']*)'/)?.[1];
+    expect(message, 'src/content/model.ts holds the link message').toBeDefined();
+    const guide = read('docs/edycja-tresci.md');
+    expect(guide).toContain(message);
+    expect(guide).not.toContain(
+      'Link do rezerwacji musi mieć postać https://cal.com/nazwa-uzytkownika/nazwa-konsultacji, bez niczego po nazwie konsultacji.',
+    );
+  });
+
+  it('names the consultation types read from Cal.com and their fixture, and both link forms in the README', () => {
+    const guide = read('docs/hand-over.md');
+    expect(guide).toContain('/v2/event-types');
+    expect(guide).toContain('tests/fixtures/booking-types.json');
+    const readme = read('README.md');
+    expect(readme).toMatch(/https:\/\/cal\.com\/nazwa-uzytkownika(?![\w/-])/);
+    expect(readme).toContain('https://cal.com/nazwa-uzytkownika/nazwa-konsultacji');
+    expect(readme).toContain('tests/fixtures/booking-types.json');
+  });
+
   it('keeps every token pattern out of docs/ and studio/', () => {
     const files = [...filesUnder('docs'), ...filesUnder('studio')];
     expect(files.length).toBeGreaterThan(3);
