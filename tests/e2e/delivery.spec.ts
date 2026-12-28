@@ -39,7 +39,7 @@ const directives = (response: APIResponse) =>
 
 test('the pages answer 200, old .html addresses and unknown ones 404 without a redirect, sitemap 404, robots.txt lets crawlers in', async ({ request }) => {
   for (const path of pagePaths) expect((await request.get(path, { maxRedirects: 0 })).status(), path).toBe(200);
-  for (const path of ['/index.html', '/dla-pacjenta.html', '/prywatnosc.html', '/panel.html', '/nie-ma-takiej-strony', '/dla-pacjenta/x', '/artykuly/nie-ma']) {
+  for (const path of ['/index.html', '/dla-pacjenta.html', '/prywatnosc.html', '/panel.html', '/nie-ma-takiej-strony', '/dla-pacjenta/x', '/artykuly/nie-ma', '/regulamin']) {
     const response = await request.get(path, { maxRedirects: 0 });
     expect(response.status(), path).toBe(404);
     expect(response.headers().location, path).toBeUndefined();

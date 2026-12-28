@@ -2,3 +2,13 @@
 .card { display: grid; gap: 18px; justify-items: start }
 .icon { width: 34px; height: 34px; color: var(--rose) }
 .sentence { font: 400 clamp(24px, 2.25vw, 34px)/1.25 var(--display); letter-spacing: -.025em; color: var(--wine); text-wrap: balance }
+
+/* The card with the booking link, while the calendar is on: shown without JavaScript and when Cal.com fails. */
+.fallback :global(.button) { margin-top: 4px }
+/* The phone and e-mail rows of the contact card, full width, with a line above the first. */
+.direct { justify-self: stretch }
+.direct > a { padding: 16px 0 }
+.direct > a:first-child { border-top: 1px solid var(--line) }
+@media (max-width: 480px) {
+  .fallback { padding: 22px 14px }
+}

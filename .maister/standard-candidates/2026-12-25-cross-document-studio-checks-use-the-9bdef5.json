@@ -1,0 +1,15 @@
+{
+  "id": "2026-12-25-cross-document-studio-checks-use-the-9bdef5",
+  "label": "Cross-document Studio checks use the whole draft",
+  "line": "- A Studio validation that checks the edited document against other published documents uses the whole draft in place of that document's published version, never the draft's fields merged over it — why: Sanity leaves a cleared field out of the draft, so a merge quietly brings the published value back and the check passes a removal it should refuse; where: any cross-document validation in the Studio schemas; shown by: `chainRule`, which must refuse removing Dane firmy while Regulamin is on",
+  "action": "new",
+  "extends": null,
+  "destination": ".maister/docs/standards/cms/studio-validation.md",
+  "guards": null,
+  "caught_by": null,
+  "state": "open",
+  "closed": null,
+  "seen_in": [
+    {"run":"development/2026-12-25-booking-calendar-calcom","date":"2026-12-25","evidence":"group 1"}
+  ]
+}

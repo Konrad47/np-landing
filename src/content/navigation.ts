@@ -3,6 +3,8 @@ export type NavigationLink = { text: string; href: string };
 export const patientLink: NavigationLink = { text: 'Dla pacjenta', href: '/dla-pacjenta' };
 export const articlesLink: NavigationLink = { text: 'Artykuły', href: '/artykuly' };
 export const privacyLink: NavigationLink = { text: 'Polityka prywatności', href: '/prywatnosc' };
+/** Shown only while the terms page is on. */
+export const termsLink: NavigationLink = { text: 'Regulamin', href: '/regulamin' };
 /** For the other pages. On the home page the same text leads to `#kontakt`. */
 export const contactLink: NavigationLink = { text: 'Kontakt', href: '/#kontakt' };
 

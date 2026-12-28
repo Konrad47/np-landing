@@ -1,0 +1,13 @@
+/* The business details block above the terms. */
+.firm {
+  border-left: 2px solid var(--rose);
+  padding-left: 18px;
+  color: var(--wine);
+  font-size: 15px;
+  line-height: 1.6;
+}
+
+.firm strong {
+  display: block;
+  font-weight: 600;
+}

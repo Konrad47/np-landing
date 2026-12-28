@@ -58,6 +58,9 @@ describe('next.config.ts', () => {
   it('allows Turnstile only with the form on, and never writes the secret key into the build', async () => {
     const off = await loadConfig({});
     expect(off.headers).not.toContain('challenges.cloudflare.com');
+    // The seed keeps the booking calendar off: no Cal.com source, and the calendar's code stays out.
+    expect(off.headers).not.toContain('api.cal.com');
+    expect(off.config.env?.BOOKING_CALENDAR).toBe('');
 
     const { config, headers } = await loadConfig(on);
     expect(headers).toContain("script-src 'self' 'unsafe-inline' https://challenges.cloudflare.com;");
@@ -67,6 +70,7 @@ describe('next.config.ts', () => {
       CONTACT_FORM: 'on',
       FORM_TEST_BUILD: '',
       TURNSTILE_SITE_KEY: '0x4AAAAAAAsitekey',
+      BOOKING_CALENDAR: '',
     });
     expect(JSON.stringify(config)).not.toContain('0x4AAAAAAAsecretkey');
     await expect(loadConfig({ CONTACT_FORM: 'yes' })).rejects.toThrow(/CONTACT_FORM must be/);

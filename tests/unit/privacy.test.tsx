@@ -35,6 +35,7 @@ afterEach(() => {
     else process.env[name] = value;
   }
   vi.doUnmock('@/contact-form/email-sender');
+  vi.doUnmock('@/content/content');
   vi.resetModules();
 });
 
@@ -51,6 +52,24 @@ describe('privacy page', () => {
     const expected = newTexts.privacyWithForm.map((line) => line.replace('{nazwa usługi pocztowej}', 'Testowa Poczta'));
 
     expect(textOf(renderToStaticMarkup(<Page />))).toEqual(expected);
+  });
+
+  it('adds the booking part after the whole chosen text while the calendar is on', async () => {
+    vi.doMock('@/content/content', async (importOriginal) => {
+      const original = await importOriginal<typeof import('@/content/content')>();
+      return {
+        ...original,
+        kalendarzRezerwacji: { ...original.kalendarzRezerwacji, wlaczony: true, linkDoRezerwacji: 'https://cal.com/test-gabinet/konsultacja-online' },
+      };
+    });
+    const { default: Page } = await loadPage(null);
+
+    const lines = textOf(renderToStaticMarkup(<Page />));
+    const chosen = newTexts.privacyWithoutForm;
+
+    expect(lines.slice(0, chosen.length)).toEqual(chosen);
+    expect(lines[chosen.length]).toBe('Rezerwacja i płatność online');
+    expect(lines.length).toBeGreaterThan(chosen.length + 1);
   });
 
   it('is always noindex and has no canonical link, with or without a domain', async () => {

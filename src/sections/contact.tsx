@@ -1,5 +1,5 @@
 import dynamic from 'next/dynamic';
-import { Fragment } from 'react';
+import { DirectContact } from '@/components/direct-contact';
 import { Icon } from '@/components/icon';
 import { InlineRichText } from '@/components/rich-text';
 import { Wave } from '@/components/wave';
@@ -9,9 +9,6 @@ import { contact } from '@/content/contact';
 import { kontakt } from '@/content/content';
 import { privacyLink } from '@/content/navigation';
 import styles from './contact.module.css';
-
-/** Where the address may wrap: before the "@" and before the last part of the name. */
-const emailParts = contact.email.text.split(/(?=@)|(?=\.[^.@]+@)/);
 
 // The condition is settled at build time, so a build with the form off contains neither the form nor Turnstile.
 const ContactForm =
@@ -59,25 +56,7 @@ export function Contact() {
         ) : (
           <div className={`card ${styles.card}`} data-reveal>
             <h3 className={styles.heading}>{kontakt.naglowekKarty}</h3>
-            <a className={styles.direct} href={phone.href}>
-              <Icon name="tel" />
-              <span>
-                <small>Telefon</small>
-                {phone.text}
-              </span>
-            </a>
-            <a className={styles.direct} href={email.href}>
-              <Icon name="mail" />
-              <span>
-                <small>E-mail</small>
-                {emailParts.map((part, index) => (
-                  <Fragment key={part}>
-                    {index > 0 && <wbr />}
-                    {part}
-                  </Fragment>
-                ))}
-              </span>
-            </a>
+            <DirectContact />
             <small className={styles.hint}>
               <InlineRichText block={kontakt.uwaga[0]} /> <a href={privacyLink.href}>Jak przetwarzam dane?</a>
             </small>

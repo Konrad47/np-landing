@@ -10,7 +10,7 @@ import { collections, contentTypes, documents, documentTypes, groupTitles, image
 const studio = join(process.cwd(), 'studio');
 const read = (path: string) => readFileSync(join(studio, path), 'utf8');
 
-/** The Studio order the spec gives: the 10 home sections in page order, the pages, then shared data. */
+/** The Studio order the spec gives: the home sections in page order (the booking calendar beside Terminy), the pages, then shared data. */
 const studioOrder = [
   ['powitanie', 'sekcje'],
   ['cytat', 'sekcje'],
@@ -21,10 +21,12 @@ const studioOrder = [
   ['opinieNaglowek', 'sekcje'],
   ['faqNaglowek', 'sekcje'],
   ['terminy', 'sekcje'],
+  ['kalendarzRezerwacji', 'sekcje'],
   ['kontakt', 'sekcje'],
   ['dlaPacjenta', 'strony'],
   ['artykulyStrona', 'strony'],
   ['prywatnosc', 'strony'],
+  ['regulamin', 'strony'],
   ['strona404', 'strony'],
   ['daneKontaktowe', 'dane'],
   ['opinie', 'dane'],
@@ -35,8 +37,8 @@ const studioOrder = [
 
 /** Every type Natalia edits, in Studio order: what the publish pane lists as changed. */
 const editedTypes =
-  '"powitanie", "cytat", "oMnie", "liczby", "jakPomagam", "diagnozaAdhd", "opinieNaglowek", "faqNaglowek", "terminy", "kontakt", ' +
-  '"dlaPacjenta", "artykulyStrona", "prywatnosc", "strona404", "daneKontaktowe", "opinie", "kwestionariusze", "pytaniaFaq", "ustawieniaSeo", ' +
+  '"powitanie", "cytat", "oMnie", "liczby", "jakPomagam", "diagnozaAdhd", "opinieNaglowek", "faqNaglowek", "terminy", "kalendarzRezerwacji", "kontakt", ' +
+  '"dlaPacjenta", "artykulyStrona", "prywatnosc", "regulamin", "strona404", "daneKontaktowe", "opinie", "kwestionariusze", "pytaniaFaq", "ustawieniaSeo", ' +
   '"artykul", "tematArtykulu"';
 
 describe('the model the Studio reads', () => {
@@ -90,6 +92,38 @@ describe('the model the Studio reads', () => {
       const text = read(path);
       expect(text, path).not.toMatch(/projectId:\s*['"][a-z0-9]{8}['"]/);
       expect(text, path).not.toMatch(/\bsk[A-Za-z0-9]{40,}|github_pat_|ghp_/);
+    }
+  });
+});
+
+describe('the booking switches in the Studio', () => {
+  const schema = read('schemas/index.ts');
+  const fieldsOf = (type: string) => documents.find((d) => d.type === type)?.fields ?? [];
+
+  it('makes each on/off switch a required Sanity boolean that starts off, shown as a switch', () => {
+    const switches = documents.flatMap((d) => d.fields.filter((f) => f.kind === 'przelacznik').map((f) => `${d.type}.${f.name}`));
+    expect(switches).toEqual(['kalendarzRezerwacji.wlaczony', 'regulamin.wlaczony']);
+    expect(schema).toMatch(/case 'przelacznik':\s*return defineField\(\{\s*\.\.\.base,\s*type: 'boolean',\s*initialValue: false,\s*options: \{ layout: 'switch' \},\s*validation: \(rule\) => \[\s*rule\.required\(\)/);
+    expect(fieldsOf('kalendarzRezerwacji').map((f) => [f.name, f.title, f.kind])).toEqual([
+      ['wlaczony', 'Kalendarz na stronie', 'przelacznik'],
+      ['linkDoRezerwacji', 'Link do rezerwacji', 'adres'],
+      ['prywatnosc', 'Polityka prywatności – część o rezerwacji', 'dokument'],
+    ]);
+    expect(fieldsOf('regulamin').map((f) => [f.name, f.title, f.kind])).toEqual([
+      ['wlaczony', 'Regulamin na stronie', 'przelacznik'],
+      ['tytul', 'Tytuł', 'tekst'],
+      ['seoTytul', 'Tytuł dla wyszukiwarek', 'tekst'],
+      ['tresc', 'Treść', 'tresc'],
+    ]);
+    expect(fieldsOf('daneKontaktowe').at(-1)).toMatchObject({ name: 'daneFirmy', title: 'Dane firmy', kind: 'obiekt', optional: true });
+  });
+
+  it('checks the chain with the build’s own function, reading the three published documents', () => {
+    expect(schema).toMatch(/\bswitchProblems\(/);
+    expect(schema).toMatch(/\bparseBookingLink\(/);
+    expect(schema).toContain('*[_id in ["kalendarzRezerwacji", "regulamin", "daneKontaktowe"]]{_id, wlaczony, linkDoRezerwacji, daneFirmy}');
+    for (const path of ['kalendarzRezerwacji.wlaczony', 'regulamin.wlaczony', 'daneKontaktowe.daneFirmy', 'kalendarzRezerwacji.linkDoRezerwacji']) {
+      expect(schema, path).toContain(`'${path}'`);
     }
   });
 });

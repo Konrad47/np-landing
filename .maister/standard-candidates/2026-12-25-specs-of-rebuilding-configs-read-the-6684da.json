@@ -1,0 +1,15 @@
+{
+  "id": "2026-12-25-specs-of-rebuilding-configs-read-the-6684da",
+  "label": "Specs of rebuilding configs read the content source",
+  "line": "- A spec whose Playwright config's server rebuilds the content never reads `content.generated.json`; it reads the content source and seed the build uses — why: Playwright loads spec files before it starts the server, so values read at load time come from the previous build; where: every test config whose server runs the build, such as the contact form and booking configs and any future test build; shown by: the booking spec, which reads the booking-on content file and the seed",
+  "action": "new",
+  "extends": null,
+  "destination": ".maister/docs/standards/testing/test-writing.md",
+  "guards": null,
+  "caught_by": null,
+  "state": "open",
+  "closed": null,
+  "seen_in": [
+    {"run":"development/2026-12-25-booking-calendar-calcom","date":"2026-12-25","evidence":"group 8 (narrows the queued 2026-12-23-node-run-code-imports-only-what-node-f1b5ea's clause that a spec reads build data from the generated file)"}
+  ]
+}

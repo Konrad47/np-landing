@@ -149,3 +149,82 @@ describe('article page', () => {
     await expect(generateMetadata(props('nie-ma'))).rejects.toThrow(/NEXT_HTTP_ERROR_FALLBACK;404/);
   });
 });
+
+describe('terms page and footer', () => {
+  const firm = { nazwa: 'Gabinet Testowy', adres: 'ul. Przykładowa 1/2, 00-001 Testowo', nip: '000-000-00-00', regon: '000000000' };
+  const details = `${firm.nazwa} · ${firm.adres} · NIP ${firm.nip} · REGON ${firm.regon}`;
+
+  // Loads the modules afresh, with the terms switched on and the business details filled in when asked.
+  async function load(termsOn: boolean) {
+    vi.resetModules();
+    if (termsOn) {
+      vi.doMock('@/content/content', async (importOriginal) => {
+        const original = await importOriginal<typeof import('@/content/content')>();
+        return {
+          ...original,
+          regulamin: { ...original.regulamin, wlaczony: true },
+          daneKontaktowe: { ...original.daneKontaktowe, daneFirmy: firm },
+        };
+      });
+    }
+    const [page, footer, site, content] = await Promise.all([
+      import('@/app/regulamin/page'),
+      import('@/components/site-footer'),
+      import('@/lib/site'),
+      import('@/content/content'),
+    ]);
+    const footers = (['full', 'short'] as const).map((variant) => renderToStaticMarkup(<footer.SiteFooter variant={variant} hasArticles />));
+    return { Page: page.default, footers, pages: site.pages, content };
+  }
+
+  afterEach(() => {
+    vi.doUnmock('@/content/content');
+    vi.resetModules();
+  });
+
+  it('answers /regulamin with the 404 page while the terms are off', async () => {
+    const { Page } = await load(false);
+
+    expect(() => Page()).toThrow(/NEXT_HTTP_ERROR_FALLBACK;404/);
+  });
+
+  it('lists the terms page as never indexed', async () => {
+    const { pages } = await load(false);
+
+    expect(pages.terms).toMatchObject({ path: '/regulamin', indexable: false });
+  });
+
+  it('shows the back link, the title, the business details and the text while the terms are on', async () => {
+    const { Page, content } = await load(true);
+    const { email, telefon } = content.daneKontaktowe;
+
+    const html = renderToStaticMarkup(<Page />);
+
+    expect(html).toContain('<a href="/#terminy">← Wróć do terminów</a>');
+    expect(html).toContain(`<h1>${content.regulamin.tytul}</h1>`);
+    expect(html).toContain(`<strong>${firm.nazwa}</strong>${firm.adres}<br/>NIP ${firm.nip} · REGON ${firm.regon}<br/>`);
+    expect(html).toContain(`<a href="mailto:${email}">${email}</a> · <a href="tel:`);
+    expect(html).toContain(`>${telefon}</a></p>`);
+    expect(textOf(html)).toContain('1. Czego dotyczy regulamin');
+    expect(html.indexOf(firm.nazwa)).toBeLessThan(html.indexOf('<h2>'));
+  });
+
+  it('keeps both footers without the terms link and the details line with the seed', async () => {
+    const { footers } = await load(false);
+
+    for (const html of footers) {
+      expect(html).not.toContain('href="/regulamin"');
+      expect(html).not.toMatch(/<p[ >]/);
+    }
+  });
+
+  it('shows the terms link after the privacy link and the details line in both footers', async () => {
+    const { footers } = await load(true);
+
+    for (const html of footers) {
+      expect(html).toContain('<a href="/prywatnosc">Polityka prywatności</a><a href="/regulamin">Regulamin</a>');
+      // The line is the last child of the footer's row.
+      expect(html).toMatch(new RegExp(`<p[^>]*>${details}</p></div></footer>$`));
+    }
+  });
+});

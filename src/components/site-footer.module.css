@@ -16,6 +16,7 @@
 .instagram:hover svg { transform: scale(1.1) }
 .back { display: inline-flex; gap: 12px; align-items: center; justify-content: center; font-weight: 500 }
 .back svg { transform: rotate(180deg) }
+.legal { flex-basis: 100%; margin: 2px 0 0; padding-top: 20px; border-top: 1px solid #fff3; font-size: 13px; line-height: 1.6; opacity: .82 }
 
 @media (max-width: 1220px) {
   .brand { font-size: 25px; gap: 8px }

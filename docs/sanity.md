@@ -34,6 +34,8 @@ The import copies today's texts, PDFs and the example articles into the `product
 
 Run it at the first setup, and again before the articles change is merged. Set the new webhook filter in step 7 before the merge too. Until the dataset holds the new types, Deploy from `main` fails once the change is merged. Importing early is harmless, because the current `main` ignores the new types.
 
+Run it again before the booking calendar change is merged, from the branch with that change. It adds the documents Kalendarz rezerwacji and Regulamin, both switched off. Until they are in the dataset, Deploy from `main` fails once the change is merged. After the merge, deploy the Studio again (step 3).
+
 The import skips every document that is already in the dataset, so it never overwrites what Natalia has published. It adds only documents that are missing. That has one consequence to check first: an example article that Natalia deleted comes back, already published, when you run the import again. If she has deleted one, delete it again in the Studio and press **Opublikuj zmiany na stronie**.
 
 ## 3. Deploy the Studio
@@ -114,7 +116,7 @@ The first live Deploy after the import must give the same text as the seed build
 
 ## 9. Actions minutes
 
-Each press of **Opublikuj zmiany na stronie** starts a full Deploy. It runs the same checks as the Checks workflow, including two browser builds and the browser tests, and then builds and deploys. Measure the minutes of your first runs: each job's page in Actions shows them.
+Each press of **Opublikuj zmiany na stronie** starts a full Deploy. It runs the same checks as the Checks workflow, including three browser builds and the browser tests, and then builds and deploys. Measure the minutes of your first runs: each job's page in Actions shows them.
 
 If the repository is private, GitHub's free plan includes a monthly number of Actions minutes. Look up the current figure on the billing page. Every press uses part of that allowance.
 

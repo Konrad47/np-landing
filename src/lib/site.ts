@@ -1,5 +1,5 @@
 import type { Metadata } from 'next';
-import { ustawieniaSeo } from '@/content/content';
+import { regulamin, ustawieniaSeo } from '@/content/content';
 import { currentOrigin } from './origin';
 
 // The domain is decided in origin.ts; its functions are re-exported here for the pages and tests.
@@ -46,6 +46,7 @@ export const pages = {
     description: ustawieniaSeo.dlaPacjenta.opis,
   },
   privacy: { path: '/prywatnosc', title: ustawieniaSeo.prywatnosc.tytul, indexable: false },
+  terms: { path: '/regulamin', title: regulamin.seoTytul, indexable: false },
   notFound: { path: '/404', title: ustawieniaSeo.strona404.tytul, indexable: false },
 } satisfies Record<string, PageInfo>;
 

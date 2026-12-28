@@ -15,7 +15,7 @@ Jeśli po 10 minutach od kliknięcia przycisku zmiany nie widać, napisz do prog
 
 ## Kolejność dokumentów
 
-Na liście **Treści** pierwsza pozycja to **Opublikuj zmiany na stronie** (patrz wyżej). Pod kreską jest **Strona główna – sekcje**. W niej sekcje strony głównej są ułożone tak, jak na stronie, od góry do dołu: Powitanie, Cytat, O mnie, Liczby, Jak pomagam, Diagnoza ADHD, Opinie (nagłówek), FAQ (nagłówek), Terminy, Kontakt. Pod nią są strony: Dla pacjenta, Artykuły – strona, Polityka prywatności, Strona 404, po kresce Artykuły i Tematy artykułów, a po drugiej kresce Dane kontaktowe, Opinie, Kwestionariusze, Pytania FAQ i Ustawienia SEO.
+Na liście **Treści** pierwsza pozycja to **Opublikuj zmiany na stronie** (patrz wyżej). Pod kreską jest **Strona główna – sekcje**. W niej sekcje strony głównej są ułożone tak, jak na stronie, od góry do dołu: Powitanie, Cytat, O mnie, Liczby, Jak pomagam, Diagnoza ADHD, Opinie (nagłówek), FAQ (nagłówek), Terminy, Kalendarz rezerwacji, Kontakt. Pod nią są strony: Dla pacjenta, Artykuły – strona, Polityka prywatności, Regulamin, Strona 404, po kresce Artykuły i Tematy artykułów, a po drugiej kresce Dane kontaktowe, Opinie, Kwestionariusze, Pytania FAQ i Ustawienia SEO.
 
 Każda pozycja to jeden dokument. Nie tworzy się nowych dokumentów i nie usuwa się ich. Wyjątkiem są artykuły i tematy artykułów, które dodaje się i usuwa w ich własnych listach (patrz sekcja Artykuły). Dokument **Artykuły – strona** jest jednym z dokumentów stron i nie jest tworzony ani usuwany.
 
@@ -124,13 +124,69 @@ Kwestionariusze i karty punktacji to pliki PDF. Aby zastąpić plik:
 
 Nowy kwestionariusz musi mieć swój plik PDF, bo bez niego nie da się go opublikować.
 
+## Kalendarz rezerwacji i regulamin
+
+Na stronie może działać kalendarz z wolnymi godzinami konsultacji online. Klient wybiera godzinę na stronie, a rezerwuje i płaci w serwisie Cal.com. Dopóki kalendarz jest wyłączony, w sekcji Terminy jest karta z kontaktem.
+
+Godzinami nie zarządza się w edytorze, tylko w Cal.com i Kalendarzu Google.
+
+### Gdzie co jest
+
+- **Kalendarz rezerwacji**: przełącznik **Kalendarz na stronie**, pole **Link do rezerwacji** (link konsultacji skopiowany z Cal.com, w postaci `https://cal.com/nazwa-uzytkownika/nazwa-konsultacji`) i **Polityka prywatności – część o rezerwacji**. Ta część jest dopisywana na końcu polityki prywatności, gdy kalendarz jest włączony.
+- **Regulamin**: przełącznik **Regulamin na stronie**, **Tytuł**, **Tytuł dla wyszukiwarek** i **Treść**. Gdy regulamin jest włączony, ma własną stronę, a w stopce jest do niej link.
+- **Dane kontaktowe**, pole **Dane firmy**: **Nazwa firmy**, **Adres**, **NIP** i **REGON** (REGON nie jest wymagany). Gdy są uzupełnione, pokazują się w stopce i na stronie regulaminu.
+
+Teksty w sekcji Terminy zostają w dokumencie **Terminy**.
+
+**Regulamin i część o rezerwacji to szkice.** Nie włączaj ich, dopóki nie zaakceptuje ich prawnik.
+
+### Kolejność włączania
+
+Po każdym z pierwszych trzech kroków kliknij **Opublikuj**, bo edytor sprawdza przełączniki według tego, co jest już opublikowane.
+
+1. **Dane kontaktowe › Dane firmy**: uzupełnij nazwę, adres i NIP.
+2. **Regulamin**: włącz **Regulamin na stronie**.
+3. **Kalendarz rezerwacji**: wklej **Link do rezerwacji**.
+4. **Kalendarz rezerwacji**: włącz **Kalendarz na stronie** i kliknij **Opublikuj**.
+5. Popraw teksty z listy poniżej i opublikuj je.
+6. Otwórz **Opublikuj zmiany na stronie** i kliknij przycisk.
+
+Przełączniki działają na stronie dopiero po **Opublikuj zmiany na stronie**, tak jak każda zmiana.
+
+### Teksty do poprawienia przy włączaniu
+
+Dziś te teksty zapraszają do pytania o termin telefonicznie lub e-mailem. Popraw je przed tym samym naciśnięciem **Opublikuj zmiany na stronie**:
+
+- [ ] **Terminy**, pole **Opis**
+- [ ] **Terminy**, pole **Wskazówka**
+- [ ] **Pytania FAQ**, odpowiedź na pytanie „Jak umówić wizytę?”
+
+### Wyłączanie
+
+Idź w odwrotnej kolejności: najpierw wyłącz **Kalendarz na stronie** i kliknij **Opublikuj**, potem, jeśli regulamin też ma zniknąć, wyłącz **Regulamin na stronie**. Przywróć trzy teksty z listy powyżej i kliknij **Opublikuj zmiany na stronie**.
+
+### Komunikaty edytora
+
+- „Regulamin można włączyć dopiero po uzupełnieniu danych firmy (Dane kontaktowe › Dane firmy: nazwa, adres, NIP).” Uzupełnij i opublikuj Dane firmy.
+- „Kalendarz można włączyć dopiero, gdy regulamin jest włączony (Regulamin › Regulamin na stronie).” Włącz i opublikuj regulamin.
+- „Kalendarz można włączyć dopiero po wklejeniu linku do rezerwacji z Cal.com.” Wklej link.
+- „Link do rezerwacji musi mieć postać https://cal.com/nazwa-uzytkownika/nazwa-konsultacji, bez niczego po nazwie konsultacji.” Usuń z linku wszystko po nazwie konsultacji, na przykład znak `?` i to, co po nim.
+- „Regulaminu nie można wyłączyć, dopóki kalendarz jest włączony. Najpierw wyłącz kalendarz.”
+- „Danych firmy nie można usunąć, dopóki regulamin jest włączony.”
+
+### Odwołanie wizyty i zwroty
+
+Zasady odwołania i zwrotu są w trzech miejscach: w treści regulaminu, w ustawieniach Cal.com i w ustawieniach Stripe. Zmieniaj je zawsze razem. Po zmianie treści regulaminu przez Ciebie nic nie zmienia się samo w Cal.com ani w Stripe.
+
 ## Tekst prawny
 
 Polityka prywatności to tekst prawny. Zmieniaj ją ostrożnie. Jeśli nie jesteś pewna, czy zmiana jest poprawna, zapytaj programisty przed publikacją. Nikt inny nie sprawdza jej treści przed publikacją.
 
+Regulamin i część polityki o rezerwacji to także teksty prawne. Zanim je włączysz albo zmienisz, przeczytaj sekcję [Kalendarz rezerwacji i regulamin](#kalendarz-rezerwacji-i-regulamin).
+
 ## Co pozostaje stałe
 
-Menu, stopka (także link Artykuły), nazwy przycisków, etykiety formularza i komunikaty formularza zmienia programista w kodzie. Zdjęć na stronach też nie wymienia się w edytorze; wyjątkiem są okładki artykułów. Można zmienić tylko opis zdjęcia dla osób niewidzących.
+Menu, stopka (także linki Artykuły i Regulamin), nazwy przycisków, etykiety formularza i komunikaty formularza zmienia programista w kodzie. Zdjęć na stronach też nie wymienia się w edytorze; wyjątkiem są okładki artykułów. Można zmienić tylko opis zdjęcia dla osób niewidzących.
 
 Jeśli chcesz zmienić coś z tej listy, napisz do programisty.
 

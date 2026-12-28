@@ -56,6 +56,8 @@ function sample(field: Field, index = 0): unknown {
       return { url: 'file:///okladki/okladka.png', mimeType: 'image/png' };
     case 'tematy':
       return ['Lęk i stres', 'Sen'];
+    case 'przelacznik':
+      return false;
   }
 }
 
@@ -65,7 +67,10 @@ function sampleObject(fields: readonly Field[], index = 0): Record<string, unkno
 
 /** Content made from the model, as plain data the tests may change. */
 function content(): Record<string, Record<string, unknown>> {
-  return Object.fromEntries(documents.map((d) => [d.type, sampleObject(d.fields)]));
+  const data = Object.fromEntries(documents.map((d) => [d.type, sampleObject(d.fields)]));
+  // The booking link must be a Cal.com consultation, even while the calendar is off.
+  data.kalendarzRezerwacji!.linkDoRezerwacji = 'https://cal.com/natalia/konsultacja';
+  return data;
 }
 
 const collection = (type: string): { type: string; title: string; fields: readonly Field[] } => collections.find((c) => c.type === type)!;
@@ -194,6 +199,21 @@ describe('content schema', () => {
     (data.daneKontaktowe!.gabinet1 as Record<string, unknown>).nazwa = '  ';
     expect(problem(data)).toMatch(/"gabinet1\.nazwa".*empty/);
   });
+
+  it('reads an on/off switch as true or false, and refuses a missing value or a text', () => {
+    const data = content();
+    data.regulamin!.wlaczony = true;
+    data.kalendarzRezerwacji!.wlaczony = true;
+    expect(parseContent(data).regulamin.wlaczony).toBe(true);
+    data.regulamin!.wlaczony = false;
+    data.kalendarzRezerwacji!.wlaczony = false;
+    expect(parseContent(data).kalendarzRezerwacji.wlaczony).toBe(false);
+
+    delete data.regulamin!.wlaczony;
+    expect(problem(data)).toMatch(/document "regulamin", field "wlaczony" \(Regulamin na stronie\): is required but missing/);
+    data.regulamin!.wlaczony = 'true';
+    expect(problem(data)).toMatch(/"wlaczony".*must be on or off \(true or false\)/);
+  });
 });
 
 describe('articles in the content model', () => {
@@ -270,7 +290,7 @@ describe('articles in the content model', () => {
 
   it('adds Artykuły – strona to the Strony group after Dla pacjenta, keeps collections out of documentTypes, lists both as edited types and gives the webhook the publish document alone', () => {
     const pages = documents.filter((d) => d.group === 'strony').map((d) => d.type);
-    expect(pages).toEqual(['dlaPacjenta', 'artykulyStrona', 'prywatnosc', 'strona404']);
+    expect(pages).toEqual(['dlaPacjenta', 'artykulyStrona', 'prywatnosc', 'regulamin', 'strona404']);
     const page = documents.find((d) => d.type === 'artykulyStrona')!;
     expect(page.title).toBe('Artykuły – strona');
     expect(page.fields.map((f) => [f.name, f.kind])).toEqual([

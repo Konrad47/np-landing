@@ -3,221 +3,151 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Reference — Kontakt</title>
-<!--
-  The Kontakt section of the home page ("/#kontakt", src/sections/contact.tsx) in its states.
-  Which right-hand column renders is settled at build time (src/contact-form/switch.ts):
-  - form off (CONTACT_FORM empty or "off", the current build): the card "Zadzwoń lub napisz";
-  - form on (CONTACT_FORM=on with an email sender and Turnstile keys): the contact form
-    (src/contact-form/contact-form.tsx), shown below in its states: empty, invalid (field errors
-    from src/contact-form/schema.ts, first invalid field focused), sending, sent, failed.
-  Without JavaScript the form is hidden (scripting: none) and a <noscript> line says why.
-  The page is reached scrolled, so the header is the fixed dark bar.
--->
+<meta name="theme-color" content="#67474b">
+<title>Kontakt — reference</title>
 <style>
-@font-face { font-family: 'Newsreader'; src: url('../../../../src/app/fonts/newsreader-latin-wght-normal.woff2') format('woff2'); font-weight: 200 800 }
-@font-face { font-family: 'Newsreader'; src: url('../../../../src/app/fonts/newsreader-latin-ext-wght-normal.woff2') format('woff2'); font-weight: 200 800; unicode-range: U+0100-02BA, U+1E00-1E9F }
-@font-face { font-family: 'DM Sans'; src: url('../../../../src/app/fonts/dm-sans-latin-wght-normal.woff2') format('woff2'); font-weight: 100 1000 }
-@font-face { font-family: 'DM Sans'; src: url('../../../../src/app/fonts/dm-sans-latin-ext-wght-normal.woff2') format('woff2'); font-weight: 100 1000; unicode-range: U+0100-02BA, U+1E00-1E9F }
-:root { --paper: #fffbf5; --blush: #f7eee8; --rose: #875b5c; --wine: #654145; --ink: #513c3b; --text: #614f4b; --line: #d9c7bf;
-  --display: 'Newsreader', Georgia, serif; --sans: 'DM Sans', Arial, sans-serif }
-* { box-sizing: border-box }
-body, h1, h2, p { margin: 0 }
-button, input, textarea { font: inherit; color: inherit }
-button { border: 0; background: none }
-body { color: var(--text); background: var(--paper); font: 400 17px/1.7 var(--sans) }
-a { color: inherit; text-underline-offset: .22em; text-decoration-thickness: 1px }
-h2 { font-family: var(--display); font-weight: 400; color: var(--wine); font-size: clamp(48px, 4.65vw, 73px); letter-spacing: -.042em; line-height: 1.04; text-wrap: balance; margin: 22px 0 24px }
-h2 em { color: var(--rose) }
-small { font-size: 14px; line-height: 1.5 }
-:focus-visible, .focused { outline: 3px solid currentColor; outline-offset: 5px }
-.wrap { width: min(1120px, 85%); margin: auto }
-.section { padding-block: clamp(76px, 9vw, 138px) }
-.split { display: grid; grid-template-columns: 41% 50%; align-items: start; justify-content: space-between }
-.eyebrow { font-size: 12px; text-transform: uppercase; font-weight: 600; letter-spacing: .19em; display: flex; align-items: center; gap: 16px; color: var(--rose) }
-.eyebrow::before { content: ''; width: 42px; height: 1px; background: currentColor; opacity: .7 }
-.button { display: inline-flex; gap: 12px; align-items: center; justify-content: center; font-weight: 500; text-decoration: none; background: var(--wine); color: var(--paper); font-size: 16px; padding: 0 30px; min-height: 56px; border-radius: 40px; cursor: pointer }
-.card { background: var(--paper); border-radius: 18px; padding: clamp(18px, 3vw, 42px) }
-.icon { fill: none; stroke: currentColor; stroke-width: 1.55; stroke-linecap: round; stroke-linejoin: round; width: 1.25em; height: 1.25em; flex: none }
-@media (max-width: 1220px) { .wrap { width: 88% } }
-@media (max-width: 960px) { .wrap { max-width: 660px } .split { grid-template-columns: 100%; gap: 42px } }
-@media (max-width: 620px) { body { font-size: 16px } h2 { font-size: clamp(40px, 11vw, 54px); margin-block: 18px } .section { padding-block: 64px } .card { padding: 26px 22px } }
+@font-face{font-family:'Newsreader';src:url('../../../../src/app/fonts/newsreader-latin-wght-normal.woff2') format('woff2');font-style:normal;font-weight:200 800;unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+@font-face{font-family:'Newsreader';src:url('../../../../src/app/fonts/newsreader-latin-wght-italic.woff2') format('woff2');font-style:italic;font-weight:200 800;unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+@font-face{font-family:'Newsreader';src:url('../../../../src/app/fonts/newsreader-latin-ext-wght-normal.woff2') format('woff2');font-style:normal;font-weight:200 800;unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF}
+@font-face{font-family:'Newsreader';src:url('../../../../src/app/fonts/newsreader-latin-ext-wght-italic.woff2') format('woff2');font-style:italic;font-weight:200 800;unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF}
+@font-face{font-family:'DM Sans';src:url('../../../../src/app/fonts/dm-sans-latin-wght-normal.woff2') format('woff2');font-style:normal;font-weight:100 1000;unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+@font-face{font-family:'DM Sans';src:url('../../../../src/app/fonts/dm-sans-latin-ext-wght-normal.woff2') format('woff2');font-style:normal;font-weight:100 1000;unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF}
+/* src/app/globals.css */
+:root{--paper:#fffbf5;--blush:#f7eee8;--rose:#875b5c;--wine:#654145;--ink:#513c3b;--text:#614f4b;--line:#d9c7bf;--display:'Newsreader',Georgia,serif;--sans:'DM Sans',Arial,sans-serif}
+*{box-sizing:border-box}body,h1,h2,p,figure,blockquote{margin:0}button,input,textarea{font:inherit;color:inherit}button{border:0;background:none}button,summary{cursor:pointer}
+html{scroll-behavior:smooth;scroll-padding-top:84px}
+body{color:var(--text);background:var(--paper);font:400 17px/1.7 var(--sans)}
+a{color:inherit;text-underline-offset:.22em;text-decoration-thickness:1px}a:hover{text-decoration:none}
+:focus-visible{outline:3px solid currentColor;outline-offset:5px}::selection{background:#e8cccc;color:#442d30}
+h1,h2{font-family:var(--display);font-weight:400;color:var(--wine)}
+h1{font-size:clamp(75px,8.6vw,160px);line-height:1;letter-spacing:-.05em;margin:32px 0 11px;font-weight:350;color:inherit}h1 em{font-weight:340}
+h2{font-size:clamp(48px,4.65vw,73px);letter-spacing:-.042em;line-height:1.04;text-wrap:balance;margin:22px 0 24px}h2 em{color:var(--rose)}
+p+p{margin-top:1em}small{font-size:14px;line-height:1.5}
+details{border-bottom:1px solid var(--line);padding-bottom:0}details:first-child,p+details{border-top:1px solid var(--line)}p+details{margin-top:28px}
+summary{display:flex;justify-content:space-between;align-items:center;gap:16px;line-height:1.4;padding-block:22px;color:var(--ink);font-size:19px;font-weight:500;list-style:none}
+summary::-webkit-details-marker{display:none}
+summary::after{content:'';width:18px;height:18px;flex:none;background:linear-gradient(currentColor,currentColor) center/100% 1.5px no-repeat,linear-gradient(currentColor,currentColor) center/1.5px 100% no-repeat;transition:transform .25s}
+summary:hover{color:var(--rose)}details[open] summary::after{transform:rotate(45deg)}details[open]{padding-bottom:22px}
+details ul{margin:0;padding-left:1.1em}details li+li{margin-top:10px}
+.wrap{width:min(1120px,85%);margin:auto}.section{padding-block:clamp(76px,9vw,138px)}
+.split{display:grid;grid-template-columns:41% 50%;align-items:start;justify-content:space-between}
+.eyebrow{font-size:12px;text-transform:uppercase;font-weight:600;letter-spacing:.19em;display:flex;align-items:center;gap:16px;color:var(--rose)}
+.eyebrow::before{content:'';width:42px;height:1px;background:currentColor;opacity:.7}
+.button,.text-link{display:inline-flex;gap:12px;align-items:center;justify-content:center;font-weight:500;text-decoration:none}
+.button{background:var(--wine);color:var(--paper);font-size:16px;padding:0 30px;min-height:56px;border-radius:40px;transition:background .25s,color .25s,transform .25s}
+.button:hover{background:var(--rose);transform:translateY(-2px)}
+.text-link{margin-top:26px;border-bottom:1px solid;padding-bottom:3px;color:var(--wine)}
+.controls{display:flex;justify-content:center;align-items:center;gap:18px;font-size:14px;font-variant-numeric:tabular-nums}
+.controls button{display:grid;place-items:center;border:1px solid var(--line);border-radius:50%;width:46px;height:46px}
+.controls button:hover{background-color:var(--blush)}.controls button:first-child svg{transform:rotate(90deg)}.controls button:last-child svg{transform:rotate(-90deg)}
+.card{background:var(--paper);border-radius:18px;padding:clamp(18px,3vw,42px)}
+.skip{position:fixed;top:-150px;background:white;z-index:20;padding:10px 24px}
+@media (max-width:1220px){.wrap{width:88%}}
+@media (max-width:960px){.wrap{max-width:660px}.split{grid-template-columns:100%;gap:42px}}
+@media (max-width:900px){h1{font-size:10vw}}
+@media (max-width:620px){html{scroll-padding-top:74px}body{font-size:16px;line-height:1.65}h1{font-size:clamp(60px,17.2vw,88px);line-height:.96;margin:26px 0 16px}h1 em:not([data-joined]){display:block}h2{font-size:clamp(40px,11vw,54px);margin-block:18px}summary{font-size:17px;padding-block:18px}.section{padding-block:64px}.split{gap:32px}.eyebrow{font-size:11px;gap:10px}.card{padding:26px 22px}}
+/* icon.module.css */
+.icon{fill:none;stroke:currentColor;stroke-width:1.55;stroke-linecap:round;stroke-linejoin:round;width:1.25em;height:1.25em;flex:none}
+/* wave.module.css */
+.wave{display:block;position:absolute;width:100%;height:clamp(24px,3.8vw,72px);bottom:-1px;left:0;fill:var(--paper)}
+.wave.edge{fill:var(--fill);height:clamp(40px,5.2vw,95px);pointer-events:none}.wave.upper{bottom:calc(100% - 1px)}.wave.lower{top:calc(100% - 1px);bottom:auto;transform:rotate(180deg)}.wave.upper.mirrored{transform:scaleX(-1)}.wave.lower.mirrored{transform:scaleY(-1)}
+/* site-header.module.css (as delivered: lying at the top of the page, over the dark first block) */
+.site-header{position:absolute;inset:0 0 auto;color:var(--paper);z-index:10}
+.site-header .topbar{display:flex;align-items:center;justify-content:space-between;gap:24px;width:min(89%,1530px);height:clamp(88px,7.8vw,120px);margin:auto}
+.brand{display:inline-flex;align-items:center;gap:12px;font:400 29px/1 var(--display);letter-spacing:-.035em;text-decoration:none;white-space:nowrap}
+.brand img{width:44px;height:auto;margin-top:-6px}
+.brand span{padding-block:.12em;background-image:linear-gradient(135deg,#F6C8C5 0%,#FFEAE3 27%,#FFFBF5 42%,#FBDCD4 66%,#F5C3C2 100%);-webkit-background-clip:text;background-clip:text;color:transparent}
+.site-header nav{display:flex;align-items:center;gap:clamp(24px,2.5vw,52px);font-size:16px;font-weight:500}
+.site-header nav a{text-decoration:none;position:relative;padding-block:9px}
+.outline{background:transparent;border:1px solid #fff9;min-height:47px;font-size:15px;padding-inline:25px;gap:16px}
+.outline:hover{background:var(--paper);color:var(--wine)}
+.toggle{display:none}
+@media (min-width:1221px) and (max-width:1300px){.site-header nav{gap:20px}}
+@media (max-width:1220px){.site-header nav{gap:18px;font-size:15px}.site-header .topbar{width:92%;gap:14px}.brand{font-size:25px;gap:8px}.brand img{width:38px}.outline{padding-inline:20px;min-height:44px}}
+@media (min-width:961px) and (max-width:1060px){.site-header nav{gap:12px;font-size:14px}.site-header .topbar{gap:10px}.outline{padding-inline:14px}}
+@media (max-width:960px){.toggle{display:grid;width:44px;height:44px;align-content:center;gap:7px;justify-content:center}.toggle span{width:26px;height:1.5px;background:currentColor}.outline{margin-left:auto}.site-header nav{display:none;position:absolute;inset:calc(100% + 6px) 4% auto;flex-direction:column;align-items:stretch;color:var(--wine);background:var(--paper);padding:18px 26px;box-shadow:0 18px 45px #25162133;border-radius:20px;gap:0;font-size:17px}.site-header nav[data-open]{display:flex}.site-header nav a{padding-block:12px}.site-header nav a+a{border-top:1px solid var(--line)}}
+@media (max-width:620px){.site-header .topbar{width:90%;height:78px;gap:8px}.brand{font-size:23px;gap:7px}.brand img{width:32px;margin-top:-5px}.toggle{margin-right:-8px}.outline{font-size:14px;padding-inline:16px;min-height:39px}.outline svg{display:none}}
+@media (max-width:360px){.brand{font-size:21px}.outline{padding-inline:10px;font-size:13px}}
+/* site-footer.module.css */
+.site-footer{background:var(--wine);color:var(--paper);padding-block:44px;font-size:15px}
+.site-footer a{text-decoration:none}.site-footer a:hover:not(.brand){text-decoration:underline}
+.site-footer .fwrap{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:24px}
+.site-footer .instagram{display:inline-flex;gap:8px;align-items:center}
+.site-footer .back{display:inline-flex;gap:12px;align-items:center;justify-content:center;font-weight:500}.site-footer .back svg{transform:rotate(180deg)}
+.site-footer .legal{flex-basis:100%;margin:2px 0 0;padding-top:20px;border-top:1px solid #fff3;font-size:13px;line-height:1.6;opacity:.82}
+@media (max-width:620px){.site-footer .fwrap{font-size:14px}.site-footer .brand{width:100%}}
+/* title-band.module.css */
+.band{position:relative;background:var(--wine);text-align:center;padding:119px 6% 91px;color:var(--paper)}
+.band h1{font-size:clamp(52px,7vw,108px);margin-block:23px 14px}.band p{max-width:600px;margin-inline:auto;text-wrap:balance}
+.band .back{font-size:15px;display:inline-flex;gap:8px;align-items:center}
+@media (max-width:960px){.band{padding-block:100px 69px}}
+.end{text-align:center;padding:60px 6%;background:var(--blush)}.end p{max-width:600px;margin-inline:auto;text-wrap:balance}.end .call{margin-top:24px}
+/* Reference-page furniture (not product UI): state labels between frames. */
+.ref-state{position:relative;z-index:20;font:600 12px/1.4 ui-monospace,Consolas,monospace;letter-spacing:.04em;color:#fff;background:#3b2a2c;padding:8px 14px;margin:0}
 
-.header { position: fixed; inset: 0 0 auto; color: var(--paper); z-index: 10; background-color: rgb(75 42 46 / 76%); backdrop-filter: blur(16px); box-shadow: 0 3px 22px rgb(52 25 31 / 9%) }
-.topbar { display: flex; align-items: center; justify-content: space-between; gap: 24px; width: min(89%, 1530px); height: 74px; margin: auto }
-.brand { display: inline-flex; align-items: center; gap: 12px; font: 400 29px/1 var(--display); letter-spacing: -.035em; text-decoration: none; white-space: nowrap }
-.brand img { width: 44px; height: auto; margin-top: -6px }
-.brand span { padding-block: .12em; background-image: linear-gradient(135deg, #F6C8C5 0%, #FFEAE3 27%, #FFFBF5 42%, #FBDCD4 66%, #F5C3C2 100%); -webkit-background-clip: text; background-clip: text; color: transparent }
-.nav { display: flex; align-items: center; gap: clamp(24px, 2.5vw, 52px); font-size: 16px; font-weight: 500 }
-.nav a { text-decoration: none; padding-block: 9px }
-.outline { background: transparent; border: 1px solid #fff9; min-height: 47px; font-size: 15px; padding-inline: 25px; gap: 16px }
-.toggle { display: none }
-@media (max-width: 1220px) { .nav { gap: 18px; font-size: 15px } .topbar { width: 92% } .brand { font-size: 25px } }
-@media (max-width: 960px) { .toggle { display: grid; width: 44px; height: 44px; align-content: center; gap: 7px; justify-content: center } .toggle span { width: 26px; height: 1.5px; background: currentColor } .outline { margin-left: auto } .nav { display: none } }
-@media (max-width: 620px) { .topbar { width: 90%; height: 64px } .brand { font-size: 23px } .brand img { width: 32px } .outline { font-size: 14px; padding-inline: 16px; min-height: 39px } .outline svg { display: none } }
-
-.wave { display: block; position: absolute; width: 100%; left: 0; fill: var(--fill); height: clamp(40px, 5.2vw, 95px); bottom: calc(100% - 1px) }
-.lead-in { height: 160px }
-.contact { position: relative; --fill: var(--blush); background: var(--blush) }
-.contact .address { font-style: normal; margin-top: 36px }
-.contact .address a { display: flex; align-items: center; gap: 14px; color: var(--wine); text-decoration: none; margin-block: 15px; width: fit-content; overflow-wrap: anywhere }
-.contact .card { display: grid; gap: 6px }
-.contact .card h3 { font: 400 clamp(22px, 2.25vw, 32px)/1 var(--display); letter-spacing: -.025em; color: var(--wine); margin: 0 }
-.contact .direct { display: flex; align-items: center; gap: 18px; padding: 20px 0; border-bottom: 1px solid var(--line); color: var(--wine); text-decoration: none; font: 400 clamp(21px, 1.75vw, 27px)/1.25 var(--display); letter-spacing: -.02em }
-.contact .direct svg { width: 26px; height: 26px; color: var(--rose) }
-.contact .direct small { display: block; font: 600 13px/1.4 var(--sans); color: var(--rose) }
-.contact .hint { margin-top: 16px }
-@media (960px < width <= 1220px) { .contact .split { grid-template-columns: 46% 48% } }
-@media (max-width: 1220px) { .contact .address { font-size: 15px } }
-@media (max-width: 620px) { .contact .address { font-size: 14px } .contact .address a { gap: 9px } }
-@media (max-width: 480px) { .contact .card h3 { font-size: 21px } }
-
-/* contact-form.module.css */
-.form { display: grid; grid-template-columns: minmax(0, 1fr); gap: 20px; font-size: 15px }
-.form label { font-weight: 600; color: var(--ink) }
-.form label span { font-weight: 400 }
-.form input, .form textarea { width: 100%; display: block; border-radius: 12px; padding: 14px; font-weight: 400; font-size: 16px; margin-top: 6px; border: 1px solid #8f746d; background: var(--paper) }
-.form textarea { resize: vertical; min-height: 105px }
-.form textarea::placeholder { color: #7a6661; opacity: 1 }
-.form [aria-invalid="true"] { border-color: var(--wine); box-shadow: inset 0 0 0 1px var(--wine) }
-.form button { justify-self: start }
-.form button:disabled { opacity: .7; cursor: progress }
-.error { margin: 10px 0 0; font-weight: 500; color: var(--wine) }
-.status { margin: 0; font-weight: 500; color: var(--wine); overflow-wrap: anywhere }
-.status:empty { margin-top: -20px }
-.turnstile { height: 65px; border: 1px solid #d0d0d0; border-radius: 4px; background: #fafafa; display: flex; align-items: center; padding: 0 16px; font: 14px Arial, sans-serif; color: #333 }
-
-.states { padding-block: 60px; background: var(--paper) }
-.states h4 { margin: 0 0 12px; font: 600 12px var(--sans); text-transform: uppercase; letter-spacing: .19em; color: var(--rose) }
-.states .grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 32px }
-.states .grid > div { background: var(--blush); border-radius: 18px; padding: 28px }
-@media (max-width: 960px) { .states .grid { grid-template-columns: 1fr } }
-
-.footer { background: var(--wine); color: var(--paper); padding-block: 44px; font-size: 15px }
-.footer a { text-decoration: none }
-.footer .row { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 24px }
-.footer .instagram, .footer .back { display: inline-flex; gap: 8px; align-items: center }
-.footer .back svg { transform: rotate(180deg) }
+.contact{position:relative;--fill:var(--blush);background:var(--blush)}
+.contact address{font-style:normal;margin-top:36px}
+.contact address a{display:flex;align-items:center;gap:14px;color:var(--wine);text-decoration:none;margin-block:15px;width:fit-content;overflow-wrap:anywhere}
+.ccard{display:grid;gap:6px}.ccard h3{font:400 clamp(22px,2.25vw,32px)/1 var(--display);letter-spacing:-.025em;color:var(--wine);margin:0}
+.direct{display:flex;align-items:center;gap:18px;padding:20px 0;border-bottom:1px solid var(--line);color:var(--wine);text-decoration:none;font:400 clamp(21px,1.75vw,27px)/1.25 var(--display);letter-spacing:-.02em}
+.direct svg{width:26px;height:26px;color:var(--rose)}.direct small{display:block;font:600 13px/1.4 var(--sans);letter-spacing:0;color:var(--rose)}
+.ccard .hint{margin-top:16px}
+@media (960px<width<=1220px){.contact .split{grid-template-columns:46% 48%}}
+@media (max-width:1220px){.contact address{font-size:15px}}@media (max-width:620px){.contact address{font-size:14px}.contact address a{gap:9px}}@media (max-width:480px){.ccard h3{font-size:21px}}
+.cform{display:grid;grid-template-columns:minmax(0,1fr);gap:20px;font-size:15px}
+.cform label{font-weight:600;color:var(--ink)}.cform label span{font-weight:400}
+.cform input,.cform textarea{width:100%;display:block;border-radius:12px;padding:14px;font-weight:400;font-size:16px;margin-top:6px;border:1px solid #8f746d;background:var(--paper)}
+.cform textarea{resize:vertical;min-height:105px}.cform textarea::placeholder{color:#7a6661;opacity:1}
+.cform [aria-invalid="true"]{border-color:var(--wine);box-shadow:inset 0 0 0 1px var(--wine)}
+.cform button{justify-self:start}.cform .error{margin:10px 0 0;font-weight:500;color:var(--wine)}
+.cform .status{margin:0;font-weight:500;color:var(--wine);overflow-wrap:anywhere}.cform .status:empty{margin-top:-20px}
+.turnstile{height:65px;border:1px solid #d9d9d9;border-radius:4px;background:#fafafa;display:flex;align-items:center;padding:0 16px;font:13px Arial,sans-serif;color:#555}
 </style>
 </head>
 <body id="start">
-<header class="header" data-live data-scrolled>
-  <div class="topbar">
-    <a class="brand" href="#start"><img src="../../../../public/img/symbol.svg" alt="" width="44" height="44"><span>Natalia Pisarek</span></a>
-    <nav aria-label="Główne" class="nav"><a href="#o-mnie">O mnie</a><a href="#wsparcie">Jak pomagam</a><a href="#adhd">Diagnoza ADHD</a><a href="#opinie">Opinie</a><a href="/dla-pacjenta">Dla pacjenta</a><a href="/artykuly">Artykuły</a><a href="#faq">FAQ</a></nav>
-    <a class="button outline" href="#kontakt">Kontakt <svg class="icon" viewBox="0 0 24 24"><path d="M5 19 19 5M5 5h14v14"/></svg></a>
-    <button type="button" class="toggle" aria-label="Menu główne"><span></span><span></span></button>
-  </div>
-</header>
-<div class="lead-in"></div>
-
-<main>
-  <!-- State 1: form off (current build) -->
-  <section id="kontakt" class="section contact">
-    <svg class="wave" aria-hidden="true" viewBox="0 0 1440 60" preserveAspectRatio="none"><path d="M0 22C250 67 513 50 747 30S1193-7 1440 25V60H0Z"/></svg>
-    <div class="wrap split">
-      <div>
-        <p class="eyebrow">Kontakt</p>
-        <h2>Dobrze, że <em>jesteś!</em></h2>
-        <p>Możesz zadać pytanie albo umówić wizytę online lub w gabinecie. Wystarczy kilka słów.</p>
-        <address class="address">
-          <a href="tel:+48731003886"><svg class="icon" viewBox="0 0 24 24"><path d="M4 3h4l2 5-2 2c1 3 3 5 6 6l2-2 5 2v4c0 3-8 1-13-4S1 3 4 3Z"/></svg>+48 731 003 886</a>
-          <a href="mailto:natalia.pisarek.psycholog@gmail.com"><svg class="icon" viewBox="0 0 24 24"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg>natalia.pisarek.psycholog@gmail.com</a>
-          <a href="https://www.instagram.com/psychologowanko/" aria-label="Instagram @psychologowanko"><svg class="icon" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4.25"/><circle cx="17.4" cy="6.8" r="0.6"/></svg>@psychologowanko</a>
-          <a href="https://www.google.com/maps/search/?api=1&amp;query=Fryderyka+Chopina+12%2F3+Lublin"><svg class="icon" viewBox="0 0 24 24"><path d="M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.8"/></svg>ul. Fryderyka Chopina 12/3, Lublin</a>
-          <a href="https://www.google.com/maps/search/?api=1&amp;query=R%C3%B3wnowaga+Koncertowa+32c+Lublin"><svg class="icon" viewBox="0 0 24 24"><path d="M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.8"/></svg>Równowaga, ul. Koncertowa 32c, Lublin</a>
-        </address>
-      </div>
-      <div class="card">
-        <h3>Zadzwoń lub napisz</h3>
-        <a class="direct" href="tel:+48731003886"><svg class="icon" viewBox="0 0 24 24"><path d="M4 3h4l2 5-2 2c1 3 3 5 6 6l2-2 5 2v4c0 3-8 1-13-4S1 3 4 3Z"/></svg><span><small>Telefon</small>+48 731 003 886</span></a>
-        <a class="direct" href="mailto:natalia.pisarek.psycholog@gmail.com"><svg class="icon" viewBox="0 0 24 24"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg><span><small>E-mail</small>natalia.pisarek.psycholog<wbr>@gmail.com</span></a>
-        <small class="hint">Dla swojej prywatności pomiń informacje o zdrowiu i przebiegu leczenia. <a href="/prywatnosc">Jak przetwarzam dane?</a></small>
-      </div>
-    </div>
-  </section>
-
-  <!-- State 2: form on, after a send with invalid fields -->
-  <section class="section contact" aria-label="Kontakt z formularzem">
-    <div class="wrap split">
-      <div>
-        <p class="eyebrow">Kontakt</p>
-        <h2>Dobrze, że <em>jesteś!</em></h2>
-        <p>Możesz zadać pytanie albo umówić wizytę online lub w gabinecie. Wystarczy kilka słów.</p>
-        <address class="address">
-          <a href="tel:+48731003886"><svg class="icon" viewBox="0 0 24 24"><path d="M4 3h4l2 5-2 2c1 3 3 5 6 6l2-2 5 2v4c0 3-8 1-13-4S1 3 4 3Z"/></svg>+48 731 003 886</a>
-          <a href="mailto:natalia.pisarek.psycholog@gmail.com"><svg class="icon" viewBox="0 0 24 24"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg>natalia.pisarek.psycholog@gmail.com</a>
-          <a href="https://www.instagram.com/psychologowanko/"><svg class="icon" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4.25"/><circle cx="17.4" cy="6.8" r="0.6"/></svg>@psychologowanko</a>
-          <a href="#"><svg class="icon" viewBox="0 0 24 24"><path d="M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.8"/></svg>ul. Fryderyka Chopina 12/3, Lublin</a>
-          <a href="#"><svg class="icon" viewBox="0 0 24 24"><path d="M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.8"/></svg>Równowaga, ul. Koncertowa 32c, Lublin</a>
-        </address>
-      </div>
-      <div>
-        <form class="form" novalidate>
-          <div>
-            <label>Imię <input name="name" class="focused" aria-invalid="true" aria-describedby="name-error" value=""></label>
-            <p id="name-error" class="error">Wpisz imię.</p>
-          </div>
-          <div>
-            <label>Adres e-mail <input name="email" type="email" aria-invalid="true" aria-describedby="email-error" value="natalia@"></label>
-            <p id="email-error" class="error">Sprawdź adres e-mail.</p>
-          </div>
-          <div>
-            <label>Wiadomość <span>(opcjonalnie)</span> <textarea name="message" rows="3" aria-invalid="false" placeholder="Np. Kiedy jest najbliższy wolny termin online?"></textarea></label>
-          </div>
-          <small id="message-hint">Dla swojej prywatności pomiń informacje o zdrowiu i przebiegu leczenia. <a href="/prywatnosc">Jak przetwarzam dane?</a></small>
-          <div class="turnstile">Turnstile (Cloudflare), size flexible, theme light, language pl</div>
-          <button type="submit" class="button">Wyślij wiadomość <svg class="icon" viewBox="0 0 24 24"><path d="M5 19 19 5M5 5h14v14"/></svg></button>
-          <p role="status" class="status">Sprawdź zaznaczone pola i spróbuj ponownie.</p>
-        </form>
-      </div>
-    </div>
-  </section>
-
-  <!-- The other states of the form's lower part -->
-  <section class="states" aria-label="Stany formularza">
-    <div class="wrap grid">
-      <div class="form">
-        <h4>Przed uruchomieniem JavaScriptu / wysyłanie</h4>
-        <button type="button" class="button" disabled>Wysyłanie… <svg class="icon" viewBox="0 0 24 24"><path d="M5 19 19 5M5 5h14v14"/></svg></button>
-        <p role="status" class="status"></p>
-      </div>
-      <div class="form">
-        <h4>Wysłano (pola wyczyszczone)</h4>
-        <button type="button" class="button">Wyślij wiadomość <svg class="icon" viewBox="0 0 24 24"><path d="M5 19 19 5M5 5h14v14"/></svg></button>
-        <p role="status" class="status">Dziękuję za wiadomość. Odpowiem na podany adres e-mail.</p>
-      </div>
-      <div class="form">
-        <h4>Zabezpieczenie nie przeszło</h4>
-        <p role="status" class="status">Nie udało się sprawdzić zabezpieczenia przed spamem. Spróbuj ponownie albo skontaktuj się ze mną telefonicznie (<a href="tel:+48731003886">+48 731 003 886</a>) lub e-mailem (<a href="mailto:natalia.pisarek.psycholog@gmail.com">natalia.pisarek.psycholog@gmail.com</a>).</p>
-      </div>
-      <div class="form">
-        <h4>Błąd wysyłki</h4>
-        <p role="status" class="status">Nie udało się potwierdzić wysyłki. Skontaktuj się ze mną telefonicznie (<a href="tel:+48731003886">+48 731 003 886</a>) lub e-mailem (<a href="mailto:natalia.pisarek.psycholog@gmail.com">natalia.pisarek.psycholog@gmail.com</a>).</p>
-      </div>
-      <div class="form">
-        <h4>Bez JavaScriptu (formularz ukryty)</h4>
-        <p class="status">Do wysłania formularza potrzebny jest JavaScript. Możesz też zadzwonić lub napisać do mnie e-mail.</p>
-      </div>
-      <div class="form">
-        <h4>Inne komunikaty pól</h4>
-        <p class="error">Wpisz imię w jednym wierszu.</p>
-        <p class="error">Imię może mieć najwyżej 60 znaków.</p>
-        <p class="error">Wiadomość może mieć najwyżej 700 znaków.</p>
-      </div>
-    </div>
-  </section>
-</main>
-
-<footer class="footer">
-  <div class="wrap row">
-    <a class="brand" href="#start"><img src="../../../../public/img/symbol.svg" alt="" width="44" height="44"><span>Natalia Pisarek</span></a>
-    <a href="/dla-pacjenta">Dla pacjenta</a>
-    <a href="/artykuly">Artykuły</a>
-    <a class="instagram" href="https://www.instagram.com/psychologowanko/"><svg class="icon" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4.25"/><circle cx="17.4" cy="6.8" r="0.6"/></svg>@psychologowanko</a>
-    <a href="/prywatnosc">Polityka prywatności</a>
-    <a class="back" href="#start">Wróć na górę <svg class="icon" viewBox="0 0 24 24"><path d="M12 2v19M5 14l7 7 7-7"/></svg></a>
-  </div>
-</footer>
+<!-- The Kontakt section (src/sections/contact.tsx). Default build: the card. With CONTACT_FORM=on: the form (src/contact-form/). -->
+<p class="ref-state">1. Default build — the contact card (form off)</p>
+<section id="kontakt" class="section contact"><svg class="wave edge upper" aria-hidden="true" viewBox="0 0 1440 60" preserveAspectRatio="none"><path d="M0 22C250 67 513 50 747 30S1193-7 1440 25V60H0Z"/></svg><div class="wrap split"><div><p class="eyebrow">Kontakt</p><h2>Dobrze, że <em>jesteś!</em></h2><p>Możesz zadać pytanie albo umówić wizytę online lub w gabinecie. Wystarczy kilka słów.</p>
+<address><a href="tel:+48731003886"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 3h4l2 5-2 2c1 3 3 5 6 6l2-2 5 2v4c0 3-8 1-13-4S1 3 4 3Z"/></svg>+48 731 003 886</a><a href="mailto:natalia.pisarek.psycholog@gmail.com"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg>natalia.pisarek.psycholog@gmail.com</a><a href="https://www.instagram.com/psychologowanko/" aria-label="Instagram @psychologowanko"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4.25"/><circle cx="17.4" cy="6.8" r="0.6"/></svg>@psychologowanko</a><a href="https://www.google.com/maps/search/?api=1&query=Fryderyka+Chopina+12%2F3+Lublin"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.8"/></svg>ul. Fryderyka Chopina 12/3, Lublin</a><a href="https://www.google.com/maps/search/?api=1&query=R%C3%B3wnowaga+Koncertowa+32c+Lublin"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.8"/></svg>Równowaga, ul. Koncertowa 32c, Lublin</a></address></div><div><div class="card ccard"><h3>Zadzwoń lub napisz</h3><a class="direct" href="tel:+48731003886"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 3h4l2 5-2 2c1 3 3 5 6 6l2-2 5 2v4c0 3-8 1-13-4S1 3 4 3Z"/></svg><span><small>Telefon</small>+48 731 003 886</span></a><a class="direct" href="mailto:natalia.pisarek.psycholog@gmail.com"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg><span><small>E-mail</small>natalia.pisarek<wbr>.psycholog<wbr>@gmail.com</span></a><small class="hint">Dla swojej prywatności pomiń informacje o zdrowiu i przebiegu leczenia. <a href="/prywatnosc">Jak przetwarzam dane?</a></small></div></div></div></section>
+<p class="ref-state">2. Form on — empty</p>
+<section id="kontakt" class="section contact"><svg class="wave edge upper" aria-hidden="true" viewBox="0 0 1440 60" preserveAspectRatio="none"><path d="M0 22C250 67 513 50 747 30S1193-7 1440 25V60H0Z"/></svg><div class="wrap split"><div><p class="eyebrow">Kontakt</p><h2>Dobrze, że <em>jesteś!</em></h2><p>Możesz zadać pytanie albo umówić wizytę online lub w gabinecie. Wystarczy kilka słów.</p>
+<address><a href="tel:+48731003886"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 3h4l2 5-2 2c1 3 3 5 6 6l2-2 5 2v4c0 3-8 1-13-4S1 3 4 3Z"/></svg>+48 731 003 886</a><a href="mailto:natalia.pisarek.psycholog@gmail.com"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg>natalia.pisarek.psycholog@gmail.com</a><a href="https://www.instagram.com/psychologowanko/" aria-label="Instagram @psychologowanko"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4.25"/><circle cx="17.4" cy="6.8" r="0.6"/></svg>@psychologowanko</a><a href="https://www.google.com/maps/search/?api=1&query=Fryderyka+Chopina+12%2F3+Lublin"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.8"/></svg>ul. Fryderyka Chopina 12/3, Lublin</a><a href="https://www.google.com/maps/search/?api=1&query=R%C3%B3wnowaga+Koncertowa+32c+Lublin"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.8"/></svg>Równowaga, ul. Koncertowa 32c, Lublin</a></address></div><div><form class="cform" novalidate>
+<div><label>Imię<input name="name" autocomplete="given-name" maxlength="60" aria-invalid="false" value=""></label></div>
+<div><label>Adres e-mail<input name="email" type="email" maxlength="200" aria-invalid="false" value=""></label></div>
+<div><label>Wiadomość <span>(opcjonalnie)</span><textarea name="message" rows="3" maxlength="700" aria-invalid="false" placeholder="Np. Kiedy jest najbliższy wolny termin online?"></textarea></label></div>
+<small id="message-hint">Dla swojej prywatności pomiń informacje o zdrowiu i przebiegu leczenia. <a href="/prywatnosc">Jak przetwarzam dane?</a></small>
+<div class="turnstile">Cloudflare Turnstile (widget, size flexible, light theme)</div>
+<button type="submit" class="button">Wyślij wiadomość <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19 19 5M5 5h14v14"/></svg></button>
+<p role="status" class="status"></p></form></div></div></section>
+<p class="ref-state">3. Form on — invalid fields after sending</p>
+<section id="kontakt" class="section contact"><svg class="wave edge upper" aria-hidden="true" viewBox="0 0 1440 60" preserveAspectRatio="none"><path d="M0 22C250 67 513 50 747 30S1193-7 1440 25V60H0Z"/></svg><div class="wrap split"><div><p class="eyebrow">Kontakt</p><h2>Dobrze, że <em>jesteś!</em></h2><p>Możesz zadać pytanie albo umówić wizytę online lub w gabinecie. Wystarczy kilka słów.</p>
+<address><a href="tel:+48731003886"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 3h4l2 5-2 2c1 3 3 5 6 6l2-2 5 2v4c0 3-8 1-13-4S1 3 4 3Z"/></svg>+48 731 003 886</a><a href="mailto:natalia.pisarek.psycholog@gmail.com"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg>natalia.pisarek.psycholog@gmail.com</a><a href="https://www.instagram.com/psychologowanko/" aria-label="Instagram @psychologowanko"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4.25"/><circle cx="17.4" cy="6.8" r="0.6"/></svg>@psychologowanko</a><a href="https://www.google.com/maps/search/?api=1&query=Fryderyka+Chopina+12%2F3+Lublin"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.8"/></svg>ul. Fryderyka Chopina 12/3, Lublin</a><a href="https://www.google.com/maps/search/?api=1&query=R%C3%B3wnowaga+Koncertowa+32c+Lublin"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.8"/></svg>Równowaga, ul. Koncertowa 32c, Lublin</a></address></div><div><form class="cform" novalidate>
+<div><label>Imię<input name="name" autocomplete="given-name" maxlength="60" aria-invalid="true" value=""></label><p id="name-error" class="error">Wpisz imię.</p></div>
+<div><label>Adres e-mail<input name="email" type="email" maxlength="200" aria-invalid="true" value="anna@"></label><p id="email-error" class="error">Sprawdź adres e-mail.</p></div>
+<div><label>Wiadomość <span>(opcjonalnie)</span><textarea name="message" rows="3" maxlength="700" aria-invalid="false" placeholder="Np. Kiedy jest najbliższy wolny termin online?"></textarea></label></div>
+<small id="message-hint">Dla swojej prywatności pomiń informacje o zdrowiu i przebiegu leczenia. <a href="/prywatnosc">Jak przetwarzam dane?</a></small>
+<div class="turnstile">Cloudflare Turnstile (widget, size flexible, light theme)</div>
+<button type="submit" class="button">Wyślij wiadomość <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19 19 5M5 5h14v14"/></svg></button>
+<p role="status" class="status">Sprawdź zaznaczone pola i spróbuj ponownie.</p></form></div></div></section>
+<p class="ref-state">4. Form on — sent (fields emptied)</p>
+<section id="kontakt" class="section contact"><svg class="wave edge upper" aria-hidden="true" viewBox="0 0 1440 60" preserveAspectRatio="none"><path d="M0 22C250 67 513 50 747 30S1193-7 1440 25V60H0Z"/></svg><div class="wrap split"><div><p class="eyebrow">Kontakt</p><h2>Dobrze, że <em>jesteś!</em></h2><p>Możesz zadać pytanie albo umówić wizytę online lub w gabinecie. Wystarczy kilka słów.</p>
+<address><a href="tel:+48731003886"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 3h4l2 5-2 2c1 3 3 5 6 6l2-2 5 2v4c0 3-8 1-13-4S1 3 4 3Z"/></svg>+48 731 003 886</a><a href="mailto:natalia.pisarek.psycholog@gmail.com"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg>natalia.pisarek.psycholog@gmail.com</a><a href="https://www.instagram.com/psychologowanko/" aria-label="Instagram @psychologowanko"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4.25"/><circle cx="17.4" cy="6.8" r="0.6"/></svg>@psychologowanko</a><a href="https://www.google.com/maps/search/?api=1&query=Fryderyka+Chopina+12%2F3+Lublin"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.8"/></svg>ul. Fryderyka Chopina 12/3, Lublin</a><a href="https://www.google.com/maps/search/?api=1&query=R%C3%B3wnowaga+Koncertowa+32c+Lublin"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.8"/></svg>Równowaga, ul. Koncertowa 32c, Lublin</a></address></div><div><form class="cform" novalidate>
+<div><label>Imię<input name="name" autocomplete="given-name" maxlength="60" aria-invalid="false" value=""></label></div>
+<div><label>Adres e-mail<input name="email" type="email" maxlength="200" aria-invalid="false" value=""></label></div>
+<div><label>Wiadomość <span>(opcjonalnie)</span><textarea name="message" rows="3" maxlength="700" aria-invalid="false" placeholder="Np. Kiedy jest najbliższy wolny termin online?"></textarea></label></div>
+<small id="message-hint">Dla swojej prywatności pomiń informacje o zdrowiu i przebiegu leczenia. <a href="/prywatnosc">Jak przetwarzam dane?</a></small>
+<div class="turnstile">Cloudflare Turnstile (widget, size flexible, light theme)</div>
+<button type="submit" class="button">Wyślij wiadomość <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19 19 5M5 5h14v14"/></svg></button>
+<p role="status" class="status">Dziękuję za wiadomość. Odpowiem na podany adres e-mail.</p></form></div></div></section>
+<p class="ref-state">5. Form on — sending failed</p>
+<section id="kontakt" class="section contact"><svg class="wave edge upper" aria-hidden="true" viewBox="0 0 1440 60" preserveAspectRatio="none"><path d="M0 22C250 67 513 50 747 30S1193-7 1440 25V60H0Z"/></svg><div class="wrap split"><div><p class="eyebrow">Kontakt</p><h2>Dobrze, że <em>jesteś!</em></h2><p>Możesz zadać pytanie albo umówić wizytę online lub w gabinecie. Wystarczy kilka słów.</p>
+<address><a href="tel:+48731003886"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 3h4l2 5-2 2c1 3 3 5 6 6l2-2 5 2v4c0 3-8 1-13-4S1 3 4 3Z"/></svg>+48 731 003 886</a><a href="mailto:natalia.pisarek.psycholog@gmail.com"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg>natalia.pisarek.psycholog@gmail.com</a><a href="https://www.instagram.com/psychologowanko/" aria-label="Instagram @psychologowanko"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4.25"/><circle cx="17.4" cy="6.8" r="0.6"/></svg>@psychologowanko</a><a href="https://www.google.com/maps/search/?api=1&query=Fryderyka+Chopina+12%2F3+Lublin"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.8"/></svg>ul. Fryderyka Chopina 12/3, Lublin</a><a href="https://www.google.com/maps/search/?api=1&query=R%C3%B3wnowaga+Koncertowa+32c+Lublin"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.8"/></svg>Równowaga, ul. Koncertowa 32c, Lublin</a></address></div><div><form class="cform" novalidate>
+<div><label>Imię<input name="name" autocomplete="given-name" maxlength="60" aria-invalid="false" value="Anna"></label></div>
+<div><label>Adres e-mail<input name="email" type="email" maxlength="200" aria-invalid="false" value="anna@example.com"></label></div>
+<div><label>Wiadomość <span>(opcjonalnie)</span><textarea name="message" rows="3" maxlength="700" aria-invalid="false" placeholder="Np. Kiedy jest najbliższy wolny termin online?"></textarea></label></div>
+<small id="message-hint">Dla swojej prywatności pomiń informacje o zdrowiu i przebiegu leczenia. <a href="/prywatnosc">Jak przetwarzam dane?</a></small>
+<div class="turnstile">Cloudflare Turnstile (widget, size flexible, light theme)</div>
+<button type="submit" class="button">Wyślij wiadomość <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19 19 5M5 5h14v14"/></svg></button>
+<p role="status" class="status">Nie udało się potwierdzić wysyłki. Skontaktuj się ze mną telefonicznie (<a href="tel:+48731003886">+48 731 003 886</a>) lub e-mailem (<a href="mailto:natalia.pisarek.psycholog@gmail.com">natalia.pisarek.psycholog@gmail.com</a>).</p></form></div></div></section>
 </body>
 </html>

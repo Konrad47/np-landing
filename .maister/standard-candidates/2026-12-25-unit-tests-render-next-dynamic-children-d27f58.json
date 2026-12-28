@@ -1,0 +1,15 @@
+{
+  "id": "2026-12-25-unit-tests-render-next-dynamic-children-d27f58",
+  "label": "Unit tests render next/dynamic children for real",
+  "line": "- A vitest test of a server component that loads a client component through `next/dynamic` mocks `next/dynamic` with a `React.lazy` wrapper and renders with `react-dom/static` `prerender` — why: outside a Next build, `next/dynamic` uses the Pages-router loader, which renders nothing on the server, so the test passes with the component missing; where: any such section test, such as the contact form section; shown by: the first run of the booking section test, whose right column rendered empty",
+  "action": "new",
+  "extends": null,
+  "destination": ".maister/docs/standards/testing/test-writing.md",
+  "guards": null,
+  "caught_by": null,
+  "state": "open",
+  "closed": null,
+  "seen_in": [
+    {"run":"development/2026-12-25-booking-calendar-calcom","date":"2026-12-25","evidence":"group 6"}
+  ]
+}

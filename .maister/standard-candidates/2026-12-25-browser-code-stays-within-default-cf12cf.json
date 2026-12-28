@@ -1,0 +1,15 @@
+{
+  "id": "2026-12-25-browser-code-stays-within-default-cf12cf",
+  "label": "Browser code stays within default browser targets",
+  "line": "- Code bundled for the browser uses no web API newer than the framework's default browser targets (such as `AbortSignal.any`) — why: the type check and Node tests accept it, and it throws only in an older visitor's browser; where: every client component and browser-bundled module, such as the contact form and the article catalogue; shown by: the calendar's slot source, which uses its own `AbortController` for both caller abort and timeout",
+  "action": "new",
+  "extends": null,
+  "destination": ".maister/docs/standards/frontend/browser-support.md",
+  "guards": null,
+  "caught_by": null,
+  "state": "open",
+  "closed": null,
+  "seen_in": [
+    {"run":"development/2026-12-25-booking-calendar-calcom","date":"2026-12-25","evidence":"group 2"}
+  ]
+}
