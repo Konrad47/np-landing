@@ -7,8 +7,8 @@
   "destination": ".maister/docs/standards/testing/test-writing.md",
   "guards": null,
   "caught_by": null,
-  "state": "open",
-  "closed": null,
+  "state": "applied",
+  "closed": {"file":".maister/docs/standards/testing/test-writing.md","rule":"Read an e2e spec's expected values from the build's own inputs","by":"kplichta","date":"2026-12-29"},
   "seen_in": [
     {"run":"development/2026-12-25-booking-calendar-calcom","date":"2026-12-25","evidence":"group 8 (narrows the queued 2026-12-23-node-run-code-imports-only-what-node-f1b5ea's clause that a spec reads build data from the generated file)"}
   , {"run":"development/2026-12-28-contact-form-cms-switches","date":"2026-12-28","evidence":"group 8"}

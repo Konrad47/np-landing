@@ -7,8 +7,8 @@
   "destination": ".maister/docs/standards/global/error-handling.md",
   "guards": "security",
   "caught_by": null,
-  "state": "open",
-  "closed": null,
+  "state": "applied",
+  "closed": {"file":".maister/docs/standards/global/error-handling.md","rule":"Pass on an outside service's failure only as a fixed code","by":"kplichta","date":"2026-12-29"},
   "seen_in": [
     {"run":"development/2026-12-28-contact-form-cms-switches","date":"2026-12-28","evidence":"group 2"}
   ]
